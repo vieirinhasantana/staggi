@@ -20,7 +20,7 @@ pub struct BedrockCredentials {
 pub fn parse_bedrock_credentials(raw: &str) -> Result<BedrockCredentials, String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
-        return Err("Credenciais da AWS para o Amazon Bedrock não fornecidas.".to_string());
+        return Err("AWS credentials for Amazon Bedrock were not provided.".to_string());
     }
 
     if trimmed.starts_with('{') && trimmed.ends_with('}') {
@@ -48,7 +48,7 @@ pub fn parse_bedrock_credentials(raw: &str) -> Result<BedrockCredentials, String
                 .filter(|s| !s.is_empty());
 
             if access_key.is_empty() || secret_key.is_empty() {
-                return Err("AWS Access Key ID ou Secret Access Key ausente no JSON de credenciais.".to_string());
+                return Err("AWS Access Key ID or Secret Access Key is missing.".to_string());
             }
 
             return Ok(BedrockCredentials {
@@ -62,7 +62,7 @@ pub fn parse_bedrock_credentials(raw: &str) -> Result<BedrockCredentials, String
 
     let parts: Vec<&str> = trimmed.split("###").map(|p| p.trim()).collect();
     if parts.len() < 2 {
-        return Err("Formato de credenciais inválido. Use AccessKey###SecretKey###Região ou forneça um objeto JSON com accessKeyId e secretAccessKey.".to_string());
+        return Err("Invalid credentials format. Provide AWS Access Key ID and Secret Access Key.".to_string());
     }
 
     let access_key = parts[0];
@@ -71,7 +71,7 @@ pub fn parse_bedrock_credentials(raw: &str) -> Result<BedrockCredentials, String
     let session_token = if parts.len() > 3 && !parts[3].is_empty() { Some(parts[3].to_string()) } else { None };
 
     if access_key.is_empty() || secret_key.is_empty() {
-        return Err("AWS Access Key ID e Secret Access Key são obrigatórios.".to_string());
+        return Err("AWS Access Key ID and Secret Access Key are required.".to_string());
     }
 
     Ok(BedrockCredentials {
@@ -102,7 +102,64 @@ fn get_signature_key(key: &str, date_stamp: &str, region_name: &str, service_nam
     hmac_sha256(&k_service, b"aws4_request")
 }
 
-/// Signs an HTTP request using AWS Signature Version 4 (SigV4)
+/// Percent-encodes a single URI path segment per RFC 3986 (unreserved: A-Z, a-z, 0-9, '-', '.', '_', '~').
+/// Ensures characters like ':' in Bedrock model IDs (e.g. `...v2:0`) are encoded once as `%3A`.
+fn encode_uri_segment(input: &str) -> String {
+    let mut out = String::with_capacity(input.len() + 8);
+    for b in input.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                out.push(b as char);
+            }
+            _ => {
+                out.push_str(&format!("%{:02X}", b));
+            }
+        }
+    }
+    out
+}
+
+/// Formats verbose AWS Bedrock HTTP errors into concise, actionable messages (never dumping multi-KB SigV4 canonical blocks).
+fn format_concise_bedrock_error(status: u16, region: &str, raw_body: &str) -> String {
+    let extracted = if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw_body) {
+        v.get("message")
+            .or_else(|| v.get("Message"))
+            .or_else(|| v.get("error"))
+            .and_then(|m| m.as_str())
+            .map(|s| s.to_string())
+            .unwrap_or_else(|| raw_body.to_string())
+    } else {
+        raw_body.to_string()
+    };
+
+    // Strip giant SigV4 "The Canonical String for this request should have been..." dumps
+    let clean = extracted
+        .split("The Canonical String")
+        .next()
+        .unwrap_or(&extracted)
+        .split("The String-to-Sign")
+        .next()
+        .unwrap_or(&extracted)
+        .replace('\n', " ")
+        .trim()
+        .to_string();
+
+    let truncated = if clean.chars().count() > 220 {
+        let short: String = clean.chars().take(220).collect();
+        format!("{}...", short.trim_end())
+    } else {
+        clean
+    };
+
+    if truncated.is_empty() {
+        format!("AWS Bedrock ({}) returned HTTP {}.", region, status)
+    } else {
+        format!("AWS Bedrock ({}, HTTP {}): {}", region, status, truncated)
+    }
+}
+
+/// Signs an HTTP request using AWS Signature Version 4 (SigV4).
+/// Properly separates URI path and sorted canonical query string.
 fn sign_request(
     method: &str,
     uri: &str,
@@ -114,6 +171,27 @@ fn sign_request(
     host: &str,
 ) -> HashMap<String, String> {
     let payload_hash = sha256_hex(payload);
+
+    let (raw_path, raw_query) = match uri.split_once('?') {
+        Some((p, q)) => (if p.is_empty() { "/" } else { p }, q),
+        None => (if uri.is_empty() { "/" } else { uri }, ""),
+    };
+
+    let canonical_query = if raw_query.is_empty() {
+        String::new()
+    } else {
+        let mut pairs: Vec<(&str, &str)> = raw_query
+            .split('&')
+            .filter(|s| !s.is_empty())
+            .map(|pair| pair.split_once('=').unwrap_or((pair, "")))
+            .collect();
+        pairs.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+        pairs
+            .into_iter()
+            .map(|(k, v)| format!("{}={}", encode_uri_segment(k), encode_uri_segment(v)))
+            .collect::<Vec<_>>()
+            .join("&")
+    };
 
     let mut headers_to_sign = vec![
         ("content-type".to_string(), "application/json".to_string()),
@@ -140,8 +218,8 @@ fn sign_request(
         .join(";");
 
     let canonical_request = format!(
-        "{}\n{}\n\n{}\n{}\n{}",
-        method, uri, canonical_headers, signed_headers, payload_hash
+        "{}\n{}\n{}\n{}\n{}\n{}",
+        method, raw_path, canonical_query, canonical_headers, signed_headers, payload_hash
     );
 
     let credential_scope = format!("{}/{}/{}/aws4_request", date_stamp, creds.region, service);
@@ -265,10 +343,20 @@ pub fn resolve_inference_profile_id(model_id: &str, region: &str) -> String {
         "us."
     };
 
-    // Any Claude, Llama 3+, or Mistral model on Bedrock requires an inference profile for on-demand invocation
-    if trimmed.contains("claude")
-        || trimmed.contains("llama")
-        || trimmed.contains("mistral")
+    // Models on Bedrock that require a Cross-Region Inference Profile for on-demand invocation
+    // (Skip provisioned-only context window suffixes like `:18k`, `:200k`, `:8k` which have multiple colons)
+    let colon_count = trimmed.chars().filter(|&c| c == ':').count();
+    if colon_count <= 1
+        && (trimmed.contains("claude-3")
+            || trimmed.contains("claude-4")
+            || trimmed.contains("claude-sonnet")
+            || trimmed.contains("claude-haiku")
+            || trimmed.contains("claude-opus")
+            || trimmed.contains("llama3-1")
+            || trimmed.contains("llama3-2")
+            || trimmed.contains("llama3-3")
+            || trimmed.contains("llama4")
+            || trimmed.contains("nova-"))
     {
         return format!("{}{}", prefix, trimmed);
     }
@@ -299,13 +387,13 @@ pub fn get_default_bedrock_models() -> Vec<AIModel> {
             description: Some("Meta Llama 3.3 70B via Bedrock US Profile".to_string()),
         },
         AIModel {
-            id: "amazon.nova-pro-v1:0".to_string(),
-            name: "Amazon Nova Pro".to_string(),
+            id: "us.amazon.nova-pro-v1:0".to_string(),
+            name: "Amazon Nova Pro (Inference Profile)".to_string(),
             description: Some("High-capability multimodal model by AWS".to_string()),
         },
         AIModel {
-            id: "amazon.nova-lite-v1:0".to_string(),
-            name: "Amazon Nova Lite".to_string(),
+            id: "us.amazon.nova-lite-v1:0".to_string(),
+            name: "Amazon Nova Lite (Inference Profile)".to_string(),
             description: Some("Fast, ultra-affordable multimodal model by AWS".to_string()),
         },
     ]
@@ -343,7 +431,11 @@ pub async fn list_bedrock_models_api(credentials_raw: &str) -> Result<Vec<AIMode
                         let status = p.get("status").and_then(|s| s.as_str()).unwrap_or("ACTIVE");
 
                         if status == "ACTIVE" && !id.is_empty() {
-                            let is_relevant = id.contains("claude") || id.contains("llama") || id.contains("nova");
+                            let is_relevant = id.contains("claude")
+                                || id.contains("llama")
+                                || id.contains("nova")
+                                || id.contains("mistral")
+                                || id.contains("deepseek");
                             if is_relevant {
                                 discovered_models.push(AIModel {
                                     id: id.to_string(),
@@ -358,7 +450,7 @@ pub async fn list_bedrock_models_api(credentials_raw: &str) -> Result<Vec<AIMode
         }
     }
 
-    // 2. Query Foundation Models (/foundation-models)
+    // 2. Query Foundation Models (/foundation-models) — keep only ACTIVE + ON_DEMAND/INFERENCE_PROFILE text models
     let fm_uri = "/foundation-models";
     let fm_url = format!("https://{}{}", host, fm_uri);
     let fm_headers = sign_request("GET", fm_uri, "bedrock", &creds, b"", &amz_date, &date_stamp, &host);
@@ -377,12 +469,34 @@ pub async fn list_bedrock_models_api(credentials_raw: &str) -> Result<Vec<AIMode
                         let name = m.get("modelName").and_then(|s| s.as_str()).unwrap_or(raw_id);
                         let provider = m.get("providerName").and_then(|s| s.as_str()).unwrap_or("AWS Bedrock");
 
+                        // Skip legacy / deprecated models
+                        let lifecycle_status = m
+                            .pointer("/modelLifecycle/status")
+                            .and_then(|s| s.as_str())
+                            .unwrap_or("ACTIVE");
+                        if lifecycle_status != "ACTIVE" {
+                            continue;
+                        }
+
+                        // Skip provisioned-only context-window variants (e.g. `:18k`, `:200k`, `:8k`)
+                        let inference_types = m.get("inferenceTypesSupported").and_then(|i| i.as_array());
+                        let supports_serverless = inference_types.map_or(true, |types| {
+                            types.iter().any(|t| {
+                                matches!(t.as_str(), Some("ON_DEMAND") | Some("INFERENCE_PROFILE"))
+                            })
+                        });
+                        if !supports_serverless {
+                            continue;
+                        }
+
                         let modalities = m.get("outputModalities").and_then(|o| o.as_array());
                         let is_text = modalities.map_or(true, |mods| {
                             mods.iter().any(|v| v.as_str() == Some("TEXT"))
                         });
+                        // Exclude pure embedding/rerank models that inadvertently omit outputModalities
+                        let is_embedding = raw_id.contains("embed") || raw_id.contains("rerank");
 
-                        if is_text && !raw_id.is_empty() {
+                        if is_text && !is_embedding && !raw_id.is_empty() {
                             let resolved_id = resolve_inference_profile_id(raw_id, &creds.region);
                             let already_in = discovered_models.iter().any(|existing| existing.id == resolved_id);
                             if !already_in {
@@ -408,6 +522,25 @@ pub async fn list_bedrock_models_api(credentials_raw: &str) -> Result<Vec<AIMode
 
 pub async fn test_bedrock_connection(credentials_raw: &str, model: Option<String>) -> Result<String, String> {
     let creds = parse_bedrock_credentials(credentials_raw)?;
+
+    // 1. Primary check: if a target model is selected, validate live runtime invocation directly.
+    // This works even when corporate IAM policies only grant `bedrock:InvokeModel` (runtime plane)
+    // without granting `bedrock:ListFoundationModels` (control plane).
+    if let Some(target_model) = model.filter(|m| !m.trim().is_empty()) {
+        match ask_bedrock(credentials_raw, Some(target_model.clone()), "Hi", None, None, None).await {
+            Ok(_) => {
+                return Ok(format!(
+                    "AWS Bedrock connection & model '{}' verified!",
+                    target_model
+                ));
+            }
+            Err(runtime_err) => {
+                return Err(runtime_err);
+            }
+        }
+    }
+
+    // 2. Fallback check when no model is specified: query control plane (/foundation-models)
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(10))
         .build()
@@ -425,32 +558,20 @@ pub async fn test_bedrock_connection(credentials_raw: &str, model: Option<String
         req = req.header(k, v);
     }
 
-    let res = req.send().await.map_err(|e| format!("Falha ao conectar com o endpoint AWS Bedrock: {}", e))?;
+    let res = req
+        .send()
+        .await
+        .map_err(|e| format!("Failed to reach AWS Bedrock endpoint ({}): {}", creds.region, e))?;
     let status = res.status();
     if !status.is_success() {
         let err_body = res.text().await.unwrap_or_default();
-        return Err(format!("Amazon Bedrock retornou HTTP {}: {}", status.as_u16(), err_body));
+        return Err(format_concise_bedrock_error(status.as_u16(), &creds.region, &err_body));
     }
 
-    // If a model is provided, test a live 1-token prompt to verify runtime authorization
-    if let Some(target_model) = model.filter(|m| !m.trim().is_empty()) {
-        match ask_bedrock(credentials_raw, Some(target_model.clone()), "Hi", None, None, None).await {
-            Ok(_) => {
-                Ok(format!(
-                    "Conexão e invocação do modelo '{}' no Amazon Bedrock validadas com sucesso!",
-                    target_model
-                ))
-            }
-            Err(e) => {
-                Err(format!(
-                    "Credenciais AWS válidas, mas a invocação do modelo '{}' falhou: {}",
-                    target_model, e
-                ))
-            }
-        }
-    } else {
-        Ok(format!("Conexão com Amazon Bedrock (região {}) validada com sucesso!", creds.region))
-    }
+    Ok(format!(
+        "AWS Bedrock connection ({}) verified!",
+        creds.region
+    ))
 }
 
 pub async fn ask_bedrock(
@@ -475,6 +596,8 @@ pub async fn ask_bedrock(
         .map_err(|e| e.to_string())?;
 
     let host = format!("bedrock-runtime.{}.amazonaws.com", runtime_region);
+
+    let has_history = history.is_some();
 
     // Build clean alternating messages (role must be strictly "user" | "assistant")
     let mut messages: Vec<serde_json::Value> = Vec::new();
@@ -540,12 +663,17 @@ pub async fn ask_bedrock(
         }
     }
 
-    // 1. Primary Strategy: AWS Bedrock Converse API (POST /model/{model_id}/converse)
-    // Standard cross-model conversation API supporting Anthropic Claude, Nova, Llama, and Mistral
+    let max_tokens = if clean_prompt == "Hi" && !has_history && system_instruction.is_none() {
+        16
+    } else {
+        4096
+    };
+
+    // 1. Primary Strategy: AWS Bedrock Converse API (POST /model/{encoded_model_id}/converse)
     let mut converse_payload = serde_json::json!({
         "messages": messages,
         "inferenceConfig": {
-            "maxTokens": 4096,
+            "maxTokens": max_tokens,
             "temperature": 0.5
         }
     });
@@ -555,33 +683,19 @@ pub async fn ask_bedrock(
         }
     }
 
-    let converse_uri = format!("/model/{}/converse", model_id);
-    let converse_url = format!("https://{}{}", host, converse_uri);
+    let encoded_model_id = encode_uri_segment(&model_id);
+    let converse_uri = format!("/model/{}/converse", encoded_model_id);
     let converse_bytes = serde_json::to_vec(&converse_payload).map_err(|e| e.to_string())?;
 
-    let (amz_date, date_stamp) = get_current_amz_dates();
-    let converse_headers = sign_request(
-        "POST",
+    let (status, raw_text) = post_bedrock_signed(
+        &client,
+        &host,
         &converse_uri,
-        "bedrock",
         &runtime_creds,
         &converse_bytes,
-        &amz_date,
-        &date_stamp,
-        &host,
-    );
-
-    let mut req = client.post(&converse_url);
-    for (k, v) in converse_headers {
-        req = req.header(k, v);
-    }
-    req = req.body(converse_bytes);
-
-    let res = req.send().await.map_err(|e| {
-        format!("Falha ao conectar com o Bedrock Runtime na região {}: {}", runtime_region, e)
-    })?;
-    let status = res.status();
-    let raw_text = res.text().await.unwrap_or_default();
+    )
+    .await
+    .map_err(|e| format!("Failed to connect to AWS Bedrock Runtime ({}): {}", runtime_region, e))?;
 
     if status.is_success() {
         if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw_text) {
@@ -597,7 +711,7 @@ pub async fn ask_bedrock(
         }
     }
 
-    // 2. Secondary Fallback: Direct InvokeModel API (/model/{model_id}/invoke)
+    // 2. Secondary Fallback: Direct InvokeModel API (/model/{encoded_model_id}/invoke)
     if status.as_u16() == 404 || status.as_u16() == 400 {
         if let Ok(fallback_text) = invoke_bedrock_model_fallback(
             &client,
@@ -612,23 +726,73 @@ pub async fn ask_bedrock(
         }
     }
 
-    // Extract detailed, actionable error message from AWS response
-    let friendly_detail = if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw_text) {
-        v.get("message")
-            .or_else(|| v.get("Message"))
-            .and_then(|m| m.as_str())
-            .map(|s| s.to_string())
-            .unwrap_or_else(|| raw_text.clone())
-    } else {
-        raw_text.clone()
-    };
-
-    Err(format!(
-        "Amazon Bedrock [{}] retornou erro (HTTP {}): {}",
-        runtime_region,
+    Err(format_concise_bedrock_error(
         status.as_u16(),
-        friendly_detail
+        &runtime_region,
+        &raw_text,
     ))
+}
+
+/// Sends a SigV4-signed POST request to Bedrock Runtime, using single-encoded RFC-3986 path segments (`%3A`)
+/// as primary canonical URI and automatically falling back to double-encoded (`%253A`) if an endpoint requires it.
+async fn post_bedrock_signed(
+    client: &reqwest::Client,
+    host: &str,
+    wire_uri: &str,
+    creds: &BedrockCredentials,
+    body_bytes: &[u8],
+) -> Result<(reqwest::StatusCode, String), reqwest::Error> {
+    let url = format!("https://{}{}", host, wire_uri);
+    let (amz_date, date_stamp) = get_current_amz_dates();
+    let headers = sign_request(
+        "POST",
+        wire_uri,
+        "bedrock",
+        creds,
+        body_bytes,
+        &amz_date,
+        &date_stamp,
+        host,
+    );
+
+    let mut req = client.post(&url);
+    for (k, v) in headers {
+        req = req.header(k, v);
+    }
+    req = req.body(body_bytes.to_vec());
+
+    let res = req.send().await?;
+    let status = res.status();
+    let raw_text = res.text().await.unwrap_or_default();
+
+    let double_encoded_canonical_uri = wire_uri.replace('%', "%25");
+    if status.as_u16() == 403
+        && wire_uri != double_encoded_canonical_uri
+        && (raw_text.contains("The Canonical String") || raw_text.contains("signature we calculated"))
+    {
+        let (amz_date2, date_stamp2) = get_current_amz_dates();
+        let headers2 = sign_request(
+            "POST",
+            &double_encoded_canonical_uri,
+            "bedrock",
+            creds,
+            body_bytes,
+            &amz_date2,
+            &date_stamp2,
+            host,
+        );
+        let mut req2 = client.post(&url);
+        for (k, v) in headers2 {
+            req2 = req2.header(k, v);
+        }
+        req2 = req2.body(body_bytes.to_vec());
+        let res2 = req2.send().await?;
+        let status2 = res2.status();
+        let raw_text2 = res2.text().await.unwrap_or_default();
+        return Ok((status2, raw_text2));
+    }
+
+    Ok((status, raw_text))
 }
 
 async fn invoke_bedrock_model_fallback(
@@ -640,8 +804,8 @@ async fn invoke_bedrock_model_fallback(
     messages: &[serde_json::Value],
     system_instruction: Option<&str>,
 ) -> Result<String, String> {
-    let uri = format!("/model/{}/invoke", model_id);
-    let url = format!("https://{}{}", host, uri);
+    let encoded_model_id = encode_uri_segment(model_id);
+    let uri = format!("/model/{}/invoke", encoded_model_id);
 
     let body_bytes: Vec<u8> = if model_id.contains("anthropic") {
         let mut anthropic_msgs = Vec::new();
@@ -702,21 +866,12 @@ async fn invoke_bedrock_model_fallback(
         serde_json::to_vec(&payload).map_err(|e| e.to_string())?
     };
 
-    let (amz_date, date_stamp) = get_current_amz_dates();
-    let headers = sign_request("POST", &uri, "bedrock", creds, &body_bytes, &amz_date, &date_stamp, host);
-
-    let mut req = client.post(&url);
-    for (k, v) in headers {
-        req = req.header(k, v);
-    }
-    req = req.body(body_bytes);
-
-    let res = req.send().await.map_err(|e| e.to_string())?;
-    let status = res.status();
-    let raw_text = res.text().await.unwrap_or_default();
+    let (status, raw_text) = post_bedrock_signed(client, host, &uri, creds, &body_bytes)
+        .await
+        .map_err(|e| e.to_string())?;
 
     if !status.is_success() {
-        return Err(format!("InvokeModel failed: {}", raw_text));
+        return Err(format_concise_bedrock_error(status.as_u16(), &creds.region, &raw_text));
     }
 
     let val: serde_json::Value = serde_json::from_str(&raw_text).map_err(|e| e.to_string())?;

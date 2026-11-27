@@ -21,7 +21,7 @@
     FileImage,
     FileCode
   } from "@lucide/svelte";
-  import { getCurrentWindow } from "@tauri-apps/api/window";
+  import { startThresholdWindowDrag } from "$lib/utils/windowDrag";
   import { pluginsStore, getSkillSlug, type SkillDefinition } from "$lib/services/pluginsState.svelte";
   import { aiStore, geminiStore } from "$lib/services/aiProviderState.svelte";
   import { tasksStore } from "$lib/services/tasksState.svelte";
@@ -181,35 +181,22 @@
       }
     }
   }
-
-  async function handleMouseDown(e: MouseEvent) {
-    if (e.button !== 0) return;
-    const target = e.target as HTMLElement;
-    if (target.closest("input, textarea, button, a, [role='button']")) return;
-    try {
-      const win = getCurrentWindow();
-      await win.startDragging();
-    } catch {
-    }
-  }
-
-  </script>
+</script>
 
 <div 
   role="presentation"
-  data-tauri-drag-region
-  onmousedown={handleMouseDown}
+  onmousedown={startThresholdWindowDrag}
   ondragover={(e) => { e.preventDefault(); isDraggingOver = true; }}
   ondragenter={(e) => { e.preventDefault(); isDraggingOver = true; }}
   ondragleave={(e) => { e.preventDefault(); isDraggingOver = false; }}
   ondrop={handleDrop}
-  class="relative z-30 w-full rounded-[28px] border transition-[box-shadow,border-color,background-color] duration-200 select-none cursor-grab active:cursor-grabbing {isDraggingOver ? 'border-emerald-500/80 ring-2 ring-emerald-500/40 bg-[#16271e]/98' : 'border-white/[0.14] ring-1 ring-white/[0.06] bg-[#212121]/98'} shadow-[0_2px_10px_rgba(0,0,0,0.35),0_12px_32px_-4px_rgba(0,0,0,0.55),0_24px_50px_-6px_rgba(0,0,0,0.65),inset_0_1px_0_0_rgba(255,255,255,0.15)] backdrop-blur-2xl"
+  class="win-surface-shadow relative z-30 w-full rounded-[28px] border transition-[box-shadow,border-color,background-color] duration-200 select-none cursor-grab active:cursor-grabbing {isDraggingOver ? 'border-emerald-500/80 ring-2 ring-emerald-500/40 bg-[#16271e]/98' : 'border-white/[0.14] ring-1 ring-white/[0.06] bg-[#212121]/98'} shadow-[0_2px_10px_rgba(0,0,0,0.35),0_12px_32px_-4px_rgba(0,0,0,0.55),0_24px_50px_-6px_rgba(0,0,0,0.65),inset_0_1px_0_0_rgba(255,255,255,0.15)] backdrop-blur-2xl"
 >
   {#if isDraggingOver}
     <div class="absolute inset-0 z-40 rounded-[28px] bg-[#12241a]/95 border-2 border-dashed border-emerald-500/80 backdrop-blur-xl flex flex-col items-center justify-center gap-1.5 text-emerald-300 pointer-events-none animate-fade-in">
       <UploadCloud class="w-7 h-7 text-emerald-400 animate-bounce" />
-      <span class="text-xs font-bold tracking-tight">Solte os arquivos para carregar no Spotlight</span>
-      <span class="text-[10px] text-emerald-400/80 font-sans">PDF, Planilhas, CSV, Imagens ou Relatórios</span>
+      <span class="text-xs font-bold tracking-tight">Drop files to attach in Spotlight</span>
+      <span class="text-[10px] text-emerald-400/80 font-sans">PDFs, Spreadsheets, CSV, Images or Reports</span>
     </div>
   {/if}
 
@@ -241,7 +228,7 @@
     </div>
   {/if}
 
-  <div data-tauri-drag-region class="px-5 pt-3.5 pb-2 flex items-center">
+  <div class="px-5 pt-3.5 pb-2 flex items-center">
     <textarea
       bind:this={textareaEl}
       bind:value={inputVal}
@@ -253,7 +240,7 @@
     ></textarea>
   </div>
 
-  <div data-tauri-drag-region class="flex items-center justify-between px-4 pt-1 pb-3">
+  <div class="flex items-center justify-between px-4 pt-1 pb-3">
     <div class="flex items-center gap-2">
       {#if pluginsStore.activeMcpsCount > 0}
         <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] bg-emerald-500/10 border-emerald-500/20 text-emerald-400 select-none">

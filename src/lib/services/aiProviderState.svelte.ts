@@ -65,14 +65,14 @@ export const AI_MODELS: Record<AIProvider, AIModelOption[]> = {
       description: "Meta Llama 3.3 70B via Bedrock US Profile"
     },
     {
-      id: "amazon.nova-pro-v1:0",
-      name: "Amazon Nova Pro",
+      id: "us.amazon.nova-pro-v1:0",
+      name: "Amazon Nova Pro (Inference Profile)",
       provider: "bedrock",
       description: "High-capability multimodal model by AWS"
     },
     {
-      id: "amazon.nova-lite-v1:0",
-      name: "Amazon Nova Lite",
+      id: "us.amazon.nova-lite-v1:0",
+      name: "Amazon Nova Lite (Inference Profile)",
       provider: "bedrock",
       description: "Fast, ultra-affordable multimodal model by AWS"
     }
@@ -287,21 +287,34 @@ export class AIProviderStore {
   }
 
   setBedrockCredentials(accessKeyId: string, secretAccessKey: string, region: string = "us-east-1", sessionToken: string = "") {
-    this.bedrockAccessKeyId = accessKeyId.trim();
-    this.bedrockSecretAccessKey = secretAccessKey.trim();
-    this.bedrockRegion = region.trim() || "us-east-1";
-    this.bedrockSessionToken = sessionToken.trim();
+    const cleanAccess = accessKeyId.trim();
+    const cleanSecret = secretAccessKey.trim();
+    const cleanRegion = region.trim() || "us-east-1";
+    const cleanToken = sessionToken.trim();
+
+    const changed =
+      this.bedrockAccessKeyId !== cleanAccess ||
+      this.bedrockSecretAccessKey !== cleanSecret ||
+      this.bedrockRegion !== cleanRegion ||
+      this.bedrockSessionToken !== cleanToken;
+
+    this.bedrockAccessKeyId = cleanAccess;
+    this.bedrockSecretAccessKey = cleanSecret;
+    this.bedrockRegion = cleanRegion;
+    this.bedrockSessionToken = cleanToken;
 
     setStorage(BEDROCK_ACCESS_KEY_STORAGE, this.bedrockAccessKeyId);
     setStorage(BEDROCK_SECRET_KEY_STORAGE, this.bedrockSecretAccessKey);
     setStorage(BEDROCK_REGION_STORAGE, this.bedrockRegion);
     setStorage(BEDROCK_SESSION_TOKEN_STORAGE, this.bedrockSessionToken);
 
-    this.bedrockValidated = false;
-    setStorage(BEDROCK_VALIDATED_STORAGE, "false");
+    if (changed) {
+      this.bedrockValidated = false;
+      setStorage(BEDROCK_VALIDATED_STORAGE, "false");
 
-    if (this.bedrockAccessKeyId && this.bedrockSecretAccessKey) {
-      this.fetchLiveModels("bedrock");
+      if (this.bedrockAccessKeyId && this.bedrockSecretAccessKey) {
+        this.fetchLiveModels("bedrock");
+      }
     }
   }
 

@@ -42,7 +42,7 @@
             {toast.title}
           </h5>
           {#if toast.message}
-            <p class="text-[11px] font-sans leading-relaxed text-zinc-300 mt-0.5 break-words">
+            <p class="text-[11px] font-sans leading-relaxed text-zinc-300 mt-0.5 break-words max-h-28 overflow-y-auto pr-1">
               {toast.message}
             </p>
           {/if}

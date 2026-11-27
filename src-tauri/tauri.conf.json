@@ -24,7 +24,7 @@
         "shadow": false,
         "center": true,
         "alwaysOnTop": true,
-        "contentProtected": true,
+        "contentProtected": false,
         "dragDropEnabled": false,
         "skipTaskbar": false
       }

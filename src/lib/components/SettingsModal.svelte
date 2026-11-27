@@ -16,7 +16,7 @@
   import { tasksStore } from "$lib/services/tasksState.svelte";
   import { memoryStore } from "$lib/services/memoryState.svelte";
   import { updaterStore } from "$lib/services/updaterService.svelte";
-  import { getCurrentWindow } from "@tauri-apps/api/window";
+  import { startThresholdWindowDrag } from "$lib/utils/windowDrag";
   import { t } from "$lib/i18n";
   import type { ScheduledTask } from "$lib/types";
 
@@ -59,38 +59,24 @@
     tasksStore.reloadFromStorage();
     memoryStore.reloadFromStorage();
   });
-
-  async function handleWindowDrag(e: MouseEvent) {
-    if (e.button !== 0) return;
-    const target = e.target as HTMLElement | null;
-    if (!target) return;
-    if (target.closest("input, textarea, button, a, select, [role='button'], [role='menuitem'], .no-drag, pre, code, .cursor-text, .cursor-pointer")) {
-      return;
-    }
-    try {
-      const win = getCurrentWindow();
-      await win.startDragging();
-    } catch {}
-  }
 </script>
 
 {#if open}
   <div
-    class="w-full h-full rounded-[24px] border border-white/[0.14] ring-1 ring-white/[0.05] bg-[#1c1c1c]/98 backdrop-blur-2xl shadow-[0_4px_20px_rgba(0,0,0,0.35),0_16px_40px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_0_rgba(255,255,255,0.08)] overflow-hidden flex flex-col animate-fade-in relative z-30 select-none"
+    class="win-surface-shadow w-full h-full rounded-[24px] border border-white/[0.14] ring-1 ring-white/[0.05] bg-[#1c1c1c]/98 backdrop-blur-2xl shadow-[0_4px_20px_rgba(0,0,0,0.35),0_16px_40px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_0_rgba(255,255,255,0.08)] overflow-hidden flex flex-col animate-fade-in relative z-30 select-none"
   >
     <div
       role="presentation"
-      data-tauri-drag-region
-      onmousedown={handleWindowDrag}
+      onmousedown={startThresholdWindowDrag}
       class="flex items-center justify-between px-6 py-3.5 border-b border-white/[0.08] bg-[#141414]/85 shrink-0 cursor-move"
     >
-      <div data-tauri-drag-region class="flex items-center gap-2.5 pointer-events-none">
+      <div class="flex items-center gap-2.5 pointer-events-none">
         <img
           src="/favicon.png"
           alt="Staggi"
           class="h-8 w-8 rounded-xl border border-white/[0.1] object-cover shadow-sm shrink-0"
         />
-        <div data-tauri-drag-region>
+        <div>
           <h3 class="text-sm font-semibold text-zinc-100">
             {t("settings.title")}
           </h3>
@@ -154,7 +140,8 @@
     </div>
 
     <div
-      data-tauri-drag-region
+      role="presentation"
+      onmousedown={startThresholdWindowDrag}
       class="flex items-center gap-1.5 px-5 py-2 border-b border-white/[0.06] bg-[#141414]/75 text-[12px] shrink-0 overflow-x-auto scrollbar-none cursor-move"
     >
       <button

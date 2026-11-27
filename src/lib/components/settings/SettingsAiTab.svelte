@@ -43,11 +43,13 @@
   });
 
   async function handleFetchLiveModels() {
-    if (aiStore.provider === "bedrock" && !aiStore.isConfigured) {
-      toastStore.warning(t("toasts.keyMissingTitle"), "Informe o Access Key ID e Secret Access Key da AWS.");
-      return;
-    }
-    if (aiStore.provider !== "bedrock" && !aiStore.apiKey.trim()) {
+    if (aiStore.provider === "bedrock") {
+      syncBedrockInputs();
+      if (!aiStore.isConfigured) {
+        toastStore.warning(t("toasts.keyMissingTitle"), "Enter your AWS Access Key ID and Secret Access Key.");
+        return;
+      }
+    } else if (!aiStore.apiKey.trim()) {
       toastStore.warning(t("toasts.keyMissingTitle"), t("toasts.keyMissingDesc"));
       return;
     }
@@ -71,7 +73,7 @@
     if (aiStore.provider === "bedrock") {
       syncBedrockInputs();
       if (!aiStore.bedrockAccessKeyId || !aiStore.bedrockSecretAccessKey) {
-        toastStore.warning("Credenciais Incompletas", "Informe o Access Key ID e Secret Access Key da AWS.");
+        toastStore.warning("Incomplete Credentials", "Enter your AWS Access Key ID and Secret Access Key.");
         return;
       }
     } else if (!aiStore.apiKey.trim()) {
@@ -82,7 +84,7 @@
     isTestingAi = true;
 
     try {
-      await invoke("test_ai_connection", {
+      const msg = await invoke<string>("test_ai_connection", {
         provider: aiStore.provider,
         apiKey: aiStore.apiKey.trim(),
         model: aiStore.model,
@@ -91,7 +93,7 @@
       aiStore.save();
       toastStore.success(
         t("toasts.authSuccessTitle"),
-        t("toasts.authSuccessDesc", { provider: aiStore.provider.toUpperCase() })
+        msg || t("toasts.authSuccessDesc", { provider: aiStore.provider.toUpperCase() })
       );
     } catch (err: any) {
       aiStore.setValidated(aiStore.provider, false);
@@ -193,7 +195,7 @@
           <span class="font-semibold text-[13px]">AWS Bedrock</span>
         </div>
         {#if aiStore.bedrockValidated}
-          <span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Conectado</span>
+          <span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Connected</span>
         {:else if aiStore.isConfigured}
           <span class="text-[9px] px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-300 border border-orange-500/30">{t("settings.ai.configured")}</span>
         {/if}
@@ -207,7 +209,7 @@
       <div class="flex items-center justify-between text-xs text-zinc-300">
         <span class="flex items-center gap-1.5 font-medium text-orange-300">
           <Shield class="w-4 h-4 text-orange-400" />
-          Credenciais AWS Identity and Access Management (IAM)
+          AWS Identity and Access Management (IAM) Credentials
         </span>
         <a
           href="https://console.aws.amazon.com/bedrock/"
@@ -251,7 +253,7 @@
       <div class="grid grid-cols-2 gap-3">
         <div class="space-y-1">
           <label for="bedrock-region" class="text-[11px] text-zinc-400 font-medium">
-            Região AWS (Region)
+            AWS Region
           </label>
           <div class="relative">
             <select
@@ -274,14 +276,14 @@
 
         <div class="space-y-1">
           <label for="bedrock-session-token" class="text-[11px] text-zinc-400 font-medium">
-            AWS Session Token (Opcional — caso use STS / SSO)
+            AWS Session Token (Optional — STS / SSO)
           </label>
           <input
             id="bedrock-session-token"
             type="password"
             bind:value={localBedrockSessionToken}
             onblur={syncBedrockInputs}
-            placeholder="Opcional para credenciais temporárias"
+            placeholder="Optional for temporary credentials"
             class="w-full rounded-xl bg-[#1c1c1c] border border-white/[0.08] px-3.5 py-2 text-xs text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-orange-400/40 shadow-inner"
           />
         </div>
@@ -289,7 +291,7 @@
 
       <div class="flex items-center justify-between pt-1">
         <span class="text-[10px] text-zinc-500">
-          Autenticação criptográfica SigV4 direta no client Tauri sem envio para terceiros.
+          Direct cryptographic SigV4 signing inside local Tauri client.
         </span>
         <button
           type="button"
@@ -299,7 +301,7 @@
           title={t("settings.ai.testConnection")}
         >
           <RefreshCw class="w-3.5 h-3.5 {isTestingAi ? 'animate-spin' : ''}" />
-          <span>{isTestingAi ? "Validando SigV4..." : "Testar Conexão AWS"}</span>
+          <span>{isTestingAi ? "Verifying SigV4..." : "Test AWS Connection"}</span>
         </button>
       </div>
     </div>

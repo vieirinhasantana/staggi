@@ -205,11 +205,14 @@ html, body {
    Windows Zero-Lag Optimization (Chromium / WebView2 transparent window fix)
    ========================================================================== */
 
-/* On Windows transparent/layered WebView2 windows, CSS backdrop-filter forces
-   Chromium Skia to perform expensive per-frame software Gaussian blur readbacks,
-   dropping frame rates to 5-10 FPS. Disabling the blur while preserving the 95-98%
-   opaque dark background restores a silky-smooth 60/120 FPS experience without
-   altering the visual dark mode aesthetic. */
+/* On Windows transparent/layered WebView2 windows:
+   1. CSS backdrop-filter forces Chromium Skia to perform expensive per-frame
+      software Gaussian blur readbacks (dropping frame rates to 5-10 FPS).
+   2. Multi-layer wide-radius box-shadows on transparent outer containers force
+      large DWM alpha-blended dirty-rect repaints on mouse move and typing.
+   3. Never use `-webkit-app-region: drag` on Windows WebView2: it maps DOM
+      containers to Win32 HTCAPTION, swallowing mouse-wheel scroll, blocking
+      file drop, and triggering 400ms modal WM_ENTERSIZEMOVE freezes on clicks. */
 .platform-windows *,
 .platform-windows *::before,
 .platform-windows *::after {
@@ -217,28 +220,18 @@ html, body {
   -webkit-backdrop-filter: none !important;
 }
 
-/* Promote GPU rendering layers for smooth window movement and transitions */
+.platform-windows .win-surface-shadow {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55) !important;
+}
+
+.platform-windows .animate-ping {
+  animation: none !important;
+  opacity: 0.75;
+}
+
+/* Promote GPU rendering layers for smooth transitions */
 .platform-windows .animate-fade-in,
 .platform-windows .animate-slide-in-right {
   transform: translateZ(0);
   backface-visibility: hidden;
-}
-
-/* ==========================================================================
-   Reliable Cross-Platform Window Dragging (Windows WebView2 & macOS)
-   ========================================================================== */
-[data-tauri-drag-region] {
-  -webkit-app-region: drag;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-[data-tauri-drag-region] button,
-[data-tauri-drag-region] input,
-[data-tauri-drag-region] textarea,
-[data-tauri-drag-region] select,
-[data-tauri-drag-region] a,
-[data-tauri-drag-region] [role="button"],
-.no-drag {
-  -webkit-app-region: no-drag;
 }
