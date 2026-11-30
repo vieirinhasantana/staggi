@@ -19,14 +19,24 @@
     FileText,
     FileSpreadsheet,
     FileImage,
-    FileCode
+    FileCode,
+    FileAudio,
+    Mic,
+    MicOff
   } from "@lucide/svelte";
+  import { onDestroy } from "svelte";
+  import { toastStore } from "$lib/services/toastService.svelte";
   import { startThresholdWindowDrag } from "$lib/utils/windowDrag";
   import { pluginsStore, getSkillSlug, type SkillDefinition } from "$lib/services/pluginsState.svelte";
   import { aiStore, geminiStore } from "$lib/services/aiProviderState.svelte";
   import { tasksStore } from "$lib/services/tasksState.svelte";
   import { updaterStore } from "$lib/services/updaterService.svelte";
   import { readFileAsAttachment, getFileIconCategory } from "$lib/services/fileAttachmentService";
+  import {
+    startLiveVoiceRecording,
+    stopAndTranscribeLiveVoice,
+    cancelLiveVoiceRecording
+  } from "$lib/services/audioTranscriptionService";
   import type { AttachedFile } from "$lib/types";
   import { t } from "$lib/i18n";
 
@@ -56,16 +66,146 @@
   let selectedSlashIndex = $state(0);
   let dismissSlashMenu = $state(false);
 
+  let isRecordingMeeting = $state(false);
+  let isTranscribingAudio = $state(false);
+  let recordingSeconds = $state(0);
+  let recordingTimer = $state<any>(null);
+  let preRecordingInput = $state("");
+
+  onDestroy(() => {
+    if (recordingTimer) clearInterval(recordingTimer);
+    cancelLiveVoiceRecording().catch(() => {});
+  });
+
+  async function toggleMeetingCapture() {
+    if (isTranscribingAudio) return;
+
+    if (!isRecordingMeeting) {
+      try {
+        preRecordingInput = inputVal.trim();
+        // Extract optional STG... account code only if user explicitly typed one in the bar
+        const explicitClientMatch = inputVal.match(/\b(STG[-A-Z0-9]+)\b/i);
+
+        isRecordingMeeting = true;
+        recordingSeconds = 0;
+        recordingTimer = setInterval(() => {
+          recordingSeconds++;
+        }, 1000);
+
+        await startLiveVoiceRecording(
+          explicitClientMatch ? explicitClientMatch[1] : undefined,
+          {
+            onInterimText: (liveSpeech: string) => {
+              // Realtime live speech streaming straight into the spotlight bar
+              const base = preRecordingInput ? `${preRecordingInput} ` : "";
+              inputVal = `${base}${liveSpeech}`;
+              adjustHeight();
+            },
+            onFinalChunk: (chunk: string) => {
+              const base = preRecordingInput ? `${preRecordingInput} ` : "";
+              inputVal = `${base}${chunk}`;
+              adjustHeight();
+            },
+            onSilenceTimeout: async (_text: string) => {
+              // Automatically stop & process when user finishes speaking (adaptive silence pause)
+              if (isRecordingMeeting) {
+                await toggleMeetingCapture();
+              }
+            },
+            onError: (err: any) => {
+              console.warn("[SpotlightBar] Live speech error:", err);
+            }
+          },
+          2500 // 2.5s silence auto-commit
+        );
+
+        toastStore.info("Live Speech Active", "Listening in real-time... Speak naturally.");
+      } catch (err: any) {
+        toastStore.error("Microphone Unavailable", String(err?.message || err));
+        isRecordingMeeting = false;
+        if (recordingTimer) clearInterval(recordingTimer);
+      }
+    } else {
+      isRecordingMeeting = false;
+      if (recordingTimer) {
+        clearInterval(recordingTimer);
+        recordingTimer = null;
+      }
+
+      isTranscribingAudio = true;
+      try {
+        const outcome = await stopAndTranscribeLiveVoice();
+        const spokenText = (outcome.transcript || "").trim();
+
+        // If outcome had text or we already have real-time live-streamed text in inputVal
+        const currentLiveVal = inputVal.trim();
+        let fullMessage = currentLiveVal;
+
+        if (spokenText) {
+          const base = preRecordingInput ? `${preRecordingInput} ` : "";
+          fullMessage = `${base}${spokenText}`.trim();
+        }
+
+        if (!fullMessage) {
+          toastStore.warning(
+            "No Speech Detected",
+            "No intelligible speech was captured. Please check your microphone input."
+          );
+          return;
+        }
+
+        inputVal = fullMessage;
+        adjustHeight();
+        toastStore.success("Live Speech Captured", "Processing in real-time...");
+
+        // Auto-send immediately for instant real-time conversation processing
+        if (!disabled) {
+          setTimeout(() => {
+            handleSend();
+          }, 60);
+        } else {
+          setTimeout(() => {
+            if (textareaEl) {
+              textareaEl.focus();
+              textareaEl.setSelectionRange(inputVal.length, inputVal.length);
+            }
+          }, 20);
+        }
+      } catch (err: any) {
+        toastStore.error("Transcription Failed", String(err?.message || err));
+      } finally {
+        isTranscribingAudio = false;
+      }
+    }
+  }
+
   async function handleFilesSelected(files: FileList | File[]) {
     if (!files || files.length === 0) return;
     try {
       const newAttachments: AttachedFile[] = [];
+      let containsAudioMeeting = false;
+
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
+        const isAudio = file.type.startsWith("audio/") || /\.(mp3|m4a|wav|ogg|flac|aac|webm)$/i.test(file.name);
+        if (isAudio) {
+          containsAudioMeeting = true;
+          toastStore.info("Transcribing Audio", `Extracting verbatim conversation from ${file.name}...`);
+        }
         const att = await readFileAsAttachment(file);
         newAttachments.push(att);
       }
       attachedFiles = [...attachedFiles, ...newAttachments];
+
+      // If an audio recording was attached/dropped, immediately auto-trigger analysis
+      if (containsAudioMeeting && !disabled) {
+        if (!inputVal.trim()) {
+          inputVal = "/reuniao Analisar gravação de conversa com o cliente e extrair ata fiduciária completa";
+        }
+        setTimeout(() => {
+          handleSend();
+        }, 120);
+      }
     } catch (err: any) {
       console.error("[SpotlightBar] Error attaching files:", err);
     }
@@ -196,7 +336,7 @@
     <div class="absolute inset-0 z-40 rounded-[28px] bg-[#12241a]/95 border-2 border-dashed border-emerald-500/80 backdrop-blur-xl flex flex-col items-center justify-center gap-1.5 text-emerald-300 pointer-events-none animate-fade-in">
       <UploadCloud class="w-7 h-7 text-emerald-400 animate-bounce" />
       <span class="text-xs font-bold tracking-tight">Drop files to attach in Spotlight</span>
-      <span class="text-[10px] text-emerald-400/80 font-sans">PDFs, Spreadsheets, CSV, Images or Reports</span>
+      <span class="text-[10px] text-emerald-400/80 font-sans">PDFs, Spreadsheets, Audio (.mp3/.wav), Images or Reports</span>
     </div>
   {/if}
 
@@ -210,8 +350,10 @@
             <FileSpreadsheet class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           {:else if getFileIconCategory(file.name, file.type) === 'image'}
             <FileImage class="w-3.5 h-3.5 text-sky-400 shrink-0" />
+          {:else if getFileIconCategory(file.name, file.type) === 'audio'}
+            <FileAudio class="w-3.5 h-3.5 text-amber-400 shrink-0" />
           {:else}
-            <FileCode class="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <FileCode class="w-3.5 h-3.5 text-indigo-400 shrink-0" />
           {/if}
           <span class="font-medium truncate max-w-[140px] text-[11px]">{file.name}</span>
           <span class="text-[10px] text-zinc-400 font-sans">{file.sizeFormatted}</span>
@@ -305,8 +447,30 @@
 
       <button 
         type="button"
+        onclick={toggleMeetingCapture}
+        disabled={isTranscribingAudio}
+        title={isTranscribingAudio ? "Finalizing real-time transcript..." : isRecordingMeeting ? "Streaming speech in real-time... Click to finish or pause speaking" : "Start real-time voice streaming (microphone)"}
+        class="flex h-8 items-center gap-1.5 px-2.5 rounded-lg transition-all cursor-pointer relative disabled:opacity-60 {isRecordingMeeting ? 'bg-rose-500/25 text-rose-300 border border-rose-500/50 shadow-[0_0_12px_rgba(244,63,94,0.3)] animate-pulse' : isTranscribingAudio ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.08]'}"
+      >
+        {#if isTranscribingAudio}
+          <RefreshCw class="w-3.5 h-3.5 text-amber-400 animate-spin" />
+          <span class="text-[11px] font-semibold text-amber-300 hidden sm:inline">Processing...</span>
+        {:else if isRecordingMeeting}
+          <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
+          </span>
+          <MicOff class="w-4 h-4 text-rose-400" />
+          <span class="text-[11px] font-semibold text-rose-200 hidden sm:inline">Live ({recordingSeconds}s)</span>
+        {:else}
+          <Mic class="w-4 h-4" />
+        {/if}
+      </button>
+
+      <button 
+        type="button"
         onclick={() => fileInputEl?.click()}
-        title="Anexar arquivo para análise (PDF, CSV, Planilhas, Imagens ou TXT)"
+        title="Attach files for analysis (PDF, CSV, Spreadsheets, Audio .mp3/.wav, Images or TXT)"
         class="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.08] transition-colors cursor-pointer relative"
       >
         <Paperclip class="w-4 h-4" />
@@ -321,7 +485,7 @@
         bind:this={fileInputEl}
         type="file"
         multiple
-        accept=".pdf,.csv,.xlsx,.xls,.tsv,.txt,.json,.md,.yaml,.yml,.png,.jpg,.jpeg,.webp"
+        accept=".pdf,.csv,.xlsx,.xls,.tsv,.txt,.json,.md,.yaml,.yml,.png,.jpg,.jpeg,.webp,.mp3,.m4a,.wav,.ogg,.webm,.flac,.aac"
         onchange={handleFileInputChange}
         class="hidden"
       />

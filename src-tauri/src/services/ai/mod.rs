@@ -2,6 +2,7 @@ pub mod anthropic;
 pub mod bedrock;
 pub mod gemini;
 pub mod openai;
+pub mod transcription;
 
 use crate::models::ai::{AIModel, ChatTurn};
 

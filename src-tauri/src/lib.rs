@@ -9,7 +9,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 use commands::ai::{
     ask_ai, ask_gemini, list_ai_models, list_gemini_models, test_ai_connection,
-    test_gemini_connection,
+    test_gemini_connection, transcribe_audio,
 };
 use commands::mcp::{
     call_mcp_tool, mcp_discover_oauth_endpoints, mcp_exchange_oauth_code,
@@ -37,6 +37,7 @@ pub fn run() {
             ask_gemini,
             test_ai_connection,
             ask_ai,
+            transcribe_audio,
             test_mcp_connection,
             call_mcp_tool,
             mcp_start_oauth_loopback,

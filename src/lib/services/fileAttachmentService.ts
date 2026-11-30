@@ -1,4 +1,5 @@
 import type { AttachedFile } from "$lib/types";
+import { transcribeAudioFile } from "./audioTranscriptionService";
 
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -6,11 +7,12 @@ export function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function getFileIconCategory(fileName: string, mimeType: string): "pdf" | "spreadsheet" | "image" | "code" | "doc" {
+export function getFileIconCategory(fileName: string, mimeType: string): "pdf" | "spreadsheet" | "image" | "code" | "doc" | "audio" {
   const lower = fileName.toLowerCase();
   if (lower.endsWith(".pdf") || mimeType.includes("pdf")) return "pdf";
   if (lower.endsWith(".csv") || lower.endsWith(".xlsx") || lower.endsWith(".xls") || lower.endsWith(".tsv")) return "spreadsheet";
   if (mimeType.startsWith("image/") || /\.(png|jpe?g|webp|gif|svg)$/i.test(lower)) return "image";
+  if (mimeType.startsWith("audio/") || /\.(mp3|m4a|wav|ogg|flac|aac|webm)$/i.test(lower)) return "audio";
   if (/\.(json|py|rs|ts|js|html|css|sql|yaml|yml)$/i.test(lower)) return "code";
   return "doc";
 }
@@ -23,8 +25,42 @@ export async function readFileAsAttachment(file: File): Promise<AttachedFile> {
   const id = `att_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const sizeFormatted = formatFileSize(file.size);
   const isPdf = file.name.toLowerCase().endsWith(".pdf") || file.type.includes("pdf");
+  const isAudio =
+    file.type.startsWith("audio/") ||
+    /\.(mp3|m4a|wav|ogg|flac|aac|webm)$/i.test(file.name);
   const isTextual = file.type.startsWith("text/") || 
     /\.(csv|tsv|json|txt|md|yaml|yml|xml|html|js|ts|py|sql)$/i.test(file.name);
+
+  // If Audio file, persist to temp file and extract verbatim spoken transcript
+  if (isAudio) {
+    try {
+      const outcome = await transcribeAudioFile(file);
+      const headerMeta = outcome.savedPath ? `[Local Audio Path: ${outcome.savedPath}]\n` : "";
+      if (outcome.transcript && outcome.transcript.trim().length > 0) {
+        return {
+          id,
+          name: file.name,
+          size: file.size,
+          sizeFormatted,
+          type: file.type || "audio/wav",
+          content: `${headerMeta}${outcome.transcript.trim()}`,
+          isBinary: false
+        };
+      } else if (outcome.savedPath) {
+        return {
+          id,
+          name: file.name,
+          size: file.size,
+          sizeFormatted,
+          type: file.type || "audio/wav",
+          content: `${headerMeta}(Audio file saved locally; no verbatim transcript extracted directly.)`,
+          isBinary: false
+        };
+      }
+    } catch (audioErr) {
+      console.warn("Audio attachment transcription warning:", audioErr);
+    }
+  }
 
   // If PDF, extract full textual layer via Tauri command or fallback
   if (isPdf) {
@@ -101,6 +137,14 @@ export function buildPromptWithAttachments(userPrompt: string, attachments: Atta
   if (!attachments || attachments.length === 0) return userPrompt;
 
   const fileBlocks = attachments.map(att => {
+    const isAudio = /\.(mp3|m4a|wav|ogg|flac|aac|webm)$/i.test(att.name) || att.type.startsWith("audio/");
+    if (isAudio && !att.isBinary) {
+      return `\n[ATTACHED AUDIO RECORDING: ${att.name} (${att.sizeFormatted})]:
+--- BEGIN VERBATIM AUDIO TRANSCRIPT ---
+${att.content}
+--- END VERBATIM AUDIO TRANSCRIPT ---`;
+    }
+
     if (att.isBinary) {
       return `\n[ATTACHED FILE: ${att.name} (${att.sizeFormatted}) • Format: ${att.type}]:
 (Binary file attached for contextual reference)`;

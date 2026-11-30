@@ -98,8 +98,31 @@
         };
       } else if (toolName === "send_portfolio_proposal_email") {
         args = {
-          client_id: "STG00000001",
-          trade_idea_id: "trade-001",
+          client_id: "STG-10001-4",
+          tickers: ["PETR4", "VALE3"],
+        };
+      } else if (toolName === "propose_trade_ideas_basket_to_client") {
+        args = {
+          client_id: "STG-10001-4",
+          trades: [
+            { ticker: "PETR4", action: "BUY" },
+            { ticker: "VALE3", action: "SELL" }
+          ],
+        };
+      } else if (toolName === "start_live_meeting_capture") {
+        args = {
+          client_id: "STG-10001-4",
+          meeting_title: "Reunião Semestral de Alinhamento",
+          mode: "HYBRID",
+        };
+      } else if (toolName === "search_client_meeting_memory") {
+        args = {
+          client_id: "STG-10001-4",
+          query: "liquidez e vetos de investimento",
+        };
+      } else if (toolName === "list_client_meeting_history") {
+        args = {
+          client_id: "STG-10001-4",
         };
       } else if (
         toolName === "get_stock_quote" ||

@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.1.30] - 2026-11-29
+
+### Added
+- **Real-Time Live Speech Streaming & Conversation Capture**:
+  - Continuous live microphone speech streaming with word-by-word interim updates directly typed into the Spotlight bar.
+  - Native Voice Activity Detection (VAD) with adaptive silence timer (auto-commit and instant processing upon speech completion).
+  - Multi-engine verbatim transcription pipeline integrating Web Speech API, OpenAI Whisper (`whisper-1`), Gemini Multimodal Audio (`inline_data`), and local `faster-whisper`.
+  - Automatic fiduciary meeting minute extraction (`/reuniao`) on recorded audio ingestion (`.mp3`, `.m4a`, `.wav`, `.webm`, `.ogg`, `.flac`).
+  - Seamless zero-click auto-dispatch for instant processing of spoken client conversations.
+
+### Fixed & Improved
+- **AWS Bedrock Test Connection & Windows Stability**:
+  - Resolved borrow-checker lifetime and payload structure issues during isolated Bedrock connection validation.
+  - Eliminated mock/dummy audio transcript hallucinations, guaranteeing strict verbatim capture of real conversations.
+  - Optimized Spotlight responsive rendering for fluid performance across macOS and Windows.
+
+---
+
 ## [0.1.26] - 2026-11-27
 
 ### Added

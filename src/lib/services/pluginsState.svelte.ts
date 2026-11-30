@@ -91,20 +91,40 @@ const DEFAULT_MCPS: McpServerItem[] = [
     endpoint: "http://localhost:8000/sse", 
     active: true, 
     apiKey: "staggi-secret-api-key-2026",
-    desc: "Staggi Wealth Core: Clients CRM, Portfolio Analytics, Trade Ideas & Client Communications (Institutional Position Reports & Proposal Dispatch)",
+    desc: "Staggi Wealth Core: Clients CRM, Portfolio Analytics, Trade Ideas & Baskets, Client Communications & Hybrid Meeting Fiduciary Memory",
     tools: [
       { name: "generate_portfolio_position_report", description: "Generates the standardized institutional report for client account positions and asset holdings" },
       { name: "send_portfolio_position_report_email", description: "Dispatches the formal account holdings report email to the client in Staggi's institutional standard" },
       { name: "generate_portfolio_rebalance_report", description: "Generates the standardized institutional report for portfolio rebalancing proposals" },
       { name: "send_portfolio_rebalance_proposal_email", description: "Dispatches the formal portfolio rebalancing proposal email to the client in Staggi's institutional standard" },
-      { name: "send_portfolio_proposal_email", description: "Generates and dispatches a formal wealth management investment proposal email to a client" },
-      { name: "send_automation_report_email", description: "Dispatches a formal wealth management automation report email with the exact institutional styling of trade ideas" },
+      { name: "send_portfolio_proposal_email", description: "Generates and dispatches a formal wealth management investment proposal email to a client (supports single asset, only BUY, only SELL, pair trades, or multi-asset baskets)" },
+      { name: "propose_trade_ideas_basket_to_client", description: "Registers a batch proposal of multiple trade ideas (baskets of BUY/SELL assets) for a client portfolio" },
+      { name: "propose_trade_idea_to_client", description: "Registers an investment proposal of a specific trade idea for a client" },
+      { name: "register_client_trade_decision", description: "Registers client approval or rejection of an offered trade idea or basket proposal" },
       { name: "list_trade_ideas", description: "Lists curated wealth management investment recommendations" },
+      { name: "get_trade_idea_detail", description: "Retrieves complete investment thesis, catalysts, and risk parameters for a trade idea" },
+      { name: "get_client_trade_proposals", description: "Queries the status of trade proposals offered to clients" },
+      { name: "send_automation_report_email", description: "Dispatches a formal wealth management automation report email with the exact institutional styling of trade ideas" },
       { name: "list_clients", description: "Queries and filters wealth management client accounts" },
+      { name: "get_client_details", description: "Retrieves client registration, master account number, and AUM" },
+      { name: "get_client_preferences", description: "Retrieves client investment goals, liquidity needs, ESG mandates, and vetoed tickers/sectors" },
+      { name: "get_client_full_profile", description: "Consolidated 360 profile uniting client details, preferences, and meeting memory" },
+      { name: "check_investment_suitability", description: "Verifies whether a trade idea or asset complies with client suitability, mandates, and meeting vetoes" },
       { name: "get_client_portfolios", description: "Lists all investment portfolios and accounts associated with a client" },
       { name: "get_portfolio_positions", description: "Retrieves active positions and metrics for a portfolio" },
       { name: "get_asset_allocation", description: "Calculates current allocation percentages across asset classes" },
-      { name: "get_portfolio_metrics", description: "Calculates Sharpe ratio, volatility, and maximum drawdown" }
+      { name: "get_portfolio_metrics", description: "Calculates Sharpe ratio, volatility, and maximum drawdown" },
+      { name: "get_advisor_book", description: "Consolidates AUM, accounts, and client distribution across wealth advisors" },
+      { name: "screen_firm_transactions", description: "Screens deposits, withdrawals, and trades across all clients firm-wide" },
+      { name: "screen_firm_positions", description: "Screens asset holdings, tickers, and sectors across all client accounts" },
+      { name: "start_live_meeting_capture", description: "Starts live macOS audio capture (local microphone + system/call audio) for client meetings" },
+      { name: "stop_live_meeting_capture", description: "Stops live meeting audio capture, normalizes audio via ffmpeg, and triggers transcription" },
+      { name: "get_live_meeting_capture_status", description: "Inspects status, elapsed time, and level of active meeting audio recording session" },
+      { name: "record_client_meeting", description: "Records meeting transcript, extracts structured fiduciary insights, and updates client preferences" },
+      { name: "transcribe_and_record_client_meeting", description: "Ingests meeting audio file (.mp3, .m4a, .wav), transcribes via faster-whisper, and archives fiduciary note" },
+      { name: "list_client_meeting_history", description: "Lists past client meeting notes with executive summaries and timestamps" },
+      { name: "get_client_meeting_detail", description: "Retrieves full meeting transcript, structured insights, and action items" },
+      { name: "search_client_meeting_memory", description: "Performs semantic vector search over past client meeting notes and discussions" }
     ]
   },
   { 
@@ -141,6 +161,59 @@ Quando o usuário acionar /pitchbook ou solicitar um pitchbook/one-pager para um
    - **Métricas de Valuation & Múltiplos**: Tabela concisa com P/L, EV/EBITDA, P/VP, ROE e Dividend Yield atual vs. histórico.
    - **Veredito Fiduciário**: Alocação recomendada (Sobreponderar / Neutro / Subponderar) e perfil de investidor indicado (Conservador, Moderado ou Agressivo).
 2. Mantenha linguagem matemática, formal e concisa sem prolixidade.`
+  },
+  {
+    id: "skill-meeting",
+    name: "Ata Fiduciária & Memória de Reunião",
+    slug: "reuniao",
+    mcpDependency: "staggi-portfolio / Meetings",
+    active: true,
+    description: "Escuta reuniões presenciais e remotas (áudio híbrido), transcreve com faster-whisper e extrai ata fiduciária estruturada (objetivos, liquidez, vetos, compromissos) com memória semântica pgvector.",
+    systemPrompt: `DIRETIVA DA SKILL /reuniao — ATA & MEMÓRIA FIDUCIÁRIA DE REUNIÃO COM CLIENTE:
+Quando o usuário acionar /reuniao ou solicitar escutar, gravar, processar ou consultar reuniões com clientes:
+1. CAPTURA HÍBRIDA & GRAVAÇÃO AO VIVO:
+   - Para iniciar escuta: utilize a ferramenta 'start_live_meeting_capture(client_id, meeting_title, mode="HYBRID")'. O modo HYBRID captura tanto o microfone local (reunião presencial) quanto o áudio de chamadas remotas (Google Meet, Zoom, Teams no macOS).
+   - Para verificar status: use 'get_live_meeting_capture_status(session_id)'.
+   - Para encerrar escuta: acione 'stop_live_meeting_capture(session_id, auto_transcribe=True, auto_extract=True)'. O áudio é normalizado via ffmpeg, transcrito com faster-whisper e a ata é extraída automaticamente.
+2. INGESTÃO DE ÁUDIO OU TRANSCRIÇÃO:
+   - Se o usuário enviar ou anexar um arquivo de áudio (.mp3, .m4a, .wav, .ogg, .webm): utilize 'transcribe_and_record_client_meeting(client_id, audio_file_path, meeting_title, ...)'.
+   - Se o usuário fornecer texto transcrito ou anotações: use 'record_client_meeting(client_id, raw_transcript, meeting_title, ...)'.
+3. FIDELIDADE ESTRITA À TRANSCRIÇÃO REAL (PROIBIDO INVENTAR DADOS):
+   - Extraia EXCLUSIVAMENTE o que foi efetivamente falado na transcrição real fornecida ou retornada pela ferramenta MCP.
+   - NUNCA invente nomes de clientes, valores, objetivos, ativos vetados ou compromissos fictícios. Se um tópico (como vetos ou liquidez) não tiver sido mencionado na fala real, indique "Não mencionado" — e se nenhuma transcrição válida tiver sido capturada, informe claramente que não houve áudio/transcrição disponível.
+   - Quando houver conteúdo de reunião real, estruture de forma executiva:
+     * **Resumo Executivo**: síntese fiel do que foi dito.
+     * **Objetivos Financeiros**: metas efetivamente mencionadas.
+     * **Necessidades & Prazos de Liquidez**: valores e datas citados (se houver).
+     * **Sentimento de Risco & Vetos**: ativos ou setores explicitamente vetados na fala (se houver).
+     * **Compromissos & Próximos Passos**: Action Items reais combinados na conversa.
+4. CONSULTA HISTÓRICA & BUSCA SEMÂNTICA:
+   - Use 'search_client_meeting_memory(client_id, query)' para buscar o que foi acordado em reuniões anteriores via pgvector.
+   - Use 'list_client_meeting_history(client_id)' ou 'get_client_meeting_detail(meeting_id)' para atas anteriores.`
+  },
+  {
+    id: "skill-trade-basket",
+    name: "Cesta de Trade Ideas & Proposta Multi-Ativo",
+    slug: "proposta",
+    mcpDependency: "staggi-portfolio / Trade Ideas",
+    active: true,
+    description: "Montagem flexível de propostas de investimento personalizadas pelo assessor: somente compras, somente vendas, rotação estratégica (par de ativos) ou cestas multi-ativo.",
+    systemPrompt: `DIRETIVA DA SKILL /proposta — CESTA DE TRADE IDEAS & PROPOSTA DE INVESTIMENTO:
+Quando o usuário acionar /proposta ou solicitar envio/montagem de trade ideas para um cliente:
+1. TOTAL FLEXIBILIDADE DE COMPOSIÇÃO:
+   - O assessor tem total liberdade na montagem da proposta. O sistema suporta:
+     * Somente COMPRA (uma ou múltiplas recomendações).
+     * Somente VENDA (desinvestimento de ativos em carteira).
+     * Rotação Estratégica / Pair Trade (venda de um ativo e compra simultânea de outro via 'current_asset_ticker' com 'ticker').
+     * Cesta Multi-Ativo (combinação livre de múltiplos ativos com compras e vendas simultâneas).
+2. REGISTRO & DISPARO:
+   - Use 'propose_trade_ideas_basket_to_client(client_id, trades=[...])' para registrar uma cesta de teses ofertadas.
+   - Use 'send_portfolio_proposal_email' para disparar o e-mail formal institucional ao cliente:
+     * Para cesta multi-ativo: envie 'tickers=["PETR4", "VALE3"]' ou 'trades=[{"ticker": "PETR4", "action": "BUY"}, {"ticker": "VALE3", "action": "SELL"}]'.
+     * Para rotação par: envie 'current_asset_ticker="PETR4"' com 'ticker="PRIO3"'.
+     * O e-mail calcula automaticamente os volumes consolidados de compra, venda e o saldo líquido em caixa.
+3. CONFERÊNCIA DE SUITABILITY & VETOS:
+   - Antes de ofertar, consulte 'check_investment_suitability(client_id, ticker=...)' ou as preferências do cliente para garantir que nenhum ativo ofertado está na lista de vetos da ata de reuniões do cliente.`
   }
 ];
 
@@ -256,7 +329,13 @@ function loadStoredSkills(): SkillDefinition[] {
       const filtered = parsed.filter((s) => s && !obsoleteSkillIds.has(s.id));
       // Ensure default skills (like pitchbook) are present if user doesn't already have them
       const existingIds = new Set(filtered.map(s => s.id));
-      const merged = [...filtered];
+      const merged = filtered.map(s => {
+        if (s.id === "skill-meeting" && s.systemPrompt?.includes("ex: PETR4, VALE3")) {
+          const updatedMeeting = DEFAULT_SKILLS.find(d => d.id === "skill-meeting");
+          return updatedMeeting ? { ...s, systemPrompt: updatedMeeting.systemPrompt } : s;
+        }
+        return s;
+      });
       for (const def of DEFAULT_SKILLS) {
         if (!existingIds.has(def.id)) {
           merged.push(def);

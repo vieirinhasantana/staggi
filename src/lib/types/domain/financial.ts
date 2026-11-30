@@ -214,3 +214,48 @@ export interface ParsedPortfolioDistribution {
   intro?: string;
   isRebalancing?: boolean;
 }
+
+export interface MeetingActionItem {
+  task: string;
+  assignee: "ADVISOR" | "CLIENT" | "OPERATIONS" | string;
+  deadline?: string;
+  status?: string;
+}
+
+export interface MeetingInsights {
+  executive_summary: string;
+  financial_goals: string[];
+  liquidity_needs: string[];
+  liquidity_timeframe?: string;
+  liquidity_level?: "LOW" | "MEDIUM" | "HIGH" | "IMMEDIATE" | string;
+  risk_sentiment?: "CONSERVATIVE" | "MODERATE" | "AGGRESSIVE" | string;
+  vetoed_sectors: string[];
+  vetoed_assets: string[];
+  personal_context?: string[];
+  action_items: MeetingActionItem[];
+}
+
+export interface LiveMeetingSession {
+  session_id: string;
+  client_id: string;
+  meeting_title: string;
+  mode: "HYBRID" | "LOCAL_MIC" | "SYSTEM_AUDIO";
+  started_at: string;
+  is_active: boolean;
+  duration_seconds?: number;
+}
+
+export interface TradeIdeaBasketItem {
+  ticker: string;
+  action: "BUY" | "SELL";
+  target_price?: number;
+  weight_percent?: number;
+  rationale?: string;
+}
+
+export interface TradeProposalBasket {
+  client_id: string;
+  trades: TradeIdeaBasketItem[];
+  current_asset_ticker?: string;
+  strategic_notes?: string;
+}

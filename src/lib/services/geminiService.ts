@@ -355,15 +355,20 @@ ${matchedSkill.systemPrompt}`;
   );
 
   if (!isPureGreeting && availableToolCatalog.length > 0) {
-    const explicitOutboundIntent = /\b(envi(?:ar|e)|dispar(?:ar|e)|mand(?:ar|e)|registr(?:ar|e)\s+decis[aã]o|propo(?:r|nha)\s+trade|index(?:ar|e))\b/i.test(cleanPrompt);
+    const explicitOutboundIntent = /\b(envi(?:ar|e)|dispar(?:ar|e)|mand(?:ar|e)|registr(?:ar|e)\s+decis[aã]o|propo(?:r|nha)\s+trade|index(?:ar|e)|inici(?:ar|e)\s+escuta|inici(?:ar|e)\s+grava[cç][aã]o|par(?:ar|e)\s+escuta|par(?:ar|e)\s+grava[cç][aã]o|encerr(?:ar|e)\s+escuta|encerr(?:ar|e)\s+grava[cç][aã]o|grav(?:ar|e)\s+reuni[aã]o|escut(?:ar|e)\s+reuni[aã]o|transcrev(?:er|a))\b/i.test(cleanPrompt);
     const mutationToolNames = new Set([
       "send_portfolio_proposal_email",
       "send_portfolio_position_report_email",
       "send_portfolio_rebalance_proposal_email",
       "send_automation_report_email",
       "propose_trade_idea_to_client",
+      "propose_trade_ideas_basket_to_client",
       "register_client_trade_decision",
-      "index_pdf_document"
+      "index_pdf_document",
+      "start_live_meeting_capture",
+      "stop_live_meeting_capture",
+      "record_client_meeting",
+      "transcribe_and_record_client_meeting"
     ]);
 
     // Build a compact, low-token signature catalog directly from MCP schemas (~350 tokens vs 8,000 tokens)
@@ -401,7 +406,9 @@ UNIVERSAL CALLING RULES:
 1. MATCH TOOL SCHEMAS: Strictly consult the tool parameters and descriptions provided in the TOOLS list below. Only supply parameters that the tool explicitly defines.
 2. CLEAN IDENTIFIERS: Never pass conversational filler words or questions in identifier fields (e.g. "client_id", "ticker", "symbol", "query", "search"). Pass only clean identifiers (such as ticker codes, account codes, names, or search terms).
 3. MULTI-TOOL COMPOSITION: When a comprehensive answer requires data from multiple tools or MCP servers, plan and return all relevant tool calls in the array so all required context is fetched in parallel.
-4. MUTATION & ACTION TOOLS: Only plan write/send/export tools (e.g. sending emails, registering decisions) when the user explicitly requests an action to be dispatched. For read queries, select read/query/list/get tools.`;
+4. MUTATION & ACTION TOOLS: Only plan write/send/export tools (e.g. sending emails, registering decisions, starting/stopping capture) when the user explicitly requests an action to be dispatched. For read queries, select read/query/list/get tools.
+5. TRADE IDEAS BASKETS & PROPOSALS: For proposal emails, 'send_portfolio_proposal_email' supports 'tickers' (array of tickers), 'trades' (array of objects with 'ticker' and 'action'), single 'ticker', or pair trades with 'current_asset_ticker' and 'ticker'. The advisor can send only buys, only sells, pairs, or arbitrary multi-asset baskets. For batch recommendation registration, plan 'propose_trade_ideas_basket_to_client'.
+6. MEETINGS & FIDUCIARY MEMORY: When the user asks to listen to or record a live meeting, plan 'start_live_meeting_capture' (or 'stop_live_meeting_capture' if ending). When the user asks to record or ingest meeting transcripts or audio, plan 'record_client_meeting' or 'transcribe_and_record_client_meeting'. When inquiring about past meetings, agreements, or vetoes, plan 'search_client_meeting_memory' or 'list_client_meeting_history'.`;
 
     const plannerPrompt = `${recentTurnsText ? `HISTORY:\n${recentTurnsText}\n\n` : ""}TOOLS:\n${compactCatalogLines.join("\n")}\n\nUSER: ${cleanPrompt}\nJSON:`;
 
@@ -557,7 +564,14 @@ UNIVERSAL CALLING RULES:
    - Quando as ferramentas do MCP retornarem múltiplos resultados correspondentes para uma busca ou ambiguidade de entidade:
      1) NUNCA escolha arbitrariamente um resultado nem omita opções encontradas.
      2) Liste com clareza as entidades encontradas (identificadores, nomes e atributos relevantes).
-     3) Ao final, pergunte objetivamente ao usuário com qual entidade ele deseja prosseguir o detalhamento.`;
+     3) Ao final, pergunte objetivamente ao usuário com qual entidade ele deseja prosseguir o detalhamento.
+
+10. PROPOSTAS DE TRADE IDEAS & CESTAS MULTI-ATIVO:
+    - O assessor tem total liberdade e flexibilidade para compor propostas: apenas compra, apenas venda, rotações estratégicas (venda de um ativo e compra simultânea de outro) ou cestas multi-ativo personalizadas. NUNCA restrinja ou obrigue uma proposta a um único ativo ou a uma única direção se o assessor desejar montar uma cesta.
+
+11. MEMÓRIA FIDUCIÁRIA & ATAS DE REUNIÃO (PROIBIÇÃO ABSOLUTA DE ALUCINAÇÃO):
+    - Ao analisar clientes, gerar recomendações ou avaliar adequação (suitability), leve em consideração os vetos, necessidades de liquidez e diretrizes registradas nas atas de reuniões passadas quando retornadas pelas ferramentas do MCP.
+    - REGRA CRÍTICA ANTI-ALUCINAÇÃO EM ÁUDIOS E REUNIÕES: NUNCA invente, simule ou presuma falas, valores, objetivos, prazos, ativos vetados ou compromissos que NÃO estejam literalmente presentes na transcrição real fornecida pelo usuário ou retornada pelo MCP. Se uma transcrição estiver vazia, falhar ou contiver apenas uma frase curta de teste, relate estritamente o que foi dito de fato (ou informe que nenhuma transcrição válida foi capturada), jamais fabricando uma ata fictícia.`;
 
   let enforcementDirective = "";
   if (aiStore.enforcementLevel === "low") {
