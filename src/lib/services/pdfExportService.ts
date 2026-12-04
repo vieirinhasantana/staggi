@@ -585,11 +585,11 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
 
   const metricsToUse = options.metrics && options.metrics.length > 0 ? options.metrics.slice(0, 6) : defaultMetrics;
   const kpiCount = metricsToUse.length;
-  const kpiCols = Math.min(kpiCount, 3);
+  const kpiCols = Math.min(kpiCount, 6);
   const kpiRows = Math.ceil(kpiCount / kpiCols);
-  const kpiGap = 10;
+  const kpiGap = 8;
   const kpiWidth = (contentWidth - kpiGap * (kpiCols - 1)) / kpiCols;
-  const kpiHeight = 44;
+  const kpiHeight = 40;
 
   for (let r = 0; r < kpiRows; r++) {
     for (let c = 0; c < kpiCols; c++) {
@@ -605,9 +605,9 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
       pdf.drawRect(kx, ky + kpiHeight - 2, kpiWidth, 2, [0.02, 0.59, 0.41]);
 
       // Label
-      pdf.drawText(m.label.toUpperCase(), kx + 8, ky + kpiHeight - 12, {
+      pdf.drawText(m.label.toUpperCase().slice(0, 20), kx + 7, ky + kpiHeight - 11, {
         font: "/F2",
-        size: 6.5,
+        size: 6,
         colorRgb: [0.42, 0.48, 0.58],
       });
 
@@ -619,23 +619,23 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
           ? [0.86, 0.15, 0.15]
           : [0.05, 0.08, 0.16];
 
-      pdf.drawText(m.value, kx + 8, ky + kpiHeight - 28, {
+      pdf.drawText(m.value.slice(0, 18), kx + 7, ky + kpiHeight - 25, {
         font: "/F2",
-        size: 11.5,
+        size: 10,
         colorRgb: valColor,
       });
 
       if (m.badge) {
-        pdf.drawText(m.badge, kx + 8, ky + 6, {
+        pdf.drawText(m.badge.slice(0, 22), kx + 7, ky + 5, {
           font: "/F1",
-          size: 6,
+          size: 5.8,
           colorRgb: [0.5, 0.58, 0.68],
         });
       }
     }
     y -= kpiHeight + 8;
   }
-  y -= 8;
+  y -= 6;
 
   // 4. STRATEGIC ASSET ALLOCATION SECTION (Donut + Ribbon + Side-by-Side Dual Bars)
   if (allocations.length > 0) {
@@ -670,25 +670,25 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
     y -= ribbonH + 16;
 
     // B. Donut Chart (Left) + Legend Grid (Right)
-    const donutH = 110;
+    const donutH = 98;
     const donutBoxY = y - donutH;
     pdf.drawRect(startX, donutBoxY, contentWidth, donutH, [0.985, 0.99, 1], [0.85, 0.89, 0.94], 0.5);
 
     // Draw Vector Donut
-    const donutCx = startX + 75;
-    const donutCy = donutBoxY + 55;
+    const donutCx = startX + 72;
+    const donutCy = donutBoxY + 49;
     pdf.drawDonutChart(
       donutCx,
       donutCy,
-      46,
-      28,
+      40,
+      24,
       allocations,
       "TOTAL AUM",
       totalValue || "100%"
     );
 
     // Legend on the Right (2 Spacious Landscape Columns)
-    const legX1 = startX + 190;
+    const legX1 = startX + 185;
     const legX2 = startX + 475;
     const itemsPerCol = Math.ceil(allocations.length / 2);
 
@@ -697,7 +697,7 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
       const col = i < itemsPerCol ? 0 : 1;
       const row = i < itemsPerCol ? i : i - itemsPerCol;
       const lx = col === 0 ? legX1 : legX2;
-      const ly = donutBoxY + donutH - 18 - row * 16;
+      const ly = donutBoxY + donutH - 17 - row * 15;
 
       const rgb = it.color ? hexToRgb(it.color) : DEFAULT_PALETTE[i % DEFAULT_PALETTE.length];
       // Color chip
@@ -753,15 +753,15 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
         pdf.drawRect(startX, cy, contentWidth, rowH, i % 2 === 0 ? [0.985, 0.99, 1] : [1, 1, 1], [0.88, 0.9, 0.94], 0.25);
 
         // Class Name
-        pdf.drawText(it.label, startX + 8, cy + 8, {
+        pdf.drawText(it.label.slice(0, 28), startX + 8, cy + 7, {
           font: "/F2",
           size: 7.5,
           colorRgb: [0.08, 0.12, 0.22],
         });
 
-        // Dual Bars (Landscape full-width alignment)
-        const barStartX = startX + 210;
-        const maxBarW = 260;
+        // Dual Bars (Landscape full-width alignment, non-overlapping)
+        const barStartX = startX + 205;
+        const maxBarW = 210;
         const currW = (curr / maxPct) * maxBarW;
         const targetW = (target / maxPct) * maxBarW;
 
@@ -782,24 +782,24 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
           colorRgb: rgb,
         });
 
-        // Delta & Action Badge
-        if (it.deltaFormatted) {
-          const badgeColor: [number, number, number] = isPos ? [0.02, 0.59, 0.41] : isNeg ? [0.86, 0.15, 0.15] : [0.4, 0.45, 0.55];
-          const badgeBg: [number, number, number] = isPos ? [0.93, 0.98, 0.95] : isNeg ? [0.99, 0.94, 0.94] : [0.95, 0.96, 0.98];
-          pdf.drawRect(startX + 545, cy + 4, 68, 14, badgeBg, badgeColor, 0.4);
-          pdf.drawText(it.deltaFormatted, startX + 553, cy + 8, {
-            font: "/F2",
-            size: 7,
-            colorRgb: badgeColor,
-          });
-        }
-
-        // Action Text
+        // Action Text (cleanly to the right of bars)
         if (it.action) {
-          pdf.drawText(it.action.toUpperCase(), startX + 445, cy + 8, {
+          pdf.drawText(it.action.toUpperCase().slice(0, 14), startX + 510, cy + 7, {
             font: "/F2",
             size: 7,
             colorRgb: [0.15, 0.22, 0.32],
+          });
+        }
+
+        // Delta Badge (right-aligned)
+        if (it.deltaFormatted) {
+          const badgeColor: [number, number, number] = isPos ? [0.02, 0.59, 0.41] : isNeg ? [0.86, 0.15, 0.15] : [0.4, 0.45, 0.55];
+          const badgeBg: [number, number, number] = isPos ? [0.93, 0.98, 0.95] : isNeg ? [0.99, 0.94, 0.94] : [0.95, 0.96, 0.98];
+          pdf.drawRect(startX + 640, cy + 4, 72, 13, badgeBg, badgeColor, 0.4);
+          pdf.drawText(it.deltaFormatted, startX + 648, cy + 7.5, {
+            font: "/F2",
+            size: 7,
+            colorRgb: badgeColor,
           });
         }
 
@@ -1084,35 +1084,43 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
   });
 
   // =========================================================================
-  // PAGE 3: MASTER AUDIT TABLE, QUANT CHARTS, INVESTMENT COMMITTEE MEMORANDUM
+  // PAGE 3 (OPTIONAL): DEDICATED QUANT ANALYTICS & LOOK-THROUGH BREAKDOWN
   // =========================================================================
-  pdf.newPage();
+  const ltData = options.rawMarkdown ? parseLookthroughExposure(options.rawMarkdown) : null;
+  const efData = options.rawMarkdown ? parseEfficientFrontier(options.rawMarkdown) : null;
+  const tpData = options.rawMarkdown ? parseTradePerformance(options.rawMarkdown) : null;
+  const hasQuantPage = Boolean(
+    (ltData && ltData.issuers.length > 0) ||
+    (efData && efData.frontierCurve.length >= 2) ||
+    tpData
+  );
 
-  // Continuation Header (Landscape Navy Banner)
-  pdf.drawRect(0, pageH - 42, pageW, 42, [0.027, 0.051, 0.118]);
-  pdf.drawRect(0, pageH - 3, pageW, 3, [0.020, 0.720, 0.500]);
+  const drawContinuationHeader = (sectionTitle: string) => {
+    pdf.drawRect(0, pageH - 42, pageW, 42, [0.027, 0.051, 0.118]);
+    pdf.drawRect(0, pageH - 3, pageW, 3, [0.020, 0.720, 0.500]);
+    pdf.drawText("STAGGI WEALTH MANAGEMENT", startX, pageH - 24, {
+      font: "/F2",
+      size: 11,
+      colorRgb: [1, 1, 1],
+    });
+    pdf.drawText(`• ${sectionTitle}`, startX + 185, pageH - 24, {
+      font: "/F1",
+      size: 9,
+      colorRgb: [0.65, 0.72, 0.82],
+    });
+    pdf.drawText(`AS OF: ${dateStr}`, pageW - startX - 115, pageH - 24, {
+      font: "/F2",
+      size: 7.5,
+      colorRgb: [0.85, 0.9, 0.95],
+    });
+  };
 
-  pdf.drawText("STAGGI WEALTH MANAGEMENT", startX, pageH - 24, {
-    font: "/F2",
-    size: 11,
-    colorRgb: [1, 1, 1],
-  });
-  pdf.drawText("• MASTER AUDIT, QUANT ANALYTICS & LOOK-THROUGH BREAKDOWN", startX + 185, pageH - 24, {
-    font: "/F1",
-    size: 9,
-    colorRgb: [0.65, 0.72, 0.82],
-  });
-  pdf.drawText(`AS OF: ${dateStr}`, pageW - startX - 115, pageH - 24, {
-    font: "/F2",
-    size: 7.5,
-    colorRgb: [0.85, 0.9, 0.95],
-  });
+  if (hasQuantPage) {
+    pdf.newPage();
+    drawContinuationHeader("QUANT ANALYTICS, EFFICIENT FRONTIER & LOOK-THROUGH GOVERNANCE");
+    y = pageH - 60;
+    pdf.setY(y);
 
-  y = pageH - 60;
-
-  // Native Quant Vector Visuals if present in rawMarkdown (Look-Through, Efficient Frontier, Trade Performance)
-  if (options.rawMarkdown) {
-    const ltData = parseLookthroughExposure(options.rawMarkdown);
     if (ltData && ltData.issuers.length > 0) {
       pdf.drawText("LOOK-THROUGH EXPOSURE & MANDATE COMPLIANCE (DIRECT + INDIRECT VIA FUNDS/ETFS)", startX, y, {
         font: "/F2",
@@ -1123,30 +1131,30 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
       const badgeFill: [number, number, number] = ltData.isCompliant ? [0.92, 0.98, 0.95] : [0.99, 0.95, 0.90];
       const badgeStroke: [number, number, number] = ltData.isCompliant ? [0.02, 0.59, 0.41] : [0.85, 0.47, 0.02];
       pdf.drawRect(startX, y - 18, contentWidth, 18, badgeFill, badgeStroke, 0.5);
-      pdf.drawText(ltData.mandateStatusLabel, startX + 8, y - 12, { font: "/F2", size: 7.5, colorRgb: badgeStroke });
+      pdf.drawText(ltData.mandateStatusLabel.slice(0, 110), startX + 8, y - 12, { font: "/F2", size: 7.5, colorRgb: badgeStroke });
       y -= 26;
 
       const maxIss = Math.max(15, ...ltData.issuers.slice(0, 6).map(i => i.effectivePct));
       for (const iss of ltData.issuers.slice(0, 6)) {
-        const barWMax = 340;
+        const barWMax = 310;
         const dW = (iss.directPct / maxIss) * barWMax;
         const iW = (iss.indirectPct / maxIss) * barWMax;
-        pdf.drawText(`${iss.ticker} (${iss.name.slice(0, 22)})`, startX, y - 8, { font: "/F2", size: 7.5, colorRgb: [0.08, 0.12, 0.22] });
-        pdf.drawRect(startX + 195, y - 10, barWMax, 8, [0.94, 0.95, 0.97]);
-        if (dW > 0.5) pdf.drawRect(startX + 195, y - 10, dW, 8, [0.055, 0.647, 0.914]);
-        if (iW > 0.5) pdf.drawRect(startX + 195 + dW, y - 10, iW, 8, [0.545, 0.361, 0.965]);
+        pdf.drawText(`${iss.ticker} (${iss.name.slice(0, 20)})`, startX, y - 8, { font: "/F2", size: 7.5, colorRgb: [0.08, 0.12, 0.22] });
+        pdf.drawRect(startX + 190, y - 10, barWMax, 8, [0.94, 0.95, 0.97]);
+        if (dW > 0.5) pdf.drawRect(startX + 190, y - 10, dW, 8, [0.055, 0.647, 0.914]);
+        if (iW > 0.5) pdf.drawRect(startX + 190 + dW, y - 10, iW, 8, [0.545, 0.361, 0.965]);
         pdf.drawText(
           `Dir: ${iss.directPct.toFixed(1)}% + Ind: ${iss.indirectPct.toFixed(1)}% = ${iss.effectivePct.toFixed(1)}%${iss.doubleExposure ? " [OVERLAP]" : ""}`,
-          startX + 545,
+          startX + 512,
           y - 8,
           { font: "/F2", size: 7, colorRgb: iss.doubleExposure ? [0.82, 0.38, 0.02] : [0.15, 0.2, 0.3] }
         );
         y -= 15;
       }
-      y -= 10;
+      y -= 12;
+      pdf.setY(y);
     }
 
-    const efData = parseEfficientFrontier(options.rawMarkdown);
     if (efData && efData.frontierCurve.length >= 2) {
       pdf.drawText("MARKOWITZ EFFICIENT FRONTIER (RISK VS. EXPECTED RETURN)", startX, y, {
         font: "/F2",
@@ -1184,9 +1192,9 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
         { font: "/F2", size: 7, colorRgb: [0.15, 0.22, 0.32] }
       );
       y = boxY - 14;
+      pdf.setY(y);
     }
 
-    const tpData = parseTradePerformance(options.rawMarkdown);
     if (tpData) {
       pdf.drawText("TRADE & DIVIDEND PERFORMANCE ATTRIBUTION (TOTAL RETURN, YoC & XIRR)", startX, y, {
         font: "/F2",
@@ -1208,8 +1216,17 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
         pdf.drawText(kp.v.slice(0, 28), bx + 8, y - 26, { font: "/F2", size: 8, colorRgb: [0.05, 0.1, 0.2] });
       });
       y -= 44;
+      pdf.setY(y);
     }
   }
+
+  // =========================================================================
+  // FINAL PAGE: MASTER AUDIT TABLE, INVESTMENT COMMITTEE MEMORANDUM & SIGN-OFF
+  // =========================================================================
+  pdf.newPage();
+  drawContinuationHeader("MASTER ASSET ALLOCATION AUDIT, MEMORANDUM & FIDUCIARY SIGN-OFF");
+  y = pageH - 60;
+  pdf.setY(y);
 
   // Master Table
   if (allocations.length > 0) {
@@ -1327,10 +1344,14 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
       });
     }
     y -= rowH + 18;
+    pdf.setY(y);
   }
 
-  // Additional Markdown Table or Markdown Notes (if present)
-  const rawText = options.rawMarkdown || options.summary || "";
+  // Additional Markdown Table or Markdown Notes (if present, stripping raw quant JSON fences)
+  const rawText = (options.rawMarkdown || options.summary || "").replace(
+    /```staggi-(?:lookthrough|frontier|trade-perf)[\s\S]*?```/gi,
+    ""
+  );
   const tableRows = parseTableRows(rawText);
   if (allocations.length === 0 && tableRows.length > 1) {
     const numCols = tableRows[0].length;
@@ -1478,8 +1499,11 @@ export function generateExecutiveReportHtml(options: ExecutiveReportOptions): st
     minute: "2-digit",
   });
 
-  const parsedBody = options.rawMarkdown
-    ? marked.parse(options.rawMarkdown.replace(/\\(\$)/g, "$1"))
+  const cleanedRawMarkdown = options.rawMarkdown
+    ? options.rawMarkdown.replace(/```staggi-(?:lookthrough|frontier|trade-perf)[\s\S]*?```/gi, "").replace(/\\(\$)/g, "$1")
+    : "";
+  const parsedBody = cleanedRawMarkdown
+    ? marked.parse(cleanedRawMarkdown)
     : options.summary
     ? marked.parse(options.summary)
     : "";
