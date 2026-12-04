@@ -82,65 +82,11 @@ export function getSkillSlug(skill: SkillDefinition): string {
 const MCPS_STORAGE_KEY = "staggi_mcps_config_v1";
 const SKILLS_STORAGE_KEY = "staggi_skills_config_v1";
 
-const DEFAULT_MCP_ENDPOINT =
-  (import.meta.env?.VITE_MCP_ENDPOINT as string | undefined)?.trim() ||
-  "https://staggi-investment-mcp.fly.dev/mcp";
-
 const DEFAULT_OAUTH_REDIRECT_URI =
   (import.meta.env?.VITE_OAUTH_REDIRECT_URI as string | undefined)?.trim() ||
   "http://127.0.0.1:18420/oauth/callback";
 
 const DEFAULT_MCPS: McpServerItem[] = [
-  { 
-    id: "mcp-staggi-core", 
-    name: "staggi-portfolio", 
-    type: "Wealth Management & Advisory Core MCP", 
-    transport: "http", 
-    endpoint: DEFAULT_MCP_ENDPOINT, 
-    active: true, 
-    apiKey: "staggi-secret-api-key-2026",
-    desc: "Staggi Wealth Core: Clients CRM, Portfolio Analytics, Trade Ideas & Baskets, Client Communications & Hybrid Meeting Fiduciary Memory",
-    tools: [
-      { name: "generate_portfolio_position_report", description: "Generates the standardized institutional report for client account positions and asset holdings" },
-      { name: "send_portfolio_position_report_email", description: "Dispatches the formal account holdings report email to the client in Staggi's institutional standard" },
-      { name: "generate_portfolio_rebalance_report", description: "Generates the standardized institutional report for portfolio rebalancing proposals" },
-      { name: "send_portfolio_rebalance_proposal_email", description: "Dispatches the formal portfolio rebalancing proposal email to the client in Staggi's institutional standard" },
-      { name: "send_portfolio_proposal_email", description: "Generates and dispatches a formal wealth management investment proposal email to a client (supports single asset, only BUY, only SELL, pair trades, or multi-asset baskets)" },
-      { name: "propose_trade_ideas_basket_to_client", description: "Registers a batch proposal of multiple trade ideas (baskets of BUY/SELL assets) for a client portfolio" },
-      { name: "propose_trade_idea_to_client", description: "Registers an investment proposal of a specific trade idea for a client" },
-      { name: "register_client_trade_decision", description: "Registers client approval or rejection of an offered trade idea or basket proposal" },
-      { name: "list_trade_ideas", description: "Lists curated wealth management investment recommendations" },
-      { name: "get_trade_idea_detail", description: "Retrieves complete investment thesis, catalysts, and risk parameters for a trade idea" },
-      { name: "get_client_trade_proposals", description: "Queries the status of trade proposals offered to clients" },
-      { name: "send_automation_report_email", description: "Dispatches a formal wealth management automation report email with the exact institutional styling of trade ideas" },
-      { name: "list_clients", description: "Queries and filters wealth management client accounts" },
-      { name: "get_client_details", description: "Retrieves client registration, master account number, and AUM" },
-      { name: "get_client_preferences", description: "Retrieves client investment goals, liquidity needs, ESG mandates, and vetoed tickers/sectors" },
-      { name: "get_client_full_profile", description: "Consolidated 360 profile uniting client details, preferences, and meeting memory" },
-      { name: "check_investment_suitability", description: "Verifies whether a trade idea or asset complies with client suitability, mandates, and meeting vetoes" },
-      { name: "get_client_portfolios", description: "Lists all investment portfolios and accounts associated with a client" },
-      { name: "get_portfolio_positions", description: "Retrieves active positions and metrics for a portfolio" },
-      { name: "get_asset_allocation", description: "Calculates current allocation percentages across asset classes" },
-      { name: "get_portfolio_metrics", description: "Calculates Sharpe ratio, volatility, and maximum drawdown" },
-      { name: "get_advisor_book", description: "Consolidates AUM, accounts, and client distribution across wealth advisors" },
-      { name: "screen_firm_transactions", description: "Screens deposits, withdrawals, and trades across all clients firm-wide" },
-      { name: "screen_firm_positions", description: "Screens asset holdings, tickers, and sectors across all client accounts" },
-      { name: "start_live_meeting_capture", description: "Starts live macOS audio capture (local microphone + system/call audio) for client meetings" },
-      { name: "stop_live_meeting_capture", description: "Stops live meeting audio capture, normalizes audio via ffmpeg, and triggers transcription" },
-      { name: "get_live_meeting_capture_status", description: "Inspects status, elapsed time, and level of active meeting audio recording session" },
-      { name: "record_client_meeting", description: "Records meeting transcript, extracts structured fiduciary insights, and updates client preferences" },
-      { name: "transcribe_and_record_client_meeting", description: "Ingests meeting audio file (.mp3, .m4a, .wav), transcribes via faster-whisper, and archives fiduciary note" },
-      { name: "list_client_meeting_history", description: "Lists past client meeting notes with executive summaries and timestamps" },
-      { name: "get_client_meeting_detail", description: "Retrieves full meeting transcript, structured insights, and action items" },
-      { name: "search_client_meeting_memory", description: "Performs semantic vector search over past client meeting notes and discussions" },
-      { name: "analyze_portfolio_lookthrough", description: "Opens all Funds & ETFs in a client portfolio to compute true effective asset-class allocation, mandate compliance (detecting 100% single-fund compliance), double exposure (e.g. QQQ + direct NVDA), and pre-trade impact" },
-      { name: "get_fund_etf_lookthrough", description: "Retrieves detailed underlying holdings, asset-class sleeves, sector/country weights, and expense ratio of a Fund or ETF" },
-      { name: "get_asset_quant_metrics", description: "Computes standalone quantitative metrics for an individual asset (Sharpe, Sortino, Volatility, Max Drawdown, VaR/CVaR, Beta/Alpha, Dividend Yield, and 12m Price Cone)" },
-      { name: "compute_efficient_frontier", description: "Computes Markowitz Mean-Variance Efficient Frontier, Min Variance & Max Sharpe weights, MCTR, and wealth projections with look-through covariance" },
-      { name: "calculate_trade_and_dividend_metrics", description: "Calculates realized/unrealized trade gains, accumulated dividends (with optional DRIP), Yield on Cost (YoC), fund fee drag, Total Return, and annualized XIRR (TIR)" },
-      { name: "upsert_fund_holdings_from_factsheet", description: "Registers or updates custom Fund/ETF underlying holdings from structured data or PDF factsheet" }
-    ]
-  },
   { 
     id: "mcp-yahoo", 
     name: "mcp-yahoo-finance", 
@@ -289,14 +235,10 @@ function loadStoredMcps(): McpServerItem[] {
       );
 
       const hasYahoo = filtered.some((m) => m.id === "mcp-yahoo" || m.name === "mcp-yahoo-finance");
-      const hasStaggiCore = filtered.some((m) => m.id === "mcp-staggi-core" || m.name === "staggi-portfolio");
 
       let result = [...filtered];
-      if (!hasStaggiCore) {
-        result.unshift(DEFAULT_MCPS[0]);
-      }
       if (!hasYahoo) {
-        result.push(DEFAULT_MCPS[1]);
+        result.push(DEFAULT_MCPS[0]);
       }
 
       const updated = result.map((m) => {
@@ -307,14 +249,6 @@ function loadStoredMcps(): McpServerItem[] {
             name: "mcp-yahoo-finance",
             transport: "builtin (Native MCP)",
             endpoint: "builtin://yahoo-finance",
-            tools: DEFAULT_MCPS[1].tools || [],
-          };
-        }
-        if (m.id === "mcp-staggi-core" || m.name === "staggi-portfolio") {
-          return {
-            ...m,
-            id: "mcp-staggi-core",
-            name: "staggi-portfolio",
             tools: DEFAULT_MCPS[0].tools || [],
           };
         }
