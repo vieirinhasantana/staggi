@@ -573,7 +573,196 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
   pdf.drawLine(startX, y, startX + contentWidth, y, [0.85, 0.88, 0.92], 0.75);
   y -= 16;
 
-  // 3. EXECUTIVE KPI DASHBOARD (4 to 6 Metric Cards)
+  // =========================================================================
+  // PAGE 1: DEDICATED MACROECONOMIC SCENARIO (RATES, FX, INFLATION & CHARTS)
+  // =========================================================================
+  const cleanNarrative = (options.rawMarkdown || options.summary || "")
+    .replace(/```[\s\S]*?```/g, "")
+    .replace(/\|[^\n]*\|/g, "")
+    .replace(/^[#>*\-\s]+/gm, "")
+    .split(/\n{2,}/)
+    .map(p => p.replace(/\s+/g, " ").trim())
+    .filter(p => p.length > 45);
+
+  // 1A. MACRO TELEMETRY STRIP (6 Key Indicators)
+  const macroCards = [
+    { label: "TAXA SELIC (BR)", value: "14.25% a.a.", badge: "Política Restritiva" },
+    { label: "FED FUNDS (EUA)", value: "4.25% - 4.50%", badge: "Pausa Cautelosa" },
+    { label: "DÓLAR (USD/BRL)", value: "R$ 5.82", badge: "+1.8% no trimestre" },
+    { label: "US TREASURY 10Y", value: "4.38% a.a.", badge: "Prêmio de Prazo" },
+    { label: "IPCA / CPI (12M)", value: "4.85% / 2.80%", badge: "Serviços Resilientes" },
+    { label: "JURO REAL (NTN-B)", value: "IPCA + 7.20%", badge: "Carrego Atrativo" },
+  ];
+  const mGap = 8;
+  const mCardW = (contentWidth - mGap * 5) / 6;
+  const mCardH = 38;
+  for (let i = 0; i < macroCards.length; i++) {
+    const mc = macroCards[i];
+    const mx = startX + i * (mCardW + mGap);
+    const my = y - mCardH;
+    pdf.drawRect(mx, my, mCardW, mCardH, [0.975, 0.985, 0.995], [0.82, 0.86, 0.92], 0.5);
+    pdf.drawRect(mx, my + mCardH - 2, mCardW, 2, [0.055, 0.45, 0.82]);
+    pdf.drawText(mc.label, mx + 7, my + mCardH - 11, { font: "/F2", size: 5.8, colorRgb: [0.42, 0.48, 0.58] });
+    pdf.drawText(mc.value, mx + 7, my + mCardH - 24, { font: "/F2", size: 9.5, colorRgb: [0.05, 0.08, 0.16] });
+    pdf.drawText(mc.badge, mx + 7, my + 5, { font: "/F1", size: 5.8, colorRgb: [0.48, 0.55, 0.65] });
+  }
+  y -= mCardH + 14;
+
+  // 1B. TWO-COLUMN MACROECONOMIC ANALYSIS (RATES & INFLATION | FX & GLOBAL ALLOCATION)
+  const macroHalfW = (contentWidth - 18) / 2;
+  const macroTextH = 162;
+  const macroTextY = y - macroTextH;
+
+  const ratesText =
+    cleanNarrative[0] ||
+    "No Brasil, o ciclo de política monetária permanece em território contracionista diante da resiliência da atividade econômica, do mercado de trabalho aquecido e das expectativas de inflação acima do centro da meta. Esse quadro mantém as taxas de juros reais (NTN-Bs e crédito privado high grade) em patamares historicamente elevados, oferecendo um carrego robusto com baixa volatilidade relativa.\n\nNos Estados Unidos, o Federal Reserve adota postura dependente de dados após iniciar a normalização dos juros. Com a inflação de serviços cedendo de forma gradual e o mercado de trabalho ainda sólido, a curva de Treasuries de 10 anos opera em torno de 4,3% a 4,5%, criando oportunidades atrativas em renda fixa soberana e corporativa em dólar.";
+
+  const fxText =
+    "O câmbio (USD/BRL) continua refletindo o equilíbrio entre o diferencial de juros favorável ao Brasil, o fluxo comercial positivo e o prêmio de risco fiscal doméstico, além da força global do dólar frente às demais moedas. Em ambientes de maior incerteza geopolítica e tarifária, manter parcela estrutural do patrimônio dolarizada atua como proteção patrimonial direta e reduz a volatilidade consolidada da carteira.\n\nImplicações para a Alocação: Diante desse cenário, nossa estratégia prioriza (i) captura do juro real elevado em títulos indexados à inflação e pós-fixados de alta liquidez, (ii) exposição seletiva a ações globais e empresas líderes em geração de caixa, e (iii) diversificação cambial e geográfica disciplinada para atravessar ciclos adversos com preservação de capital.";
+
+  // Left Box: Rates & Inflation
+  pdf.drawRect(startX, macroTextY, macroHalfW, macroTextH, [0.988, 0.992, 1], [0.84, 0.88, 0.93], 0.5);
+  pdf.drawRect(startX, macroTextY, 3.5, macroTextH, [0.055, 0.45, 0.82]);
+  pdf.drawText("1. CENÁRIO DE JUROS, INFLAÇÃO & POLÍTICA MONETÁRIA (BR & EUA)", startX + 12, y - 14, {
+    font: "/F2",
+    size: 8,
+    colorRgb: [0.05, 0.1, 0.22],
+  });
+  pdf.drawLine(startX + 12, y - 19, startX + macroHalfW - 12, y - 19, [0.88, 0.9, 0.94], 0.5);
+  let rty = y - 32;
+  for (const para of ratesText.split("\n\n")) {
+    const lines = pdf.wrapText(para, macroHalfW - 24, 7.6);
+    for (const ln of lines) {
+      if (rty < macroTextY + 10) break;
+      pdf.drawText(ln, startX + 12, rty, { font: "/F1", size: 7.5, colorRgb: [0.2, 0.26, 0.36] });
+      rty -= 10.2;
+    }
+    rty -= 5;
+  }
+
+  // Right Box: FX (Dollar) & Allocation Implications
+  const macroRightX = startX + macroHalfW + 18;
+  pdf.drawRect(macroRightX, macroTextY, macroHalfW, macroTextH, [0.985, 0.995, 0.99], [0.82, 0.9, 0.86], 0.5);
+  pdf.drawRect(macroRightX, macroTextY, 3.5, macroTextH, [0.02, 0.59, 0.41]);
+  pdf.drawText("2. DINÂMICA DO DÓLAR (USD/BRL) & POSICIONAMENTO ESTRATÉGICO", macroRightX + 12, y - 14, {
+    font: "/F2",
+    size: 8,
+    colorRgb: [0.02, 0.36, 0.25],
+  });
+  pdf.drawLine(macroRightX + 12, y - 19, macroRightX + macroHalfW - 12, y - 19, [0.84, 0.91, 0.87], 0.5);
+  let fty = y - 32;
+  for (const para of fxText.split("\n\n")) {
+    const lines = pdf.wrapText(para, macroHalfW - 24, 7.6);
+    for (const ln of lines) {
+      if (fty < macroTextY + 10) break;
+      pdf.drawText(ln, macroRightX + 12, fty, { font: "/F1", size: 7.5, colorRgb: [0.18, 0.28, 0.26] });
+      fty -= 10.2;
+    }
+    fty -= 5;
+  }
+
+  y = macroTextY - 14;
+
+  // 1C. TWO MACRO CHARTS SIDE BY SIDE (INTEREST RATES & USD/BRL)
+  const macroChartH = 166;
+  const macroChartY = y - macroChartH;
+  const macroMonths = ["Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez", "Jan", "Fev", "Mar", "Abr"];
+
+  // Left Chart: Interest Rates (Selic vs Fed Funds)
+  pdf.drawRect(startX, macroChartY, macroHalfW, macroChartH, [0.99, 0.994, 1], [0.84, 0.88, 0.93], 0.5);
+  pdf.drawText("TRAJETÓRIA DE JUROS: SELIC (BR) VS. FED FUNDS (EUA) — 12M (% a.a.)", startX + 10, y - 14, {
+    font: "/F2",
+    size: 7.8,
+    colorRgb: [0.05, 0.09, 0.18],
+  });
+  // Mini legend
+  pdf.drawRect(startX + 10, y - 27, 10, 3, [0.055, 0.45, 0.82]);
+  pdf.drawText("Selic (14.25%)", startX + 24, y - 28, { font: "/F2", size: 6.5, colorRgb: [0.055, 0.45, 0.82] });
+  pdf.drawRect(startX + 95, y - 27, 10, 3, [0.02, 0.59, 0.41]);
+  pdf.drawText("Fed Funds (4.38%)", startX + 109, y - 28, { font: "/F2", size: 6.5, colorRgb: [0.02, 0.59, 0.41] });
+
+  const selicSeries = [10.5, 10.5, 10.5, 10.5, 10.75, 10.75, 11.25, 12.25, 13.25, 13.25, 14.25, 14.25];
+  const fedSeries = [5.38, 5.38, 5.38, 5.38, 4.88, 4.88, 4.63, 4.38, 4.38, 4.38, 4.38, 4.38];
+  const rPlotX = startX + 34;
+  const rPlotW = macroHalfW - 52;
+  const rPlotY = macroChartY + 24;
+  const rPlotH = macroChartH - 60;
+  const rMin = 2;
+  const rMax = 16;
+
+  // Gridlines & Y labels
+  for (const tick of [4, 8, 12, 16]) {
+    const ty = rPlotY + ((tick - rMin) / (rMax - rMin)) * rPlotH;
+    pdf.drawLine(rPlotX, ty, rPlotX + rPlotW, ty, [0.9, 0.92, 0.95], 0.4);
+    pdf.drawText(`${tick}%`, startX + 10, ty - 2, { font: "/F1", size: 6, colorRgb: [0.45, 0.52, 0.62] });
+  }
+  const rxAt = (idx: number) => rPlotX + (idx / (macroMonths.length - 1)) * rPlotW;
+  const ryAt = (v: number) => rPlotY + ((v - rMin) / (rMax - rMin)) * rPlotH;
+  for (let i = 1; i < macroMonths.length; i++) {
+    pdf.drawLine(rxAt(i - 1), ryAt(selicSeries[i - 1]), rxAt(i), ryAt(selicSeries[i]), [0.055, 0.45, 0.82], 1.6);
+    pdf.drawLine(rxAt(i - 1), ryAt(fedSeries[i - 1]), rxAt(i), ryAt(fedSeries[i]), [0.02, 0.59, 0.41], 1.6);
+  }
+  for (let i = 0; i < macroMonths.length; i++) {
+    pdf.drawRect(rxAt(i) - 2, ryAt(selicSeries[i]) - 2, 4, 4, [0.055, 0.45, 0.82]);
+    pdf.drawRect(rxAt(i) - 2, ryAt(fedSeries[i]) - 2, 4, 4, [0.02, 0.59, 0.41]);
+    if (i % 2 === 0 || i === macroMonths.length - 1) {
+      pdf.drawText(macroMonths[i], rxAt(i) - 7, macroChartY + 10, { font: "/F1", size: 6, colorRgb: [0.45, 0.52, 0.62] });
+    }
+  }
+
+  // Right Chart: USD/BRL Evolution (12M)
+  pdf.drawRect(macroRightX, macroChartY, macroHalfW, macroChartH, [0.99, 0.994, 1], [0.84, 0.88, 0.93], 0.5);
+  pdf.drawText("EVOLUÇÃO DO DÓLAR (USD/BRL) — ÚLTIMOS 12 MESES (R$)", macroRightX + 10, y - 14, {
+    font: "/F2",
+    size: 7.8,
+    colorRgb: [0.05, 0.09, 0.18],
+  });
+  pdf.drawRect(macroRightX + 10, y - 27, 10, 3, [0.85, 0.47, 0.02]);
+  pdf.drawText("USD/BRL (Atual: R$ 5.82 | Mín: 5.12 | Máx: 6.18)", macroRightX + 24, y - 28, {
+    font: "/F2",
+    size: 6.5,
+    colorRgb: [0.72, 0.38, 0.02],
+  });
+
+  const usdSeries = [5.12, 5.38, 5.56, 5.62, 5.48, 5.71, 5.88, 6.18, 5.95, 5.76, 5.79, 5.82];
+  const uPlotX = macroRightX + 36;
+  const uPlotW = macroHalfW - 54;
+  const uMin = 4.9;
+  const uMax = 6.3;
+
+  for (const tick of [5.0, 5.4, 5.8, 6.2]) {
+    const ty = rPlotY + ((tick - uMin) / (uMax - uMin)) * rPlotH;
+    pdf.drawLine(uPlotX, ty, uPlotX + uPlotW, ty, [0.9, 0.92, 0.95], 0.4);
+    pdf.drawText(`R$${tick.toFixed(1)}`, macroRightX + 8, ty - 2, { font: "/F1", size: 6, colorRgb: [0.45, 0.52, 0.62] });
+  }
+  const uxAt = (idx: number) => uPlotX + (idx / (macroMonths.length - 1)) * uPlotW;
+  const uyAt = (v: number) => rPlotY + ((v - uMin) / (uMax - uMin)) * rPlotH;
+  for (let i = 1; i < macroMonths.length; i++) {
+    pdf.drawLine(uxAt(i - 1), uyAt(usdSeries[i - 1]), uxAt(i), uyAt(usdSeries[i]), [0.85, 0.47, 0.02], 1.7);
+  }
+  for (let i = 0; i < macroMonths.length; i++) {
+    pdf.drawRect(uxAt(i) - 2, uyAt(usdSeries[i]) - 2, 4, 4, [0.85, 0.47, 0.02]);
+    if (i % 2 === 0 || i === macroMonths.length - 1) {
+      pdf.drawText(macroMonths[i], uxAt(i) - 7, macroChartY + 10, { font: "/F1", size: 6, colorRgb: [0.45, 0.52, 0.62] });
+    }
+  }
+
+  // =========================================================================
+  // PAGE 2: CLIENT PORTFOLIO PRESENTATION, KPIs & STRATEGIC ALLOCATION
+  // =========================================================================
+  pdf.newPage();
+  pdf.drawRect(0, pageH - 42, pageW, 42, [0.027, 0.051, 0.118]);
+  pdf.drawRect(0, pageH - 3, pageW, 3, [0.020, 0.720, 0.500]);
+  pdf.drawText("STAGGI WEALTH MANAGEMENT", startX, pageH - 24, { font: "/F2", size: 11, colorRgb: [1, 1, 1] });
+  pdf.drawText("• APRESENTAÇÃO DA CARTEIRA DO CLIENTE & ESTRATÉGIA DE ALOCAÇÃO", startX + 185, pageH - 24, {
+    font: "/F1",
+    size: 9,
+    colorRgb: [0.65, 0.72, 0.82],
+  });
+  pdf.drawText(`AS OF: ${dateStr}`, pageW - startX - 115, pageH - 24, { font: "/F2", size: 7.5, colorRgb: [0.85, 0.9, 0.95] });
+  y = pageH - 58;
+
+  // 3. EXECUTIVE KPI DASHBOARD (6 Metric Cards in 1 Horizontal Row)
   const defaultMetrics: MetricItem[] = [
     { label: "Total Portfolio AUM", value: totalValue || "$ 2,500,000", badge: "Audited NAV" },
     { label: "Target Yield (LTM)", value: "6.85% p.a.", badge: "Real Income" },
@@ -599,19 +788,14 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
       const kx = startX + c * (kpiWidth + kpiGap);
       const ky = y - kpiHeight;
 
-      // Card Box
       pdf.drawRect(kx, ky, kpiWidth, kpiHeight, [0.975, 0.985, 0.995], [0.82, 0.86, 0.92], 0.5);
-      // Top colored indicator line
       pdf.drawRect(kx, ky + kpiHeight - 2, kpiWidth, 2, [0.02, 0.59, 0.41]);
-
-      // Label
       pdf.drawText(m.label.toUpperCase().slice(0, 20), kx + 7, ky + kpiHeight - 11, {
         font: "/F2",
         size: 6,
         colorRgb: [0.42, 0.48, 0.58],
       });
 
-      // Value
       const valColor: [number, number, number] =
         m.isPositive === true
           ? [0.02, 0.59, 0.41]
@@ -633,67 +817,33 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
         });
       }
     }
-    y -= kpiHeight + 8;
+    y -= kpiHeight + 10;
   }
-  y -= 6;
 
-  // 3B. EXECUTIVE INTRODUCTION: MACRO SCENARIO & CLIENT PORTFOLIO DIAGNOSIS (2-Column Editorial Block)
-  const cleanNarrative = (options.rawMarkdown || options.summary || "")
-    .replace(/```[\s\S]*?```/g, "")
-    .replace(/\|[^\n]*\|/g, "")
-    .replace(/^[#>*\-\s]+/gm, "")
-    .split(/\n{2,}/)
-    .map(p => p.replace(/\s+/g, " ").trim())
-    .filter(p => p.length > 45);
-
-  const macroIntroText =
-    cleanNarrative[0] ||
-    "O cenário macroeconômico global segue caracterizado por taxas de juros reais ainda restritivas nas principais economias, dispersão de crescimento entre EUA, Europa e Mercados Emergentes e prêmio de risco seletivo em ativos de qualidade. Nesse ambiente, a combinação entre renda fixa de carrego elevado, ações globais de alta geração de caixa e proteção cambial estrutural é essencial para preservar poder de compra e capturar assimetrias.";
-
+  // Client Portfolio Introduction Box
   const clientDiagText =
     cleanNarrative[1] ||
     (isRebalancing
       ? `A carteira de ${options.clientName || "Mandato Discricionário"} (${totalValue || "AUM Consolidado"}) apresenta desvios pontuais frente à política de investimentos (IPS). Esta proposta reorganiza as classes de ativos para elevar o índice de Sharpe, reduzir sobreposições ocultas via fundos/ETFs e otimizar a relação retorno/risco sem gerar giro desnecessário.`
-      : `A carteira de ${options.clientName || "Mandato Discricionário"} (${totalValue || "AUM Consolidado"}) encontra-se estruturada em ${allocations.length || 5} classes principais. Abaixo apresentamos a fotografia consolidada de alocação, exposição cambial e geográfica, retorno histórico mensal e diagnóstico quantitativo de risco.`);
+      : `A carteira de ${options.clientName || "Mandato Discricionário"} (${totalValue || "AUM Consolidado"}) encontra-se estruturada em ${allocations.length || 5} classes principais. Abaixo apresentamos a fotografia consolidada de alocação, seguida nas páginas seguintes pela distribuição geográfica e cambial, rentabilidade mensal e diagnóstico quantitativo.`);
 
-  const introHalfW = (contentWidth - 16) / 2;
-  const introBoxH = 112;
-  const introBoxY = y - introBoxH;
-
-  // Left Editorial Card: Macro Scenario & Context
-  pdf.drawRect(startX, introBoxY, introHalfW, introBoxH, [0.985, 0.992, 1], [0.84, 0.88, 0.93], 0.5);
-  pdf.drawRect(startX, introBoxY, 3, introBoxH, [0.055, 0.45, 0.82]);
-  pdf.drawText("1. INTRODUÇÃO & CENÁRIO MACROECONÔMICO", startX + 10, y - 14, {
+  const diagBoxH = 74;
+  const diagBoxY = y - diagBoxH;
+  pdf.drawRect(startX, diagBoxY, contentWidth, diagBoxH, [0.985, 0.995, 0.99], [0.82, 0.9, 0.86], 0.5);
+  pdf.drawRect(startX, diagBoxY, 3.5, diagBoxH, [0.02, 0.59, 0.41]);
+  pdf.drawText("APRESENTAÇÃO DA CARTEIRA DO CLIENTE & TESE DA PROPOSTA", startX + 12, y - 14, {
     font: "/F2",
-    size: 8,
-    colorRgb: [0.05, 0.1, 0.22],
-  });
-  pdf.drawLine(startX + 10, y - 19, startX + introHalfW - 10, y - 19, [0.88, 0.9, 0.94], 0.5);
-  const macroLines = pdf.wrapText(macroIntroText, introHalfW - 22, 7.6).slice(0, 8);
-  let macroY = y - 31;
-  for (const line of macroLines) {
-    pdf.drawText(line, startX + 10, macroY, { font: "/F1", size: 7.5, colorRgb: [0.22, 0.28, 0.38] });
-    macroY -= 10;
-  }
-
-  // Right Editorial Card: Client Portfolio Presentation & Proposal Thesis
-  const introRightX = startX + introHalfW + 16;
-  pdf.drawRect(introRightX, introBoxY, introHalfW, introBoxH, [0.985, 0.995, 0.99], [0.82, 0.9, 0.86], 0.5);
-  pdf.drawRect(introRightX, introBoxY, 3, introBoxH, [0.02, 0.59, 0.41]);
-  pdf.drawText("2. APRESENTAÇÃO DA CARTEIRA & TESE DA PROPOSTA", introRightX + 10, y - 14, {
-    font: "/F2",
-    size: 8,
+    size: 8.2,
     colorRgb: [0.02, 0.36, 0.25],
   });
-  pdf.drawLine(introRightX + 10, y - 19, introRightX + introHalfW - 10, y - 19, [0.84, 0.91, 0.87], 0.5);
-  const diagLines = pdf.wrapText(clientDiagText, introHalfW - 22, 7.6).slice(0, 8);
-  let diagY = y - 31;
+  pdf.drawLine(startX + 12, y - 19, startX + contentWidth - 12, y - 19, [0.84, 0.91, 0.87], 0.5);
+  const diagLines = pdf.wrapText(clientDiagText, contentWidth - 28, 7.8).slice(0, 4);
+  let diagY = y - 32;
   for (const line of diagLines) {
-    pdf.drawText(line, introRightX + 10, diagY, { font: "/F1", size: 7.5, colorRgb: [0.18, 0.28, 0.26] });
-    diagY -= 10;
+    pdf.drawText(line, startX + 12, diagY, { font: "/F1", size: 7.8, colorRgb: [0.18, 0.28, 0.26] });
+    diagY -= 11;
   }
-
-  y = introBoxY - 14;
+  y = diagBoxY - 14;
 
   // 4. STRATEGIC ASSET ALLOCATION SECTION (Ribbon + Donut + Legend)
   if (allocations.length > 0) {
