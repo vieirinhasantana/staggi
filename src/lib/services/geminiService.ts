@@ -118,6 +118,12 @@ Quando o usuário utilizar expressões temporais como "desse ano", "deste ano", 
       .trim()
       .toLowerCase();
 
+    if (toolName === "analyze_portfolio_lookthrough") return "Abrindo carteira de Fundos/ETFs (Look-Through) e validando enquadramento...";
+    if (toolName === "get_fund_etf_lookthrough") return "Consultando holdings subjacentes e taxas do Fundo/ETF...";
+    if (toolName === "get_asset_quant_metrics") return "Calculando métricas quantitativas isoladas e cone de projeção do ativo...";
+    if (toolName === "compute_efficient_frontier") return "Otimizando Fronteira Eficiente de Markowitz com covariância look-through...";
+    if (toolName === "calculate_trade_and_dividend_metrics") return "Calculando P&L, dividendos acumulados, Yield on Cost e TIR (XIRR)...";
+
     const words = cleanName.split(/\s+/).filter(Boolean);
     if (words.length === 0) return "Consulting data sources...";
 
@@ -368,7 +374,8 @@ ${matchedSkill.systemPrompt}`;
       "start_live_meeting_capture",
       "stop_live_meeting_capture",
       "record_client_meeting",
-      "transcribe_and_record_client_meeting"
+      "transcribe_and_record_client_meeting",
+      "upsert_fund_holdings_from_factsheet"
     ]);
 
     // Build a compact, low-token signature catalog directly from MCP schemas (~350 tokens vs 8,000 tokens)
@@ -408,7 +415,8 @@ UNIVERSAL CALLING RULES:
 3. MULTI-TOOL COMPOSITION: When a comprehensive answer requires data from multiple tools or MCP servers, plan and return all relevant tool calls in the array so all required context is fetched in parallel.
 4. MUTATION & ACTION TOOLS: Only plan write/send/export tools (e.g. sending emails, registering decisions, starting/stopping capture) when the user explicitly requests an action to be dispatched. For read queries, select read/query/list/get tools.
 5. TRADE IDEAS BASKETS & PROPOSALS: For proposal emails, 'send_portfolio_proposal_email' supports 'tickers' (array of tickers), 'trades' (array of objects with 'ticker' and 'action'), single 'ticker', or pair trades with 'current_asset_ticker' and 'ticker'. The advisor can send only buys, only sells, pairs, or arbitrary multi-asset baskets. For batch recommendation registration, plan 'propose_trade_ideas_basket_to_client'.
-6. MEETINGS & FIDUCIARY MEMORY: When the user asks to listen to or record a live meeting, plan 'start_live_meeting_capture' (or 'stop_live_meeting_capture' if ending). When the user asks to record or ingest meeting transcripts or audio, plan 'record_client_meeting' or 'transcribe_and_record_client_meeting'. When inquiring about past meetings, agreements, or vetoes, plan 'search_client_meeting_memory' or 'list_client_meeting_history'.`;
+6. MEETINGS & FIDUCIARY MEMORY: When the user asks to listen to or record a live meeting, plan 'start_live_meeting_capture' (or 'stop_live_meeting_capture' if ending). When the user asks to record or ingest meeting transcripts or audio, plan 'record_client_meeting' or 'transcribe_and_record_client_meeting'. When inquiring about past meetings, agreements, or vetoes, plan 'search_client_meeting_memory' or 'list_client_meeting_history'.
+7. QUANT, EFFICIENT FRONTIER, TRADES & FUND LOOK-THROUGH: Whenever evaluating client allocation, concentration, fund holdings, single-fund mandate compliance, or overlap (e.g. buying NVDA when holding QQQ/VOO/funds), plan 'analyze_portfolio_lookthrough' or 'get_fund_etf_lookthrough'. For standalone asset risk/return metrics, plan 'get_asset_quant_metrics'. For Markowitz efficient frontier / optimal weights, plan 'compute_efficient_frontier'. For trade gains, dividends, YoC, or XIRR (real client trades or simulated trades), plan 'calculate_trade_and_dividend_metrics'.`;
 
     const plannerPrompt = `${recentTurnsText ? `HISTORY:\n${recentTurnsText}\n\n` : ""}TOOLS:\n${compactCatalogLines.join("\n")}\n\nUSER: ${cleanPrompt}\nJSON:`;
 
@@ -571,7 +579,11 @@ UNIVERSAL CALLING RULES:
 
 11. MEMÓRIA FIDUCIÁRIA & ATAS DE REUNIÃO (PROIBIÇÃO ABSOLUTA DE ALUCINAÇÃO):
     - Ao analisar clientes, gerar recomendações ou avaliar adequação (suitability), leve em consideração os vetos, necessidades de liquidez e diretrizes registradas nas atas de reuniões passadas quando retornadas pelas ferramentas do MCP.
-    - REGRA CRÍTICA ANTI-ALUCINAÇÃO EM ÁUDIOS E REUNIÕES: NUNCA invente, simule ou presuma falas, valores, objetivos, prazos, ativos vetados ou compromissos que NÃO estejam literalmente presentes na transcrição real fornecida pelo usuário ou retornada pelo MCP. Se uma transcrição estiver vazia, falhar ou contiver apenas uma frase curta de teste, relate estritamente o que foi dito de fato (ou informe que nenhuma transcrição válida foi capturada), jamais fabricando uma ata fictícia.`;
+    - REGRA CRÍTICA ANTI-ALUCINAÇÃO EM ÁUDIOS E REUNIÕES: NUNCA invente, simule ou presuma falas, valores, objetivos, prazos, ativos vetados ou compromissos que NÃO estejam literalmente presentes na transcrição real fornecida pelo usuário ou retornada pelo MCP. Se uma transcrição estiver vazia, falhar ou contiver apenas uma frase curta de teste, relate estritamente o que foi dito de fato (ou informe que nenhuma transcrição válida foi capturada), jamais fabricando uma ata fictícia.
+
+12. LOOK-THROUGH DE FUNDOS/ETFS, FRONTEIRA EFICIENTE & PERFORMANCE DE TRADES:
+    - Sempre considere a exposição efetiva pós-look-through ('analyze_portfolio_lookthrough'): um cliente 100% em um único fundo diversificado pode já estar 100% enquadrado nas bandas da sua Política de Investimentos sem precisar girar a carteira; inversamente, comprar uma ação diretamente (ex: NVDA) quando já se possui ETFs/Fundos que investem nela gera dupla exposição e concentração oculta.
+    - Quando retornar dados de 'analyze_portfolio_lookthrough', 'compute_efficient_frontier' ou 'calculate_trade_and_dividend_metrics', inclua no início da resposta o JSON retornado cercado respectivamente por \`\`\`staggi-lookthrough ... \`\`\`, \`\`\`staggi-frontier ... \`\`\` ou \`\`\`staggi-trade-perf ... \`\`\` seguido da síntese executiva em Markdown, ativando os gráficos visuais nativos do Staggi.`;
 
   let enforcementDirective = "";
   if (aiStore.enforcementLevel === "low") {

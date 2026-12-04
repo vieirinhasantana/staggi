@@ -6,7 +6,10 @@
     ValuationProjectionCard,
     AssetDividendsCard,
     AssetProfileCard,
-    PortfolioDistributionCard
+    PortfolioDistributionCard,
+    LookthroughHoldingsCard,
+    EfficientFrontierCard,
+    TradePerformanceCard
   } from "./cards";
   import { 
     parseAssetQuote, 
@@ -16,6 +19,9 @@
     parseAssetProfile,
     parseAssetProfiles,
     parsePortfolioDistribution,
+    parseLookthroughExposure,
+    parseEfficientFrontier,
+    parseTradePerformance,
     detectAuditedSource,
     renderMarkdown 
   } from "$lib/services/formatMessage";
@@ -152,6 +158,26 @@
     isParsable ? parsePortfolioDistribution(message.text) : null
   );
 
+  let lookthroughExposure = $derived(
+    isParsable ? parseLookthroughExposure(message.text) : null
+  );
+
+  let efficientFrontier = $derived(
+    isParsable ? parseEfficientFrontier(message.text) : null
+  );
+
+  let tradePerformance = $derived(
+    isParsable ? parseTradePerformance(message.text) : null
+  );
+
+  let strippedQuantMarkdown = $derived(
+    isParsable
+      ? message.text
+          .replace(/```staggi-(?:lookthrough|frontier|trade-perf)[\s\S]*?```/gi, "")
+          .trim()
+      : ""
+  );
+
   const isReportRequested = $derived(
     message.metadata?.isPdfRequested === true ||
     /\[(?:download_pdf|export_pdf|pdf_ready)\]/i.test(message.text) ||
@@ -247,6 +273,24 @@
             {displayStatus}
           </span>
         </div>
+      </div>
+
+    {:else if lookthroughExposure || efficientFrontier || tradePerformance}
+      <div class="space-y-3 w-full">
+        {#if lookthroughExposure}
+          <LookthroughHoldingsCard data={lookthroughExposure} source={auditedSource || undefined} />
+        {/if}
+        {#if efficientFrontier}
+          <EfficientFrontierCard data={efficientFrontier} source={auditedSource || undefined} />
+        {/if}
+        {#if tradePerformance}
+          <TradePerformanceCard data={tradePerformance} source={auditedSource || undefined} />
+        {/if}
+        {#if strippedQuantMarkdown.length > 15}
+          <div class="w-full rounded-2xl border border-white/[0.08] bg-[#212121]/90 p-4 text-sm text-zinc-200 leading-relaxed space-y-2.5 select-text [&_table]:w-full [&_table]:my-3 [&_table]:border-collapse [&_th]:bg-white/[0.08] [&_th]:p-2 [&_th]:text-left [&_th]:text-xs [&_td]:p-2 [&_td]:text-xs [&_td]:border-b [&_td]:border-white/[0.04]">
+            {@html renderMarkdown(strippedQuantMarkdown)}
+          </div>
+        {/if}
       </div>
 
     {:else if assetProfiles.length > 0}

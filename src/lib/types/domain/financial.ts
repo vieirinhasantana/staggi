@@ -259,3 +259,93 @@ export interface TradeProposalBasket {
   current_asset_ticker?: string;
   strategic_notes?: string;
 }
+
+export interface LookthroughClassRow {
+  assetClass: string;
+  surfacePct: number;
+  effectivePct: number;
+  targetPct?: number;
+  withinBand?: boolean;
+}
+
+export interface LookthroughIssuerRow {
+  ticker: string;
+  name: string;
+  directPct: number;
+  indirectPct: number;
+  effectivePct: number;
+  doubleExposure: boolean;
+  sources?: string;
+}
+
+export interface ParsedLookthroughExposure {
+  title: string;
+  clientName?: string;
+  riskProfile?: string;
+  isCompliant: boolean;
+  rebalanceNeeded: boolean;
+  mandateStatusLabel: string;
+  verdict: string;
+  weightedExpenseBps?: number;
+  classes: LookthroughClassRow[];
+  issuers: LookthroughIssuerRow[];
+  alerts: string[];
+}
+
+export interface FrontierPlotPoint {
+  label: string;
+  volatilityPct: number;
+  expectedReturnPct: number;
+  sharpe?: number;
+}
+
+export interface FrontierWeightRow {
+  ticker: string;
+  currentPct: number;
+  minVarPct: number;
+  maxSharpePct: number;
+  deltaPct: number;
+}
+
+export interface ParsedEfficientFrontier {
+  title: string;
+  clientName?: string;
+  useLookthrough: boolean;
+  summary: string;
+  currentPortfolio?: FrontierPlotPoint;
+  minVariancePortfolio: FrontierPlotPoint;
+  maxSharpePortfolio: FrontierPlotPoint;
+  frontierCurve: FrontierPlotPoint[];
+  individualAssets: FrontierPlotPoint[];
+  weightsTable: FrontierWeightRow[];
+}
+
+export interface TradeBreakdownRow {
+  ticker: string;
+  name?: string;
+  invested: string;
+  currentValue: string;
+  realizedGain: string;
+  unrealizedGain: string;
+  dividends: string;
+  totalReturnPct: string;
+  yocPct: string;
+  xirrPct: string;
+}
+
+export interface ParsedTradePerformance {
+  title: string;
+  currencySymbol: string;
+  investedTotal: string;
+  realizedPnl: string;
+  unrealizedPnl: string;
+  dividendsTotal: string;
+  feeDrag?: string;
+  netTotalGain: string;
+  netTotalReturnPct: string;
+  yocPct: string;
+  xirrPct: string;
+  isPositive: boolean;
+  rows: TradeBreakdownRow[];
+  summary?: string;
+}

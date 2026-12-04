@@ -82,13 +82,21 @@ export function getSkillSlug(skill: SkillDefinition): string {
 const MCPS_STORAGE_KEY = "staggi_mcps_config_v1";
 const SKILLS_STORAGE_KEY = "staggi_skills_config_v1";
 
+const DEFAULT_MCP_ENDPOINT =
+  (import.meta.env?.VITE_MCP_ENDPOINT as string | undefined)?.trim() ||
+  "https://staggi-investment-mcp.fly.dev/mcp";
+
+const DEFAULT_OAUTH_REDIRECT_URI =
+  (import.meta.env?.VITE_OAUTH_REDIRECT_URI as string | undefined)?.trim() ||
+  "http://127.0.0.1:18420/oauth/callback";
+
 const DEFAULT_MCPS: McpServerItem[] = [
   { 
     id: "mcp-staggi-core", 
     name: "staggi-portfolio", 
     type: "Wealth Management & Advisory Core MCP", 
-    transport: "sse (Server-Sent)", 
-    endpoint: "http://localhost:8000/sse", 
+    transport: "http", 
+    endpoint: DEFAULT_MCP_ENDPOINT, 
     active: true, 
     apiKey: "staggi-secret-api-key-2026",
     desc: "Staggi Wealth Core: Clients CRM, Portfolio Analytics, Trade Ideas & Baskets, Client Communications & Hybrid Meeting Fiduciary Memory",
@@ -124,7 +132,13 @@ const DEFAULT_MCPS: McpServerItem[] = [
       { name: "transcribe_and_record_client_meeting", description: "Ingests meeting audio file (.mp3, .m4a, .wav), transcribes via faster-whisper, and archives fiduciary note" },
       { name: "list_client_meeting_history", description: "Lists past client meeting notes with executive summaries and timestamps" },
       { name: "get_client_meeting_detail", description: "Retrieves full meeting transcript, structured insights, and action items" },
-      { name: "search_client_meeting_memory", description: "Performs semantic vector search over past client meeting notes and discussions" }
+      { name: "search_client_meeting_memory", description: "Performs semantic vector search over past client meeting notes and discussions" },
+      { name: "analyze_portfolio_lookthrough", description: "Opens all Funds & ETFs in a client portfolio to compute true effective asset-class allocation, mandate compliance (detecting 100% single-fund compliance), double exposure (e.g. QQQ + direct NVDA), and pre-trade impact" },
+      { name: "get_fund_etf_lookthrough", description: "Retrieves detailed underlying holdings, asset-class sleeves, sector/country weights, and expense ratio of a Fund or ETF" },
+      { name: "get_asset_quant_metrics", description: "Computes standalone quantitative metrics for an individual asset (Sharpe, Sortino, Volatility, Max Drawdown, VaR/CVaR, Beta/Alpha, Dividend Yield, and 12m Price Cone)" },
+      { name: "compute_efficient_frontier", description: "Computes Markowitz Mean-Variance Efficient Frontier, Min Variance & Max Sharpe weights, MCTR, and wealth projections with look-through covariance" },
+      { name: "calculate_trade_and_dividend_metrics", description: "Calculates realized/unrealized trade gains, accumulated dividends (with optional DRIP), Yield on Cost (YoC), fund fee drag, Total Return, and annualized XIRR (TIR)" },
+      { name: "upsert_fund_holdings_from_factsheet", description: "Registers or updates custom Fund/ETF underlying holdings from structured data or PDF factsheet" }
     ]
   },
   { 
@@ -214,6 +228,26 @@ Quando o usuário acionar /proposta ou solicitar envio/montagem de trade ideas p
      * O e-mail calcula automaticamente os volumes consolidados de compra, venda e o saldo líquido em caixa.
 3. CONFERÊNCIA DE SUITABILITY & VETOS:
    - Antes de ofertar, consulte 'check_investment_suitability(client_id, ticker=...)' ou as preferências do cliente para garantir que nenhum ativo ofertado está na lista de vetos da ata de reuniões do cliente.`
+  },
+  {
+    id: "skill-quant-lookthrough",
+    name: "Motor Quantitativo, Fronteira Eficiente & Look-Through",
+    slug: "quant",
+    mcpDependency: "staggi-portfolio / Quant & Look-Through",
+    active: true,
+    description: "Abre holdings de Fundos/ETFs (Enquadramento Real e Dupla Exposição ex: Fundo + NVDA), calcula Fronteira Eficiente de Markowitz, métricas isoladas do ativo e ganhos/dividendos por trade (YoC e XIRR).",
+    systemPrompt: `DIRETIVA DA SKILL /quant — ANÁLISE QUANTITATIVA, FRONTEIRA EFICIENTE, TRADES & LOOK-THROUGH:
+Quando o usuário acionar /quant ou perguntar sobre enquadramento real de fundos, dupla exposição/concentração, fronteira eficiente, métricas isoladas de ativo ou retorno de trades com dividendos:
+1. ENQUADRAMENTO REAL POR LOOK-THROUGH & DUPLA EXPOSIÇÃO:
+   - Acione 'analyze_portfolio_lookthrough(client_id, proposed_trades?)' ou 'get_fund_etf_lookthrough(ticker)'.
+   - Se o cliente estiver 100% alocado em um único fundo diversificado (ex: BLK-GLB-ALLOC) cujos percentuais internos já enquadram seu perfil, destaque que o portfólio JÁ ESTÁ ENQUADRADO via look-through e NÃO precisa de giro/rebalanceamento.
+   - Se o cliente possuir um fundo/ETF que carrega um ativo (ex: NVDA dentro de QQQ/VOO) e também tiver ou quiser comprar esse ativo diretamente, quantifique a Dupla Exposição (Direto % + Indireto % = Efetivo %).
+   - Inclua o bloco JSON do resultado do MCP cercado por \`\`\`staggi-lookthrough ... \`\`\` para renderizar o Card Visual Interativo de Raio-X Look-Through!
+2. FRONTEIRA EFICIENTE DE MARKOWITZ & MÉTRICAS DO ATIVO:
+   - Para otimização de carteira/cesta: acione 'compute_efficient_frontier' e inclua o bloco JSON retornado dentro de \`\`\`staggi-frontier ... \`\`\` para renderizar o Gráfico Interativo da Fronteira Eficiente.
+   - Para métricas isoladas de um ativo (e não da carteira): acione 'get_asset_quant_metrics(ticker, period)' apresentando Volatilidade, Sharpe, Sortino, Drawdown, Beta, Dividend Yield e Cone P10/P50/P90.
+3. GANHOS DE TRADES, DIVIDENDOS, YIELD ON COST & XIRR:
+   - Acione 'calculate_trade_and_dividend_metrics' (para trades reais da conta ou simulação hipotética) e inclua o bloco JSON retornado dentro de \`\`\`staggi-trade-perf ... \`\`\` para renderizar o Card Executivo de Performance & Proventos.`
   }
 ];
 
@@ -425,7 +459,7 @@ class PluginsStore {
 
     const oauth: McpOAuth2Config = { ...(mcp.oauth2 || {}) } as McpOAuth2Config;
     if (!oauth.redirectUri) {
-      oauth.redirectUri = "http://127.0.0.1:18420/oauth/callback";
+      oauth.redirectUri = DEFAULT_OAUTH_REDIRECT_URI;
     }
 
     // Determine base URL / issuer from endpoint

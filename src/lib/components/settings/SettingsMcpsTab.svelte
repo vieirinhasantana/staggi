@@ -124,6 +124,30 @@
         args = {
           client_id: "STG-10001-4",
         };
+      } else if (toolName === "analyze_portfolio_lookthrough") {
+        args = {
+          client_id: "STG00000001",
+        };
+      } else if (toolName === "get_fund_etf_lookthrough") {
+        args = {
+          ticker: "BLK-GLB-ALLOC",
+        };
+      } else if (toolName === "get_asset_quant_metrics") {
+        args = {
+          ticker: "NVDA",
+          period: "1y",
+        };
+      } else if (toolName === "compute_efficient_frontier") {
+        args = {
+          tickers: ["VOO", "QQQ", "TLT", "GLD"],
+          use_lookthrough: true,
+        };
+      } else if (toolName === "calculate_trade_and_dividend_metrics") {
+        args = {
+          ticker: "QQQ",
+          buy_date: "2025-06-01",
+          quantity: 50,
+        };
       } else if (
         toolName === "get_stock_quote" ||
         toolName.includes("quote") ||

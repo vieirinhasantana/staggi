@@ -14,6 +14,14 @@ import type {
   ParsedAssetProfile,
   PortfolioAllocationItem,
   ParsedPortfolioDistribution,
+  LookthroughClassRow,
+  LookthroughIssuerRow,
+  ParsedLookthroughExposure,
+  FrontierPlotPoint,
+  FrontierWeightRow,
+  ParsedEfficientFrontier,
+  TradeBreakdownRow,
+  ParsedTradePerformance,
 } from "$lib/types";
 
 export type {
@@ -32,6 +40,14 @@ export type {
   ParsedAssetProfile,
   PortfolioAllocationItem,
   ParsedPortfolioDistribution,
+  LookthroughClassRow,
+  LookthroughIssuerRow,
+  ParsedLookthroughExposure,
+  FrontierPlotPoint,
+  FrontierWeightRow,
+  ParsedEfficientFrontier,
+  TradeBreakdownRow,
+  ParsedTradePerformance,
 };
 
 // Re-export modular parser functions
@@ -53,5 +69,11 @@ export { parseAssetDividends } from "./parsers/dividendsParser";
 export { parseComparisonTable } from "./parsers/comparisonTableParser";
 
 export { parsePortfolioDistribution } from "./parsers/portfolioDistributionParser";
+
+export { parseLookthroughExposure } from "./parsers/lookthroughParser";
+
+export { parseEfficientFrontier } from "./parsers/efficientFrontierParser";
+
+export { parseTradePerformance } from "./parsers/tradePerformanceParser";
 
 export { sanitizeHtml, renderMarkdown } from "./markdownRenderer";
