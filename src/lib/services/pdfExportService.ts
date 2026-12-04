@@ -1,6 +1,9 @@
 import { marked } from "marked";
 import { toastStore } from "./toastService.svelte";
 import { parsePortfolioDistribution } from "./parsers/portfolioDistributionParser";
+import { parseLookthroughExposure } from "./parsers/lookthroughParser";
+import { parseEfficientFrontier } from "./parsers/efficientFrontierParser";
+import { parseTradePerformance } from "./parsers/tradePerformanceParser";
 
 export interface MetricItem {
   label: string;
@@ -113,11 +116,11 @@ const DEFAULT_PALETTE: [number, number, number][] = [
 class InstitutionalPdfBuilder {
   private pages: string[][] = [[]];
   private currentPage = 0;
-  private width = 595.28;
-  private height = 841.89;
+  private width = 841.89;
+  private height = 595.28;
   private marginLeft = 36;
   private marginRight = 36;
-  private contentWidth = 595.28 - 72;
+  private contentWidth = 841.89 - 72;
   private currentY: number;
 
   constructor() {
@@ -370,7 +373,7 @@ class InstitutionalPdfBuilder {
       const streamContent = p.commands.join("\n");
       const streamLen = streamContent.length;
       const contentObj = `${p.contentId} 0 obj\n<< /Length ${streamLen} >>\nstream\n${streamContent}\nendstream\nendobj`;
-      const pageObj = `${p.pageId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Contents ${p.contentId} 0 R /Resources << /Font << /F1 ${font1Id} 0 R /F2 ${font2Id} 0 R >> >> >>\nendobj`;
+      const pageObj = `${p.pageId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.28] /Contents ${p.contentId} 0 R /Resources << /Font << /F1 ${font1Id} 0 R /F2 ${font2Id} 0 R >> >> >>\nendobj`;
       allObjects.push({ id: p.pageId, str: pageObj });
       allObjects.push({ id: p.contentId, str: contentObj });
     }
@@ -476,30 +479,32 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
     }
   }
 
-  // 1. PAGE 1: INSTITUTIONAL MASTHEAD BANNER (Deep Fiduciary Navy: #070d1e)
-  const headerHeight = 84;
-  const headerY = 841.89 - headerHeight;
+  // 1. PAGE 1: INSTITUTIONAL MASTHEAD BANNER (A4 Landscape: 841.89 x 595.28)
+  const pageW = 841.89;
+  const pageH = 595.28;
+  const headerHeight = 76;
+  const headerY = pageH - headerHeight;
 
   // Background
-  pdf.drawRect(0, headerY, 595.28, headerHeight, [0.027, 0.051, 0.118]);
+  pdf.drawRect(0, headerY, pageW, headerHeight, [0.027, 0.051, 0.118]);
   // Emerald top accent stripe
-  pdf.drawRect(0, 841.89 - 3.5, 595.28, 3.5, [0.020, 0.720, 0.500]);
+  pdf.drawRect(0, pageH - 3.5, pageW, 3.5, [0.020, 0.720, 0.500]);
 
   // Brand Name & Tagline
-  pdf.drawText("STAGGI", startX, headerY + 52, {
+  pdf.drawText("STAGGI", startX, headerY + 46, {
     font: "/F2",
     size: 20,
     colorRgb: [1, 1, 1],
   });
-  pdf.drawText(".", startX + 78, headerY + 52, {
+  pdf.drawText(".", startX + 78, headerY + 46, {
     font: "/F2",
     size: 20,
     colorRgb: [0.020, 0.750, 0.500],
   });
   pdf.drawText(
-    "GLOBAL FIDUCIARY WEALTH MANAGEMENT • STRATEGIC ALLOCATION REPORT",
+    "GLOBAL FIDUCIARY WEALTH MANAGEMENT • STRATEGIC ALLOCATION & QUANT REPORT (LANDSCAPE)",
     startX,
-    headerY + 36,
+    headerY + 30,
     {
       font: "/F2",
       size: 7.5,
@@ -507,9 +512,9 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
     }
   );
   pdf.drawText(
-    "MULTI-ASSET INTELLIGENCE • RISK PARITY • PORTFOLIO GOVERNANCE",
+    "MULTI-ASSET INTELLIGENCE • MARKOWITZ FRONTIER • LOOK-THROUGH GOVERNANCE",
     startX,
-    headerY + 22,
+    headerY + 17,
     {
       font: "/F1",
       size: 6.5,
@@ -517,23 +522,23 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
     }
   );
 
-  // Metadata Card on the right
-  const metaBoxX = 380;
-  const metaBoxW = 180;
-  pdf.drawRect(metaBoxX, headerY + 12, metaBoxW, 60, [0.06, 0.1, 0.2], [0.15, 0.22, 0.35], 0.5);
+  // Metadata Card aligned cleanly on the right of Landscape page
+  const metaBoxW = 220;
+  const metaBoxX = pageW - startX - metaBoxW;
+  pdf.drawRect(metaBoxX, headerY + 10, metaBoxW, 56, [0.06, 0.1, 0.2], [0.15, 0.22, 0.35], 0.5);
 
-  pdf.drawText(`AS OF: ${dateStr} at ${timeStr}`, metaBoxX + 8, headerY + 54, {
+  pdf.drawText(`AS OF: ${dateStr} at ${timeStr}`, metaBoxX + 10, headerY + 50, {
     font: "/F2",
     size: 7.5,
     colorRgb: [0.85, 0.9, 0.98],
   });
   const clientDisplay = options.clientName || "Discretionary Mandate";
-  pdf.drawText(`CLIENT: ${clientDisplay}`, metaBoxX + 8, headerY + 41, {
+  pdf.drawText(`CLIENT: ${clientDisplay.slice(0, 32)}`, metaBoxX + 10, headerY + 38, {
     font: "/F2",
     size: 7.5,
     colorRgb: [1, 1, 1],
   });
-  pdf.drawText(`ENGINE: ${options.auditedSource || "Staggi Aladdin Engine"}`, metaBoxX + 8, headerY + 28, {
+  pdf.drawText(`ENGINE: ${(options.auditedSource || "Staggi Quant Engine").slice(0, 32)}`, metaBoxX + 10, headerY + 26, {
     font: "/F1",
     size: 7,
     colorRgb: [0.4, 0.8, 0.65],
@@ -682,9 +687,9 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
       totalValue || "100%"
     );
 
-    // Legend on the Right (2 Columns)
-    const legX1 = startX + 160;
-    const legX2 = startX + 340;
+    // Legend on the Right (2 Spacious Landscape Columns)
+    const legX1 = startX + 190;
+    const legX2 = startX + 475;
     const itemsPerCol = Math.ceil(allocations.length / 2);
 
     for (let i = 0; i < allocations.length; i++) {
@@ -698,16 +703,16 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
       // Color chip
       pdf.drawRect(lx, ly, 8, 8, rgb, [0.8, 0.85, 0.9], 0.25);
 
-      // Label & Percent
-      const cleanLabel = it.label.length > 20 ? it.label.slice(0, 19) + ".." : it.label;
-      pdf.drawText(cleanLabel, lx + 12, ly + 1, {
+      // Label & Percent (generous width in Landscape)
+      const cleanLabel = it.label.length > 32 ? it.label.slice(0, 31) + ".." : it.label;
+      pdf.drawText(cleanLabel, lx + 14, ly + 1, {
         font: "/F1",
         size: 7.5,
         colorRgb: [0.15, 0.2, 0.28],
       });
 
       const pctStr = it.targetPercentageFormatted || it.percentageFormatted;
-      pdf.drawText(pctStr, lx + 120, ly + 1, {
+      pdf.drawText(pctStr, lx + 205, ly + 1, {
         font: "/F2",
         size: 8,
         colorRgb: [0.05, 0.08, 0.16],
@@ -754,15 +759,15 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
           colorRgb: [0.08, 0.12, 0.22],
         });
 
-        // Dual Bars
-        const barStartX = startX + 170;
-        const maxBarW = 160;
+        // Dual Bars (Landscape full-width alignment)
+        const barStartX = startX + 210;
+        const maxBarW = 260;
         const currW = (curr / maxPct) * maxBarW;
         const targetW = (target / maxPct) * maxBarW;
 
         // Current Bar
         pdf.drawRect(barStartX, cy + 12, currW, 4, [0.55, 0.6, 0.68]);
-        pdf.drawText(it.currentPercentageFormatted || `${curr.toFixed(1)}%`, barStartX + currW + 4, cy + 11, {
+        pdf.drawText(it.currentPercentageFormatted || `${curr.toFixed(1)}%`, barStartX + currW + 6, cy + 11, {
           font: "/F1",
           size: 6.5,
           colorRgb: [0.45, 0.5, 0.6],
@@ -771,7 +776,7 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
         // Target Bar
         const rgb = it.color ? hexToRgb(it.color) : DEFAULT_PALETTE[i % DEFAULT_PALETTE.length];
         pdf.drawRect(barStartX, cy + 4, targetW, 5, rgb);
-        pdf.drawText(it.targetPercentageFormatted || `${target.toFixed(1)}%`, barStartX + targetW + 4, cy + 3, {
+        pdf.drawText(it.targetPercentageFormatted || `${target.toFixed(1)}%`, barStartX + targetW + 6, cy + 3, {
           font: "/F2",
           size: 7,
           colorRgb: rgb,
@@ -781,8 +786,8 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
         if (it.deltaFormatted) {
           const badgeColor: [number, number, number] = isPos ? [0.02, 0.59, 0.41] : isNeg ? [0.86, 0.15, 0.15] : [0.4, 0.45, 0.55];
           const badgeBg: [number, number, number] = isPos ? [0.93, 0.98, 0.95] : isNeg ? [0.99, 0.94, 0.94] : [0.95, 0.96, 0.98];
-          pdf.drawRect(startX + 375, cy + 4, 60, 14, badgeBg, badgeColor, 0.4);
-          pdf.drawText(it.deltaFormatted, startX + 382, cy + 8, {
+          pdf.drawRect(startX + 545, cy + 4, 68, 14, badgeBg, badgeColor, 0.4);
+          pdf.drawText(it.deltaFormatted, startX + 553, cy + 8, {
             font: "/F2",
             size: 7,
             colorRgb: badgeColor,
@@ -825,31 +830,132 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
   }
 
   // =========================================================================
-  // PAGE 2: MASTER AUDIT TABLE, INVESTMENT COMMITTEE MEMORANDUM & SIGN-OFF
+  // PAGE 2: MASTER AUDIT TABLE, QUANT CHARTS, INVESTMENT COMMITTEE MEMORANDUM
   // =========================================================================
   pdf.newPage();
 
-  // Continuation Header (Navy Banner)
-  pdf.drawRect(0, 841.89 - 42, 595.28, 42, [0.027, 0.051, 0.118]);
-  pdf.drawRect(0, 841.89 - 3, 595.28, 3, [0.020, 0.720, 0.500]);
+  // Continuation Header (Landscape Navy Banner)
+  pdf.drawRect(0, pageH - 42, pageW, 42, [0.027, 0.051, 0.118]);
+  pdf.drawRect(0, pageH - 3, pageW, 3, [0.020, 0.720, 0.500]);
 
-  pdf.drawText("STAGGI WEALTH MANAGEMENT", startX, 841.89 - 24, {
+  pdf.drawText("STAGGI WEALTH MANAGEMENT", startX, pageH - 24, {
     font: "/F2",
     size: 11,
     colorRgb: [1, 1, 1],
   });
-  pdf.drawText("• MASTER AUDIT & ALLOCATION BREAKDOWN", startX + 175, 841.89 - 24, {
+  pdf.drawText("• MASTER AUDIT, QUANT ANALYTICS & LOOK-THROUGH BREAKDOWN", startX + 185, pageH - 24, {
     font: "/F1",
     size: 9,
     colorRgb: [0.65, 0.72, 0.82],
   });
-  pdf.drawText(`AS OF: ${dateStr}`, startX + 440, 841.89 - 24, {
+  pdf.drawText(`AS OF: ${dateStr}`, pageW - startX - 115, pageH - 24, {
     font: "/F2",
     size: 7.5,
     colorRgb: [0.85, 0.9, 0.95],
   });
 
-  y = 841.89 - 60;
+  y = pageH - 60;
+
+  // Native Quant Vector Visuals if present in rawMarkdown (Look-Through, Efficient Frontier, Trade Performance)
+  if (options.rawMarkdown) {
+    const ltData = parseLookthroughExposure(options.rawMarkdown);
+    if (ltData && ltData.issuers.length > 0) {
+      pdf.drawText("LOOK-THROUGH EXPOSURE & MANDATE COMPLIANCE (DIRECT + INDIRECT VIA FUNDS/ETFS)", startX, y, {
+        font: "/F2",
+        size: 9,
+        colorRgb: [0.04, 0.08, 0.16],
+      });
+      y -= 14;
+      const badgeFill: [number, number, number] = ltData.isCompliant ? [0.92, 0.98, 0.95] : [0.99, 0.95, 0.90];
+      const badgeStroke: [number, number, number] = ltData.isCompliant ? [0.02, 0.59, 0.41] : [0.85, 0.47, 0.02];
+      pdf.drawRect(startX, y - 18, contentWidth, 18, badgeFill, badgeStroke, 0.5);
+      pdf.drawText(ltData.mandateStatusLabel, startX + 8, y - 12, { font: "/F2", size: 7.5, colorRgb: badgeStroke });
+      y -= 26;
+
+      const maxIss = Math.max(15, ...ltData.issuers.slice(0, 6).map(i => i.effectivePct));
+      for (const iss of ltData.issuers.slice(0, 6)) {
+        const barWMax = 340;
+        const dW = (iss.directPct / maxIss) * barWMax;
+        const iW = (iss.indirectPct / maxIss) * barWMax;
+        pdf.drawText(`${iss.ticker} (${iss.name.slice(0, 22)})`, startX, y - 8, { font: "/F2", size: 7.5, colorRgb: [0.08, 0.12, 0.22] });
+        pdf.drawRect(startX + 195, y - 10, barWMax, 8, [0.94, 0.95, 0.97]);
+        if (dW > 0.5) pdf.drawRect(startX + 195, y - 10, dW, 8, [0.055, 0.647, 0.914]);
+        if (iW > 0.5) pdf.drawRect(startX + 195 + dW, y - 10, iW, 8, [0.545, 0.361, 0.965]);
+        pdf.drawText(
+          `Dir: ${iss.directPct.toFixed(1)}% + Ind: ${iss.indirectPct.toFixed(1)}% = ${iss.effectivePct.toFixed(1)}%${iss.doubleExposure ? " [OVERLAP]" : ""}`,
+          startX + 545,
+          y - 8,
+          { font: "/F2", size: 7, colorRgb: iss.doubleExposure ? [0.82, 0.38, 0.02] : [0.15, 0.2, 0.3] }
+        );
+        y -= 15;
+      }
+      y -= 10;
+    }
+
+    const efData = parseEfficientFrontier(options.rawMarkdown);
+    if (efData && efData.frontierCurve.length >= 2) {
+      pdf.drawText("MARKOWITZ EFFICIENT FRONTIER (RISK VS. EXPECTED RETURN)", startX, y, {
+        font: "/F2",
+        size: 9,
+        colorRgb: [0.04, 0.08, 0.16],
+      });
+      y -= 10;
+      const chartH = 115;
+      const chartW = contentWidth;
+      const boxY = y - chartH;
+      pdf.drawRect(startX, boxY, chartW, chartH, [0.985, 0.99, 1], [0.85, 0.88, 0.92], 0.5);
+      const pts = [...efData.frontierCurve, efData.minVariancePortfolio, efData.maxSharpePortfolio];
+      if (efData.currentPortfolio) pts.push(efData.currentPortfolio);
+      const minV = Math.max(0, Math.min(...pts.map(p => p.volatilityPct)) * 0.85);
+      const maxV = Math.max(...pts.map(p => p.volatilityPct), minV + 2) * 1.1;
+      const minR = Math.min(...pts.map(p => p.expectedReturnPct)) * 0.85;
+      const maxR = Math.max(...pts.map(p => p.expectedReturnPct), minR + 2) * 1.12;
+      const px = (v: number) => startX + 42 + ((v - minV) / Math.max(maxV - minV, 0.01)) * (chartW - 84);
+      const py = (r: number) => boxY + 22 + ((r - minR) / Math.max(maxR - minR, 0.01)) * (chartH - 36);
+
+      for (let i = 1; i < efData.frontierCurve.length; i++) {
+        const p0 = efData.frontierCurve[i - 1];
+        const p1 = efData.frontierCurve[i];
+        pdf.drawLine(px(p0.volatilityPct), py(p0.expectedReturnPct), px(p1.volatilityPct), py(p1.expectedReturnPct), [0.02, 0.65, 0.45], 1.6);
+      }
+      pdf.drawRect(px(efData.minVariancePortfolio.volatilityPct) - 3, py(efData.minVariancePortfolio.expectedReturnPct) - 3, 6, 6, [0.055, 0.647, 0.914]);
+      pdf.drawRect(px(efData.maxSharpePortfolio.volatilityPct) - 3.5, py(efData.maxSharpePortfolio.expectedReturnPct) - 3.5, 7, 7, [0.02, 0.65, 0.45]);
+      if (efData.currentPortfolio) {
+        pdf.drawRect(px(efData.currentPortfolio.volatilityPct) - 3, py(efData.currentPortfolio.expectedReturnPct) - 3, 6, 6, [0.96, 0.62, 0.04]);
+      }
+      pdf.drawText(
+        `Min Vol: ${efData.minVariancePortfolio.expectedReturnPct.toFixed(1)}% / Vol ${efData.minVariancePortfolio.volatilityPct.toFixed(1)}%  |  Max Sharpe: ${efData.maxSharpePortfolio.expectedReturnPct.toFixed(1)}% / Vol ${efData.maxSharpePortfolio.volatilityPct.toFixed(1)}%`,
+        startX + 12,
+        boxY + 6,
+        { font: "/F2", size: 7, colorRgb: [0.15, 0.22, 0.32] }
+      );
+      y = boxY - 14;
+    }
+
+    const tpData = parseTradePerformance(options.rawMarkdown);
+    if (tpData) {
+      pdf.drawText("TRADE & DIVIDEND PERFORMANCE ATTRIBUTION (TOTAL RETURN, YoC & XIRR)", startX, y, {
+        font: "/F2",
+        size: 9,
+        colorRgb: [0.04, 0.08, 0.16],
+      });
+      y -= 10;
+      const kpis = [
+        { k: "TOTAL RETURN", v: `${tpData.netTotalGain} (${tpData.netTotalReturnPct})` },
+        { k: "REALIZED / OPEN P&L", v: `${tpData.realizedPnl} / ${tpData.unrealizedPnl}` },
+        { k: "DIVIDENDS / YoC", v: `${tpData.dividendsTotal} (${tpData.yocPct})` },
+        { k: "ANNUALIZED XIRR", v: tpData.xirrPct },
+      ];
+      const boxW = (contentWidth - 18) / 4;
+      kpis.forEach((kp, idx) => {
+        const bx = startX + idx * (boxW + 6);
+        pdf.drawRect(bx, y - 34, boxW, 34, [0.975, 0.985, 0.995], [0.84, 0.88, 0.93], 0.5);
+        pdf.drawText(kp.k, bx + 8, y - 12, { font: "/F2", size: 6.5, colorRgb: [0.4, 0.46, 0.56] });
+        pdf.drawText(kp.v.slice(0, 28), bx + 8, y - 26, { font: "/F2", size: 8, colorRgb: [0.05, 0.1, 0.2] });
+      });
+      y -= 44;
+    }
+  }
 
   // Master Table
   if (allocations.length > 0) {
@@ -862,7 +968,7 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
     pdf.drawLine(startX, y, startX + contentWidth, y, [0.85, 0.88, 0.92], 0.75);
     y -= 12;
 
-    const colW = [160, 65, 65, 75, 85, 73]; // total = 523
+    const colW = [240, 88, 88, 95, 130, 128.89]; // total = 769.89 (A4 Landscape full contentWidth)
     const thH = 18;
 
     // Table Header
@@ -1166,8 +1272,8 @@ export function generateExecutiveReportHtml(options: ExecutiveReportOptions): st
   <title>${options.title} • Staggi Wealth Management</title>
   <style>
     @page {
-      size: A4;
-      margin: 14mm 16mm 14mm 16mm;
+      size: A4 landscape;
+      margin: 12mm 14mm 12mm 14mm;
     }
     * {
       box-sizing: border-box;
