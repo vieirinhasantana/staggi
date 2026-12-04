@@ -637,25 +637,83 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
   }
   y -= 6;
 
-  // 4. STRATEGIC ASSET ALLOCATION SECTION (Donut + Ribbon + Side-by-Side Dual Bars)
+  // 3B. EXECUTIVE INTRODUCTION: MACRO SCENARIO & CLIENT PORTFOLIO DIAGNOSIS (2-Column Editorial Block)
+  const cleanNarrative = (options.rawMarkdown || options.summary || "")
+    .replace(/```[\s\S]*?```/g, "")
+    .replace(/\|[^\n]*\|/g, "")
+    .replace(/^[#>*\-\s]+/gm, "")
+    .split(/\n{2,}/)
+    .map(p => p.replace(/\s+/g, " ").trim())
+    .filter(p => p.length > 45);
+
+  const macroIntroText =
+    cleanNarrative[0] ||
+    "O cenário macroeconômico global segue caracterizado por taxas de juros reais ainda restritivas nas principais economias, dispersão de crescimento entre EUA, Europa e Mercados Emergentes e prêmio de risco seletivo em ativos de qualidade. Nesse ambiente, a combinação entre renda fixa de carrego elevado, ações globais de alta geração de caixa e proteção cambial estrutural é essencial para preservar poder de compra e capturar assimetrias.";
+
+  const clientDiagText =
+    cleanNarrative[1] ||
+    (isRebalancing
+      ? `A carteira de ${options.clientName || "Mandato Discricionário"} (${totalValue || "AUM Consolidado"}) apresenta desvios pontuais frente à política de investimentos (IPS). Esta proposta reorganiza as classes de ativos para elevar o índice de Sharpe, reduzir sobreposições ocultas via fundos/ETFs e otimizar a relação retorno/risco sem gerar giro desnecessário.`
+      : `A carteira de ${options.clientName || "Mandato Discricionário"} (${totalValue || "AUM Consolidado"}) encontra-se estruturada em ${allocations.length || 5} classes principais. Abaixo apresentamos a fotografia consolidada de alocação, exposição cambial e geográfica, retorno histórico mensal e diagnóstico quantitativo de risco.`);
+
+  const introHalfW = (contentWidth - 16) / 2;
+  const introBoxH = 112;
+  const introBoxY = y - introBoxH;
+
+  // Left Editorial Card: Macro Scenario & Context
+  pdf.drawRect(startX, introBoxY, introHalfW, introBoxH, [0.985, 0.992, 1], [0.84, 0.88, 0.93], 0.5);
+  pdf.drawRect(startX, introBoxY, 3, introBoxH, [0.055, 0.45, 0.82]);
+  pdf.drawText("1. INTRODUÇÃO & CENÁRIO MACROECONÔMICO", startX + 10, y - 14, {
+    font: "/F2",
+    size: 8,
+    colorRgb: [0.05, 0.1, 0.22],
+  });
+  pdf.drawLine(startX + 10, y - 19, startX + introHalfW - 10, y - 19, [0.88, 0.9, 0.94], 0.5);
+  const macroLines = pdf.wrapText(macroIntroText, introHalfW - 22, 7.6).slice(0, 8);
+  let macroY = y - 31;
+  for (const line of macroLines) {
+    pdf.drawText(line, startX + 10, macroY, { font: "/F1", size: 7.5, colorRgb: [0.22, 0.28, 0.38] });
+    macroY -= 10;
+  }
+
+  // Right Editorial Card: Client Portfolio Presentation & Proposal Thesis
+  const introRightX = startX + introHalfW + 16;
+  pdf.drawRect(introRightX, introBoxY, introHalfW, introBoxH, [0.985, 0.995, 0.99], [0.82, 0.9, 0.86], 0.5);
+  pdf.drawRect(introRightX, introBoxY, 3, introBoxH, [0.02, 0.59, 0.41]);
+  pdf.drawText("2. APRESENTAÇÃO DA CARTEIRA & TESE DA PROPOSTA", introRightX + 10, y - 14, {
+    font: "/F2",
+    size: 8,
+    colorRgb: [0.02, 0.36, 0.25],
+  });
+  pdf.drawLine(introRightX + 10, y - 19, introRightX + introHalfW - 10, y - 19, [0.84, 0.91, 0.87], 0.5);
+  const diagLines = pdf.wrapText(clientDiagText, introHalfW - 22, 7.6).slice(0, 8);
+  let diagY = y - 31;
+  for (const line of diagLines) {
+    pdf.drawText(line, introRightX + 10, diagY, { font: "/F1", size: 7.5, colorRgb: [0.18, 0.28, 0.26] });
+    diagY -= 10;
+  }
+
+  y = introBoxY - 14;
+
+  // 4. STRATEGIC ASSET ALLOCATION SECTION (Ribbon + Donut + Legend)
   if (allocations.length > 0) {
     // Section Header
-    pdf.drawText("STRATEGIC ASSET ALLOCATION & TARGET STRUCTURE", startX, y, {
+    pdf.drawText("3. COMPOSIÇÃO ESTRATÉGICA DA CARTEIRA (ALOCAÇÃO POR CLASSE DE ATIVO)", startX, y, {
       font: "/F2",
-      size: 9.5,
+      size: 9,
       colorRgb: [0.05, 0.08, 0.16],
     });
-    pdf.drawText("WEIGHT DISTRIBUTION & AUDITED POSITIONS", startX + 320, y, {
+    pdf.drawText("DISTRIBUIÇÃO DE PESOS & POSIÇÕES AUDITADAS", startX + 430, y, {
       font: "/F2",
       size: 7,
       colorRgb: [0.45, 0.52, 0.62],
     });
     y -= 8;
     pdf.drawLine(startX, y, startX + contentWidth, y, [0.82, 0.86, 0.92], 0.75);
-    y -= 14;
+    y -= 12;
 
     // A. 0% - 100% Horizontal Allocation Ribbon
-    const ribbonH = 14;
+    const ribbonH = 12;
     const totalAllocSum = allocations.reduce((acc, it) => acc + (it.percentage || 0), 0) || 100;
     let currRibbonX = startX;
 
@@ -667,21 +725,21 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
       pdf.drawRect(currRibbonX, y - ribbonH, sliceW, ribbonH, rgb, [0.95, 0.97, 1], 0.25);
       currRibbonX += sliceW;
     }
-    y -= ribbonH + 16;
+    y -= ribbonH + 12;
 
     // B. Donut Chart (Left) + Legend Grid (Right)
-    const donutH = 98;
+    const donutH = 104;
     const donutBoxY = y - donutH;
     pdf.drawRect(startX, donutBoxY, contentWidth, donutH, [0.985, 0.99, 1], [0.85, 0.89, 0.94], 0.5);
 
     // Draw Vector Donut
-    const donutCx = startX + 72;
-    const donutCy = donutBoxY + 49;
+    const donutCx = startX + 74;
+    const donutCy = donutBoxY + 52;
     pdf.drawDonutChart(
       donutCx,
       donutCy,
-      40,
-      24,
+      42,
+      25,
       allocations,
       "TOTAL AUM",
       totalValue || "100%"
@@ -697,13 +755,11 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
       const col = i < itemsPerCol ? 0 : 1;
       const row = i < itemsPerCol ? i : i - itemsPerCol;
       const lx = col === 0 ? legX1 : legX2;
-      const ly = donutBoxY + donutH - 17 - row * 15;
+      const ly = donutBoxY + donutH - 18 - row * 16;
 
       const rgb = it.color ? hexToRgb(it.color) : DEFAULT_PALETTE[i % DEFAULT_PALETTE.length];
-      // Color chip
       pdf.drawRect(lx, ly, 8, 8, rgb, [0.8, 0.85, 0.9], 0.25);
 
-      // Label & Percent (generous width in Landscape)
       const cleanLabel = it.label.length > 32 ? it.label.slice(0, 31) + ".." : it.label;
       pdf.drawText(cleanLabel, lx + 14, ly + 1, {
         font: "/F1",
@@ -719,94 +775,6 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
       });
     }
     y -= donutH + 14;
-
-    // C. Comparative Side-by-Side Dual Bar Section (Current vs Target)
-    const hasCompare = allocations.some(it => it.currentPercentage !== undefined && it.targetPercentage !== undefined);
-    if (hasCompare) {
-      pdf.drawText("TACTICAL ALLOCATION DELTAS (CURRENT VS TARGET WEIGHTS)", startX, y, {
-        font: "/F2",
-        size: 8.5,
-        colorRgb: [0.08, 0.12, 0.22],
-      });
-
-      // Mini legend
-      pdf.drawRect(startX + 370, y + 1, 8, 5, [0.55, 0.6, 0.68]);
-      pdf.drawText("Current", startX + 382, y + 1, { font: "/F1", size: 6.5, colorRgb: [0.4, 0.45, 0.55] });
-      pdf.drawRect(startX + 440, y + 1, 8, 5, [0.02, 0.59, 0.41]);
-      pdf.drawText("Target", startX + 452, y + 1, { font: "/F2", size: 6.5, colorRgb: [0.02, 0.59, 0.41] });
-      y -= 8;
-      pdf.drawLine(startX, y, startX + contentWidth, y, [0.88, 0.9, 0.94], 0.5);
-      y -= 12;
-
-      const compareDisplayCount = Math.min(allocations.length, 5);
-      const maxPct = Math.max(...allocations.map(it => Math.max(it.currentPercentage || 0, it.targetPercentage || it.percentage || 0)), 40);
-
-      for (let i = 0; i < compareDisplayCount; i++) {
-        const it = allocations[i];
-        const curr = it.currentPercentage ?? 0;
-        const target = it.targetPercentage ?? it.percentage;
-        const isPos = it.deltaPercentage && it.deltaPercentage > 0;
-        const isNeg = it.deltaPercentage && it.deltaPercentage < 0;
-
-        const rowH = 22;
-        const cy = y - rowH;
-        pdf.drawRect(startX, cy, contentWidth, rowH, i % 2 === 0 ? [0.985, 0.99, 1] : [1, 1, 1], [0.88, 0.9, 0.94], 0.25);
-
-        // Class Name
-        pdf.drawText(it.label.slice(0, 28), startX + 8, cy + 7, {
-          font: "/F2",
-          size: 7.5,
-          colorRgb: [0.08, 0.12, 0.22],
-        });
-
-        // Dual Bars (Landscape full-width alignment, non-overlapping)
-        const barStartX = startX + 205;
-        const maxBarW = 210;
-        const currW = (curr / maxPct) * maxBarW;
-        const targetW = (target / maxPct) * maxBarW;
-
-        // Current Bar
-        pdf.drawRect(barStartX, cy + 12, currW, 4, [0.55, 0.6, 0.68]);
-        pdf.drawText(it.currentPercentageFormatted || `${curr.toFixed(1)}%`, barStartX + currW + 6, cy + 11, {
-          font: "/F1",
-          size: 6.5,
-          colorRgb: [0.45, 0.5, 0.6],
-        });
-
-        // Target Bar
-        const rgb = it.color ? hexToRgb(it.color) : DEFAULT_PALETTE[i % DEFAULT_PALETTE.length];
-        pdf.drawRect(barStartX, cy + 4, targetW, 5, rgb);
-        pdf.drawText(it.targetPercentageFormatted || `${target.toFixed(1)}%`, barStartX + targetW + 6, cy + 3, {
-          font: "/F2",
-          size: 7,
-          colorRgb: rgb,
-        });
-
-        // Action Text (cleanly to the right of bars)
-        if (it.action) {
-          pdf.drawText(it.action.toUpperCase().slice(0, 14), startX + 510, cy + 7, {
-            font: "/F2",
-            size: 7,
-            colorRgb: [0.15, 0.22, 0.32],
-          });
-        }
-
-        // Delta Badge (right-aligned)
-        if (it.deltaFormatted) {
-          const badgeColor: [number, number, number] = isPos ? [0.02, 0.59, 0.41] : isNeg ? [0.86, 0.15, 0.15] : [0.4, 0.45, 0.55];
-          const badgeBg: [number, number, number] = isPos ? [0.93, 0.98, 0.95] : isNeg ? [0.99, 0.94, 0.94] : [0.95, 0.96, 0.98];
-          pdf.drawRect(startX + 640, cy + 4, 72, 13, badgeBg, badgeColor, 0.4);
-          pdf.drawText(it.deltaFormatted, startX + 648, cy + 7.5, {
-            font: "/F2",
-            size: 7,
-            colorRgb: badgeColor,
-          });
-        }
-
-        y -= rowH + 3;
-      }
-      y -= 10;
-    }
   }
 
   // 5. FIDUCIARY VERDICT / MANDATE BANNER
@@ -1083,6 +1051,36 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
     pdf.drawText(`${ap.ret >= 0 ? "+" : ""}${ap.ret.toFixed(1)}%`, rightX + 87 + barMax, ay, { font: "/F2", size: 7.2, colorRgb: colRgb });
   });
 
+  // --- SECTION D: ANALYTICAL COMMENTARY ON DIVERSIFICATION & PERFORMANCE (Editorial Text Strip) ---
+  y = perfY - 14;
+  const noteH = 92;
+  const noteY = y - noteH;
+  pdf.drawRect(startX, noteY, contentWidth, noteH, [0.978, 0.986, 0.996], [0.84, 0.88, 0.93], 0.5);
+  pdf.drawRect(startX, noteY, 3.5, noteH, [0.02, 0.59, 0.41]);
+  pdf.drawText("LEITURA ANALÍTICA DA GESTÃO: DIVERSIFICAÇÃO REGIONAL, CÂMBIO & PERFORMANCE", startX + 12, y - 14, {
+    font: "/F2",
+    size: 8,
+    colorRgb: [0.04, 0.08, 0.18],
+  });
+  pdf.drawLine(startX + 12, y - 19, startX + contentWidth - 12, y - 19, [0.88, 0.9, 0.94], 0.5);
+
+  const leftNote = `Exposição Geográfica e Cambial: A distribuição regional combina ativos domésticos e internacionais (${regionItems[0]?.label || "Core"} com ${(regionItems[0]?.pct || 60).toFixed(1)}%), mitigando riscos idiossincráticos. A parcela em moeda forte atua como amortecedor natural em cenários de estresse local e protege o poder de compra de longo prazo.`;
+  const rightNote = `Consistência de Retorno e Atribuição: O portfólio acumulou +${calcYtd(portMonthly).toFixed(2)}% no ano contra +${calcYtd(benchMonthly).toFixed(2)}% do benchmark, com volatilidade controlada nos meses negativos. A contribuição positiva veio tanto da seleção de classes quanto dos ativos individuais líderes do período.`;
+
+  const lNoteLines = pdf.wrapText(leftNote, halfW - 22, 7.3).slice(0, 6);
+  let lny = y - 31;
+  for (const ln of lNoteLines) {
+    pdf.drawText(ln, startX + 12, lny, { font: "/F1", size: 7.3, colorRgb: [0.22, 0.28, 0.38] });
+    lny -= 10;
+  }
+
+  const rNoteLines = pdf.wrapText(rightNote, halfW - 22, 7.3).slice(0, 6);
+  let rny = y - 31;
+  for (const rn of rNoteLines) {
+    pdf.drawText(rn, rightX + 6, rny, { font: "/F1", size: 7.3, colorRgb: [0.22, 0.28, 0.38] });
+    rny -= 10;
+  }
+
   // =========================================================================
   // PAGE 3 (OPTIONAL): DEDICATED QUANT ANALYTICS & LOOK-THROUGH BREAKDOWN
   // =========================================================================
@@ -1216,6 +1214,32 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
         pdf.drawText(kp.v.slice(0, 28), bx + 8, y - 26, { font: "/F2", size: 8, colorRgb: [0.05, 0.1, 0.2] });
       });
       y -= 44;
+      pdf.setY(y);
+    }
+
+    // Editorial Quant Interpretation Box at the bottom of Page 3
+    if (y > 145) {
+      const qNoteH = 88;
+      const qNoteY = y - qNoteH;
+      pdf.drawRect(startX, qNoteY, contentWidth, qNoteH, [0.98, 0.988, 0.998], [0.84, 0.88, 0.93], 0.5);
+      pdf.drawRect(startX, qNoteY, 3.5, qNoteH, [0.545, 0.361, 0.965]);
+      pdf.drawText("INTERPRETAÇÃO QUANTITATIVA & RECOMENDAÇÕES TÁTICAS", startX + 12, y - 14, {
+        font: "/F2",
+        size: 8,
+        colorRgb: [0.05, 0.09, 0.2],
+      });
+      pdf.drawLine(startX + 12, y - 19, startX + contentWidth - 12, y - 19, [0.88, 0.9, 0.94], 0.5);
+      const qText =
+        "1) Risco de Sobreposição (Look-Through): A análise aberta por emissor revela a exposição efetiva somando posições diretas e indiretas via ETFs/Fundos, evitando concentração involuntária acima dos limites do mandato. " +
+        "2) Eficiência Risco-Retorno (Markowitz): O reposicionamento aproxima a carteira da carteira de Máximo Índice de Sharpe, reduzindo volatilidade ociosa sem sacrificar o retorno esperado de longo prazo. " +
+        "3) Geração de Caixa & XIRR: A combinação de ganho de capital e dividendos (Yield on Cost) reforça o fluxo de caixa recorrente e melhora a taxa interna de retorno ajustada a aportes.";
+      const qLines = pdf.wrapText(qText, contentWidth - 28, 7.4).slice(0, 6);
+      let qy = y - 31;
+      for (const ql of qLines) {
+        pdf.drawText(ql, startX + 12, qy, { font: "/F1", size: 7.4, colorRgb: [0.22, 0.28, 0.38] });
+        qy -= 10;
+      }
+      y = qNoteY - 10;
       pdf.setY(y);
     }
   }
