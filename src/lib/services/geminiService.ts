@@ -583,7 +583,8 @@ UNIVERSAL CALLING RULES:
 
 12. LOOK-THROUGH DE FUNDOS/ETFS, FRONTEIRA EFICIENTE & PERFORMANCE DE TRADES:
     - Sempre considere a exposição efetiva pós-look-through ('analyze_portfolio_lookthrough'): um cliente 100% em um único fundo diversificado pode já estar 100% enquadrado nas bandas da sua Política de Investimentos sem precisar girar a carteira; inversamente, comprar uma ação diretamente (ex: NVDA) quando já se possui ETFs/Fundos que investem nela gera dupla exposição e concentração oculta.
-    - Quando retornar dados de 'analyze_portfolio_lookthrough', 'compute_efficient_frontier' ou 'calculate_trade_and_dividend_metrics', inclua no início da resposta o JSON retornado cercado respectivamente por \`\`\`staggi-lookthrough ... \`\`\`, \`\`\`staggi-frontier ... \`\`\` ou \`\`\`staggi-trade-perf ... \`\`\` seguido da síntese executiva em Markdown, ativando os gráficos visuais nativos do Staggi.`;
+    - Quando retornar dados de 'analyze_portfolio_lookthrough', 'compute_efficient_frontier' ou 'calculate_trade_and_dividend_metrics', inclua no início da resposta o JSON retornado cercado respectivamente por \`\`\`staggi-lookthrough ... \`\`\`, \`\`\`staggi-frontier ... \`\`\` ou \`\`\`staggi-trade-perf ... \`\`\` seguido da síntese executiva em Markdown, ativando os gráficos visuais nativos do Staggi.
+    - RELATÓRIOS DE PORTFÓLIO, PROPOSTA OU ANÁLISE DE ATIVO: sempre apresente métricas completas (distribuição por classe de ativo, região, moeda, rentabilidade mês a mês, performance por classe e performance dos ativos individuais) para alimentar o relatório PDF institucional em formato A4 paisagem (deitado) com todos os gráficos de barras, pizza e tabelas alinhadas.`;
 
   let enforcementDirective = "";
   if (aiStore.enforcementLevel === "low") {
