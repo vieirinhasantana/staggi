@@ -63,39 +63,57 @@ pub async fn start_oauth_loopback(
     let timeout_duration = Duration::from_secs(if timeout_secs == 0 { 120 } else { timeout_secs });
 
     let accept_future = async {
-        let (mut stream, _) = listener
-            .accept()
-            .await
-            .map_err(|e| format!("Falha ao aceitar conexão OAuth: {}", e))?;
+        loop {
+            let (mut stream, _) = listener
+                .accept()
+                .await
+                .map_err(|e| format!("Falha ao aceitar conexão OAuth: {}", e))?;
 
-        let mut buffer = [0u8; 4096];
-        let bytes_read = stream
-            .read(&mut buffer)
-            .await
-            .map_err(|e| format!("Falha ao ler dados da requisição OAuth: {}", e))?;
+            let mut buffer = [0u8; 4096];
+            let bytes_read = match stream.read(&mut buffer).await {
+                Ok(n) if n > 0 => n,
+                _ => continue, // Ignore speculative empty browser preconnects
+            };
 
-        let request = String::from_utf8_lossy(&buffer[..bytes_read]);
-        let first_line = request.lines().next().unwrap_or("");
-        let parts: Vec<&str> = first_line.split_whitespace().collect();
+            let request = String::from_utf8_lossy(&buffer[..bytes_read]);
+            let first_line = request.lines().next().unwrap_or("");
+            let parts: Vec<&str> = first_line.split_whitespace().collect();
 
-        if parts.len() < 2 || parts[0] != "GET" {
-            let error_html = "HTTP/1.1 400 Bad Request\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<h1>Requisição inválida</h1>";
-            let _ = stream.write_all(error_html.as_bytes()).await;
-            return Err("Método HTTP inválido recebido no callback".to_string());
-        }
+            if parts.len() < 2 || parts[0] != "GET" {
+                let error_html = "HTTP/1.1 400 Bad Request\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\n\r\n<h1>Requisição inválida</h1>";
+                let _ = stream.write_all(error_html.as_bytes()).await;
+                continue;
+            }
 
-        let raw_path = parts[1];
-        let parsed_url = Url::parse(&format!("http://localhost:{}{}", port, raw_path))
-            .map_err(|e| format!("URL de callback inválida: {}", e))?;
+            let raw_path = parts[1];
+            if raw_path.starts_with("/favicon.ico") {
+                let _ = stream
+                    .write_all(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n")
+                    .await;
+                continue;
+            }
 
-        let params: HashMap<String, String> = parsed_url.query_pairs().into_owned().collect();
+            let parsed_url = match Url::parse(&format!("http://127.0.0.1:{}{}", port, raw_path)) {
+                Ok(u) => u,
+                Err(_) => continue,
+            };
 
-        let code = params.get("code").cloned();
-        let state = params.get("state").cloned();
-        let error = params.get("error").cloned();
-        let error_description = params.get("error_description").cloned();
+            let params: HashMap<String, String> = parsed_url.query_pairs().into_owned().collect();
 
-        let (title, message, color) = if error.is_some() {
+            let code = params.get("code").cloned();
+            let state = params.get("state").cloned();
+            let error = params.get("error").cloned();
+            let error_description = params.get("error_description").cloned();
+
+            // Ignore unrelated probes without code/error unless explicitly on /oauth/callback
+            if code.is_none() && error.is_none() && !parsed_url.path().contains("callback") {
+                let _ = stream
+                    .write_all(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n")
+                    .await;
+                continue;
+            }
+
+            let (title, message, color) = if error.is_some() {
             (
                 "Falha na Autenticação",
                 error_description
@@ -203,13 +221,14 @@ pub async fn start_oauth_loopback(
         let _ = stream.write_all(response.as_bytes()).await;
         let _ = stream.flush().await;
 
-        Ok(OAuthCallbackResult {
-            success: code.is_some() && error.is_none(),
-            code,
-            state,
-            error,
-            error_description,
-        })
+            break Ok(OAuthCallbackResult {
+                success: code.is_some() && error.is_none(),
+                code,
+                state,
+                error,
+                error_description,
+            });
+        }
     };
 
     match tokio::time::timeout(timeout_duration, accept_future).await {

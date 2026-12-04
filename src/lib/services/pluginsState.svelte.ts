@@ -502,11 +502,12 @@ class PluginsStore {
 
     const fullAuthUrl = authUrlObj.toString();
 
-    // Start background loopback listener in Rust
+    // Start background loopback listener in Rust and give the TCP socket 150ms to bind before opening the browser
     const loopbackPromise = invoke<any>("mcp_start_oauth_loopback", {
       port,
       timeoutSecs: 120,
     });
+    await new Promise((resolve) => setTimeout(resolve, 150));
 
     // Open browser with system opener
     try {
