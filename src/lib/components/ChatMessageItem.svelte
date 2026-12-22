@@ -10,7 +10,8 @@
     PortfolioDistributionCard,
     LookthroughHoldingsCard,
     EfficientFrontierCard,
-    TradePerformanceCard
+    TradePerformanceCard,
+    GenericTableChart
   } from "./cards";
   import AnalysisProgressChecklist from "./workspace/AnalysisProgressChecklist.svelte";
   import TodayView from "./workspace/TodayView.svelte";
@@ -20,6 +21,12 @@
   import ResearchView from "./workspace/ResearchView.svelte";
   import { marketWorkspaceService } from "$lib/services/marketWorkspaceService.svelte";
   import { workflowService } from "$lib/services/workflowService.svelte";
+  import {
+    buildFallbackCtas,
+    extractStaggiActionsBlock,
+    getAlternatingPhrases,
+    type ContextualCta,
+  } from "$lib/services/messageActions";
   import type { AvailableAction, DrawerContext, MarketOverviewData, StaggiDataMeta } from "$lib/types";
   import { 
     parseAssetQuote, 
@@ -89,68 +96,6 @@
 
   let isCopied = $state(false);
 
-  interface ContextualCta {
-    label: string;
-    kind: "action" | "question";
-    prompt: string;
-  }
-
-  function extractStaggiActionsBlock(raw: string): { items: ContextualCta[]; stripped: string } {
-    const fencedMatch = raw.match(/```(?:staggi-actions|json)?\s*(\[\s*\{[\s\S]*?"label"[\s\S]*?"prompt"[\s\S]*?\}\s*\])\s*```/i);
-    if (fencedMatch && fencedMatch[1]) {
-      try {
-        const parsed = JSON.parse(fencedMatch[1].trim());
-        if (Array.isArray(parsed)) {
-          const items = parsed
-            .filter((x) => x && typeof x.label === "string" && typeof x.prompt === "string")
-            .slice(0, 3)
-            .map((x) => ({
-              label: x.label.trim(),
-              kind: (x.kind === "question" ? "question" : "action") as "action" | "question",
-              prompt: x.prompt.trim(),
-            }));
-          return {
-            items,
-            stripped: raw.replace(fencedMatch[0], "").trim(),
-          };
-        }
-      } catch {
-        // fall through
-      }
-    }
-
-    const bareMatch = raw.match(/(\[\s*\{[\s\S]*?"label"[\s\S]*?"prompt"[\s\S]*?\}\s*\])\s*$/);
-    if (bareMatch && bareMatch[1]) {
-      try {
-        const parsed = JSON.parse(bareMatch[1].trim());
-        if (Array.isArray(parsed)) {
-          const items = parsed
-            .filter((x) => x && typeof x.label === "string" && typeof x.prompt === "string")
-            .slice(0, 3)
-            .map((x) => ({
-              label: x.label.trim(),
-              kind: (x.kind === "question" ? "question" : "action") as "action" | "question",
-              prompt: x.prompt.trim(),
-            }));
-          return {
-            items,
-            stripped: raw.slice(0, bareMatch.index).trim(),
-          };
-        }
-      } catch {
-        // fall through
-      }
-    }
-
-    return {
-      items: [],
-      stripped: raw
-        .replace(/```staggi-actions[\s\S]*?```/gi, "")
-        .replace(/```staggi-actions[\s\S]*$/gi, "")
-        .trim(),
-    };
-  }
-
   let parsedActionsState = $derived(extractStaggiActionsBlock(message.text || ""));
   let cleanDisplayText = $derived(parsedActionsState.stripped);
 
@@ -161,168 +106,12 @@
     if (parsedActionsState.items.length > 0) {
       return parsedActionsState.items;
     }
-
-    const lower = cleanDisplayText.toLowerCase();
-    if (/\b(overweight|desenquadrad[oa]|acima do perfil|excesso de exposi[cç][aã]o|concentra[cç][aã]o|sair de|reduzir)\b/.test(lower)) {
-      return [
-        {
-          label: "Rotate Overweight -> Trade Ideas",
-          kind: "action",
-          prompt: "Recommend specific Trade Ideas aligned with this client's Second Brain and suitability to replace the overweight asset class.",
-        },
-        {
-          label: "Propose Basket to Client",
-          kind: "action",
-          prompt: "Prepare and propose a rotation trade basket to move the client back within suitability bands.",
-        },
-        {
-          label: "What is the tax impact?",
-          kind: "question",
-          prompt: "What would be the tax and fee impact of rotating out of this overweight position?",
-        },
-      ];
-    }
-    if (/\b(portfolio|carteira|rebalance|rebalanceamento|aloca[cç][aã]o|allocation|look-?through|enquadramento)\b/.test(lower)) {
-      return [
-        {
-          label: "Generate Trade Ideas",
-          kind: "action",
-          prompt: "Generate concrete Trade Ideas aligned with this client's Second Brain and suitability based on this portfolio analysis.",
-        },
-        {
-          label: "Simulate Rebalance",
-          kind: "action",
-          prompt: "Simulate a concrete rebalance proposal with target weights and trade deltas based on this analysis.",
-        },
-        {
-          label: "Draft Proposal Email",
-          kind: "action",
-          prompt: "Draft a concise, client-ready portfolio rebalance proposal email based on this analysis.",
-        },
-      ];
-    }
-    if (/\b(second brain|reuni[aã]o|meeting|prefer[eê]ncias|suitability|cliente|client)\b/.test(lower)) {
-      return [
-        {
-          label: "Tailored Trade Ideas",
-          kind: "action",
-          prompt: "Recommend top trade ideas tailored to this client's Second Brain, avoiding any prior vetoes.",
-        },
-        {
-          label: "Prepare Briefing",
-          kind: "action",
-          prompt: "Prepare a concise 1-minute executive briefing for the next contact with this client.",
-        },
-        {
-          label: "Open Portfolios",
-          kind: "action",
-          prompt: "/portfolios",
-        },
-      ];
-    }
-    if (/\b(ticker|cota[cç][aã]o|price|valuation|p\/l|dividend|dy|yield|etf|fundo|a[cç][aã]o|stock)\b/.test(lower)) {
-      return [
-        {
-          label: "Quant & Risk Metrics",
-          kind: "action",
-          prompt: "Compute standalone quantitative risk/return metrics and stress scenarios for this asset.",
-        },
-        {
-          label: "Compare Peers",
-          kind: "question",
-          prompt: "Compare this asset against 2–3 peer alternatives with risk-adjusted metrics.",
-        },
-        {
-          label: "Which clients fit this?",
-          kind: "question",
-          prompt: "Which clients fit this investment based on their Second Brain and portfolio allocation?",
-        },
-      ];
-    }
-    return [
-      {
-        label: "Turn into Client Summary",
-        kind: "action",
-        prompt: "Turn this analysis into a concise, client-ready executive summary.",
-      },
-      {
-        label: "What are the main risks?",
-        kind: "question",
-        prompt: "What are the main downside risks and caveats I should watch here?",
-      },
-      {
-        label: "What should I ask next?",
-        kind: "question",
-        prompt: "Suggest 3 deeper follow-up angles worth investigating based on this.",
-      },
-    ];
+    return buildFallbackCtas(cleanDisplayText);
   });
 
   // Dynamic status cycling (like ChatGPT / Claude)
   let displayStatus = $state("Thinking...");
   let isFading = $state(false);
-
-  function getAlternatingPhrases(currentText: string): string[] {
-    const lower = currentText.toLowerCase();
-    if (lower.startsWith("running /")) {
-      return [
-        "Researching client & context...",
-        "Gathering portfolio & Second Brain data...",
-        "Cross-checking positions & metrics...",
-        "Consolidating response..."
-      ];
-    }
-    if (lower.includes("portfolio") || lower.includes("position")) {
-      return [
-        currentText,
-        "Reading portfolio positions...",
-        "Evaluating asset distribution...",
-        "Consolidating position balances...",
-        "Analyzing allocations..."
-      ];
-    }
-    if (lower.includes("rebalance") || lower.includes("balance") || lower.includes("structur")) {
-      return [
-        currentText,
-        "Balancing portfolio structure...",
-        "Calculating target weights...",
-        "Evaluating delta adjustments...",
-        "Formulating allocation strategy..."
-      ];
-    }
-    if (lower.includes("quote") || lower.includes("price") || lower.includes("market") || lower.includes("telemetry")) {
-      return [
-        currentText,
-        "Fetching market telemetry...",
-        "Querying latest price quotes...",
-        "Verifying financial multiples...",
-        "Auditing market data..."
-      ];
-    }
-    if (lower.includes("filing") || lower.includes("sec") || lower.includes("report") || lower.includes("dividend")) {
-      return [
-        currentText,
-        "Searching regulatory disclosures...",
-        "Auditing dividend history...",
-        "Extracting financial facts..."
-      ];
-    }
-    if (lower.includes("synthesiz") || lower.includes("finaliz") || lower.includes("respons")) {
-      return [
-        currentText,
-        "Synthesizing response...",
-        "Formatting executive insights...",
-        "Structuring fiduciary reply..."
-      ];
-    }
-    return [
-      currentText,
-      "Consulting data sources...",
-      "Analyzing parameters...",
-      "Formulating insights...",
-      "Thinking..."
-    ];
-  }
 
   $effect(() => {
     if (!message.isLoading) return;
@@ -390,7 +179,7 @@
 
   let strippedQuantMarkdown = $derived(
     isParsable
-      ? message.text
+      ? cleanDisplayText
           .replace(/```staggi-(?:lookthrough|frontier|trade-perf)[\s\S]*?```/gi, "")
           .trim()
       : ""
@@ -442,7 +231,7 @@
 
   function handleCopyText() {
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(message.text);
+      navigator.clipboard.writeText(cleanDisplayText || message.text);
       isCopied = true;
       toastStore.showToast("Copied to clipboard!", "success");
       setTimeout(() => (isCopied = false), 2000);
@@ -731,7 +520,7 @@
       <CorporateEventsCard eventsData={corporateEvents} />
 
     {:else if portfolioDistribution}
-      <PortfolioDistributionCard data={portfolioDistribution} rawText={message.text} source={auditedSource || undefined} />
+      <PortfolioDistributionCard data={portfolioDistribution} rawText={cleanDisplayText} source={auditedSource || undefined} />
 
     {:else if assetQuote}
       <AssetQuoteCard quote={assetQuote} />
@@ -742,13 +531,17 @@
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
           onclick={handleMarkdownClick}
-          class="text-[13.5px] text-zinc-200/95 leading-[1.65] font-normal space-y-2.5 break-words min-w-0 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ul]:my-2.5 [&_li]:my-0.5 [&_li]:text-zinc-200/95 [&_strong]:text-white [&_strong]:font-semibold [&_h1]:text-[15px] [&_h1]:font-semibold [&_h1]:tracking-[-0.015em] [&_h1]:text-white [&_h1]:mt-4 [&_h1]:mb-1.5 [&_h1:first-child]:mt-0 [&_h2]:text-[13.5px] [&_h2]:font-semibold [&_h2]:tracking-[-0.01em] [&_h2]:text-white/95 [&_h2]:mt-3.5 [&_h2]:mb-1.5 [&_h2:first-child]:mt-0 [&_h3]:text-[11px] [&_h3]:font-semibold [&_h3]:uppercase [&_h3]:tracking-wider [&_h3]:text-zinc-400 [&_h3]:mt-3.5 [&_h3]:mb-1 [&_blockquote]:border-l-2 [&_blockquote]:border-white/30 [&_blockquote]:bg-white/[0.03] [&_blockquote]:rounded-r-xl [&_blockquote]:px-3.5 [&_blockquote]:py-2.5 [&_blockquote]:my-3 [&_blockquote]:text-[13px] [&_blockquote]:text-zinc-300 [&_hr]:border-white/[0.06] [&_hr]:my-4 [&_code]:bg-white/[0.08] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded-md [&_code]:font-mono [&_code]:text-[12px] [&_code]:text-zinc-100 [&_pre]:bg-[#0a0a0a] [&_pre]:border [&_pre]:border-white/[0.06] [&_pre]:p-3.5 [&_pre]:rounded-xl [&_pre]:overflow-x-auto [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1.5 [&_ol]:my-2.5 [&_ol>li]:my-0.5 [&_ol>li]:text-zinc-200/95 [&_ol>li]:leading-[1.6] [&_table]:block [&_table]:w-full [&_table]:overflow-x-auto [&_table]:my-3 [&_table]:border-collapse [&_table]:tabular-nums [&_th]:py-1.5 [&_th]:px-2 [&_th]:text-left [&_th]:text-[10.5px] [&_th]:font-medium [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-zinc-400 [&_th]:border-b [&_th]:border-white/[0.1] [&_th]:whitespace-nowrap [&_td]:py-1.5 [&_td]:px-2 [&_td]:text-[12px] [&_td]:text-zinc-200 [&_td]:border-b [&_td]:border-white/[0.05] [&_tr:last-child_td]:border-b-0 [&_tr:hover]:bg-white/[0.025]"
+          class="text-[13.5px] text-zinc-200/95 leading-[1.65] font-normal space-y-2.5 break-words min-w-0 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ul]:my-2.5 [&_li]:my-0.5 [&_li]:text-zinc-200/95 [&_strong]:text-white [&_strong]:font-semibold [&_h1]:text-[15px] [&_h1]:font-semibold [&_h1]:tracking-[-0.015em] [&_h1]:text-white [&_h1]:mt-4 [&_h1]:mb-1.5 [&_h1:first-child]:mt-0 [&_h2]:text-[13.5px] [&_h2]:font-semibold [&_h2]:tracking-[-0.01em] [&_h2]:text-white/95 [&_h2]:mt-3.5 [&_h2]:mb-1.5 [&_h2:first-child]:mt-0 [&_h3]:text-[11px] [&_h3]:font-semibold [&_h3]:uppercase [&_h3]:tracking-wider [&_h3]:text-zinc-400 [&_h3]:mt-3.5 [&_h3]:mb-1 [&_blockquote]:border-l-2 [&_blockquote]:border-white/30 [&_blockquote]:bg-white/[0.03] [&_blockquote]:rounded-r-xl [&_blockquote]:px-3.5 [&_blockquote]:py-2.5 [&_blockquote]:my-3 [&_blockquote]:text-[13px] [&_blockquote]:text-zinc-300 [&_hr]:border-white/[0.06] [&_hr]:my-4 [&_code]:bg-white/[0.08] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded-md [&_code]:font-mono [&_code]:text-[12px] [&_code]:text-zinc-100 [&_pre]:bg-[#0a0a0a] [&_pre]:border [&_pre]:border-white/[0.06] [&_pre]:p-3.5 [&_pre]:rounded-xl [&_pre]:overflow-x-auto [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1.5 [&_ol]:my-2.5 [&_ol>li]:my-0.5 [&_ol>li]:text-zinc-200/95 [&_ol>li]:leading-[1.6] [&_table]:w-full [&_table]:table-auto [&_table]:my-3 [&_table]:border-collapse [&_table]:tabular-nums [&_th]:py-1.5 [&_th]:px-2 [&_th]:text-left [&_th]:text-[10px] [&_th]:font-medium [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-zinc-400 [&_th]:border-b [&_th]:border-white/[0.1] [&_th]:break-words [&_td]:py-1.5 [&_td]:px-2 [&_td]:text-[11.5px] [&_td]:text-zinc-200 [&_td]:border-b [&_td]:border-white/[0.05] [&_td]:break-words [&_tr:last-child_td]:border-b-0 [&_tr:hover]:bg-white/[0.025]"
         >
           {@html enhanceContactLinks(renderMarkdown(cleanDisplayText))}
           {#if message.isStreaming}
             <span class="inline-block w-1.5 h-3.5 bg-white ml-1 animate-pulse align-middle rounded-sm"></span>
           {/if}
         </div>
+
+        {#if !message.isLoading && !message.isStreaming}
+          <GenericTableChart rawMarkdown={cleanDisplayText} />
+        {/if}
 
         {#if auditedSource || (!message.isLoading && !message.isStreaming && message.text.length > 20)}
           <div class="flex items-center justify-between pt-2 mt-1 border-t border-white/[0.04] text-[10px] text-zinc-400 gap-2 flex-nowrap">

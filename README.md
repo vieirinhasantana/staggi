@@ -75,6 +75,13 @@ It unifies:
   - `AssetProfileCard`: Complete institutional profile, asset class, issuer, benchmark, and administration metrics.
 - 🔔 **Floating Toast Notification System**: Immediate contextual feedback in the upper viewport with auto-dismiss, replacing cumbersome bottom banners.
 - 🚀 **Global Spotlight Launcher**: Summon Staggi from anywhere on your desktop with a global keyboard shortcut (`Ctrl+Space` / `Cmd+Space`).
+- 📊 **Inline Workspace Views (`/today`, `/overview`, `/markets`, `/portfolios`, `/research`)**:
+  - **`/today` (Banker Morning Cockpit)**: Live market strip (`S&P 500`, `Nasdaq`, `VIX`, `WTI Oil`, `IBOV`, `USD/BRL`), 5 interactive focus tabs (**Priority** + Birthdays/Client Care, **Breaches** against PostgreSQL ±10 p.p. mandate rules, **Tasks**, **Idle Cash**, and **Payouts**), all ordered by highest **NAV** with account numbers and 1-click CTAs.
+  - **`/markets`**: Interactive watchlist with sparklines, line/OHLC candlestick charts (`1MO`, `3MO`, `6MO`, `1Y`), and one-click asset analysis.
+- 🎙️ **Dual Audio Capture & Live Pitch Assist (`Parakeet TDT v3` + `Sortformer`)**:
+  - Native Rust dual capture recording **Microphone (`Você`)** + **PC System Audio** (macOS `ScreenCaptureKit` / Windows `WASAPI`), transcribed 100% locally via `parakeet-tdt-0.6b-v3` (int8 ONNX) with speaker diarization.
+  - **Live Pitch Assist**: Polls rolling 12s audio windows during live calls to surface quotes, Second Brain vetoes, and compatible Trade Ideas in real time, locking text input/buttons while recording.
+- 🧠 **Per-Client Second Brain & Smart CTAs**: Direct routing for saving client preferences/vetoes (`record_client_memory`), clickable `mailto:` and WhatsApp links, and contextual `staggi-actions` buttons.
 
 ---
 

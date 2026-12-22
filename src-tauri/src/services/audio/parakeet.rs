@@ -51,6 +51,19 @@ pub struct ParakeetModelStatus {
 
 static PARAKEET_MODEL: OnceLock<Mutex<Option<ParakeetTDT>>> = OnceLock::new();
 static SORTFORMER_MODEL: OnceLock<Mutex<Option<Sortformer>>> = OnceLock::new();
+static ORT_ENV: OnceLock<parakeet_rs::ort::environment::Environment> = OnceLock::new();
+
+fn get_execution_config() -> Result<ExecutionConfig, String> {
+    if let Some(env) = ORT_ENV.get() {
+        return Ok(ExecutionConfig::new().with_environment(env.clone()));
+    }
+    let env = parakeet_rs::ort::init()
+        .with_name("staggi-parakeet")
+        .build()
+        .map_err(|e| format!("Falha ao inicializar ONNX Runtime: {}", e))?;
+    let _ = ORT_ENV.set(env.clone());
+    Ok(ExecutionConfig::new().with_environment(env))
+}
 
 fn parakeet_cache() -> &'static Mutex<Option<ParakeetTDT>> {
     PARAKEET_MODEL.get_or_init(|| Mutex::new(None))
@@ -227,7 +240,7 @@ fn ensure_parakeet_loaded<'a>(
             ));
         }
 
-        let exec_config = ExecutionConfig::new();
+        let exec_config = get_execution_config()?;
         let model = ParakeetTDT::from_pretrained(&dir, Some(exec_config))
             .map_err(|e| format!("Falha ao carregar Parakeet TDT v3: {}", e))?;
         *guard = Some(model);
@@ -241,20 +254,22 @@ fn ensure_parakeet_loaded<'a>(
 fn try_load_sortformer<'a>(guard: &'a mut Option<Sortformer>) -> Option<&'a mut Sortformer> {
     if guard.is_none() {
         if let Some(onnx_path) = find_sortformer_onnx() {
-            match Sortformer::with_config(
-                &onnx_path,
-                Some(ExecutionConfig::new()),
-                DiarizationConfig::default(),
-            ) {
-                Ok(model) => {
-                    *guard = Some(model);
-                }
-                Err(e) => {
-                    eprintln!(
-                        "[Staggi Parakeet] Sortformer ONNX present at {} but failed to load: {}",
-                        onnx_path.display(),
-                        e
-                    );
+            if let Ok(exec_cfg) = get_execution_config() {
+                match Sortformer::with_config(
+                    &onnx_path,
+                    Some(exec_cfg),
+                    DiarizationConfig::default(),
+                ) {
+                    Ok(model) => {
+                        *guard = Some(model);
+                    }
+                    Err(e) => {
+                        eprintln!(
+                            "[Staggi Parakeet] Sortformer ONNX present at {} but failed to load: {}",
+                            onnx_path.display(),
+                            e
+                        );
+                    }
                 }
             }
         }
@@ -544,6 +559,28 @@ pub fn transcribe_dual_capture(capture: DualCaptureAudio) -> Result<ParakeetTran
         diarization_active,
         duration_secs: capture.duration_secs,
     })
+}
+
+/// Fast non-destructive transcription of a short live window (mic + system) for real-time pitch assist.
+pub fn transcribe_live_window(mic_16k: &[f32], system_16k: &[f32]) -> Result<String, String> {
+    let mut parts: Vec<String> = Vec::new();
+    if peak_amplitude(system_16k) >= SILENCE_PEAK_THRESHOLD {
+        if let Ok(tokens) = transcribe_16k_words(system_16k) {
+            let text: String = tokens.iter().map(|t| t.text.as_str()).collect::<Vec<_>>().join(" ").trim().to_string();
+            if !text.is_empty() {
+                parts.push(format!("Participante: {}", text));
+            }
+        }
+    }
+    if peak_amplitude(mic_16k) >= SILENCE_PEAK_THRESHOLD {
+        if let Ok(tokens) = transcribe_16k_words(mic_16k) {
+            let text: String = tokens.iter().map(|t| t.text.as_str()).collect::<Vec<_>>().join(" ").trim().to_string();
+            if !text.is_empty() {
+                parts.push(format!("Você: {}", text));
+            }
+        }
+    }
+    Ok(parts.join(" | "))
 }
 
 fn decode_audio_file_to_16k_mono(path: &Path) -> Result<Vec<f32>, String> {

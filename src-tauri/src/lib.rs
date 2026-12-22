@@ -9,7 +9,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 use commands::ai::{
     ask_ai, ask_gemini, cancel_dual_audio_capture, download_parakeet_models, get_parakeet_status,
-    list_ai_models, list_gemini_models, start_dual_audio_capture, stop_and_transcribe_dual_audio,
+    list_ai_models, list_gemini_models, peek_and_transcribe_live_audio, start_dual_audio_capture, stop_and_transcribe_dual_audio,
     test_ai_connection, test_gemini_connection, transcribe_audio,
 };
 use commands::mcp::{
@@ -45,6 +45,7 @@ pub fn run() {
             transcribe_audio,
             start_dual_audio_capture,
             stop_and_transcribe_dual_audio,
+            peek_and_transcribe_live_audio,
             cancel_dual_audio_capture,
             get_parakeet_status,
             download_parakeet_models,

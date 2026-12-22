@@ -38,7 +38,8 @@
     stopAndTranscribeLiveVoice,
     cancelLiveVoiceRecording,
     getParakeetModelStatus,
-    downloadParakeetModels
+    downloadParakeetModels,
+    peekLiveCallTranscript
   } from "$lib/services/audioTranscriptionService";
   import type { AttachedFile } from "$lib/types";
   import { t } from "$lib/i18n";
@@ -77,32 +78,69 @@
   let dismissSlashMenu = $state(false);
 
   let isRecordingMeeting = $state(false);
+  let isPreparingModels = $state(false);
   let isTranscribingAudio = $state(false);
   let recordingSeconds = $state(0);
   let recordingTimer = $state<any>(null);
+  let livePitchTimer = $state<any>(null);
+  let liveTranscriptPreview = $state("");
+  let isPeekingLive = $state(false);
+  let livePitchAssist = $state<{
+    detected_tickers: string[];
+    detected_vetoes: string[];
+    pitch_bullets: string[];
+    suggested_talking_point: string;
+  } | null>(null);
+  let activeCallClientId = $state<string | undefined>(undefined);
   let preRecordingInput = $state("");
 
   onDestroy(() => {
     if (recordingTimer) clearInterval(recordingTimer);
+    if (livePitchTimer) clearInterval(livePitchTimer);
     cancelLiveVoiceRecording().catch(() => {});
   });
 
+  async function refreshLivePitchAssist() {
+    if (!isRecordingMeeting || isPeekingLive) return;
+    isPeekingLive = true;
+    try {
+      const snippet = await peekLiveCallTranscript(12);
+      if (!snippet || snippet.length < 4) return;
+      liveTranscriptPreview = snippet;
+      const mcp = pluginsStore.mcps.find(
+        (m) => m.active && m.tools?.some((t) => t.name === "get_live_call_pitch_assist")
+      );
+      if (!mcp) return;
+      const raw = await pluginsStore.callTool(mcp.id, "get_live_call_pitch_assist", {
+        transcript_snippet: snippet,
+        client_id: activeCallClientId,
+      });
+      const content = (raw as Record<string, unknown>)?.content as Array<{ text?: string }> | undefined;
+      const parsed = content?.[0]?.text ? JSON.parse(content[0].text) : raw;
+      if (parsed && (parsed.pitch_bullets?.length > 0 || parsed.detected_vetoes?.length > 0)) {
+        livePitchAssist = parsed;
+      }
+    } catch {
+      // silent during live call
+    } finally {
+      isPeekingLive = false;
+    }
+  }
+
   async function toggleMeetingCapture() {
-    if (isTranscribingAudio) return;
+    if (isTranscribingAudio || isPreparingModels) return;
 
     if (!isRecordingMeeting) {
       try {
         preRecordingInput = inputVal.trim();
         // Extract optional STG... account code only if user explicitly typed one in the bar
         const explicitClientMatch = inputVal.match(/\b(STG[-A-Z0-9]+)\b/i);
+        activeCallClientId = explicitClientMatch ? explicitClientMatch[1] : undefined;
+        livePitchAssist = null;
+        liveTranscriptPreview = "";
 
-        isRecordingMeeting = true;
-        recordingSeconds = 0;
-        recordingTimer = setInterval(() => {
-          recordingSeconds++;
-        }, 1000);
-
-        // Check local Parakeet TDT v3 model availability before starting
+        // Check & download local Parakeet TDT v3 model BEFORE entering LIVE recording state
+        isPreparingModels = true;
         const modelStatus = await getParakeetModelStatus();
         if (!modelStatus.parakeet_ready) {
           toastStore.info(
@@ -135,6 +173,16 @@
           true // Capture BOTH microphone (Você) and PC system audio output
         );
 
+        isPreparingModels = false;
+        isRecordingMeeting = true;
+        recordingSeconds = 0;
+        recordingTimer = setInterval(() => {
+          recordingSeconds++;
+        }, 1000);
+        livePitchTimer = setInterval(() => {
+          refreshLivePitchAssist();
+        }, 6000);
+
         if (captureInfo.mic_active && captureInfo.system_audio_active) {
           toastStore.info(
             "Escuta Dupla Ativa (Parakeet)",
@@ -150,14 +198,23 @@
         }
       } catch (err: any) {
         toastStore.error("Microphone Unavailable", String(err?.message || err));
+        isPreparingModels = false;
         isRecordingMeeting = false;
         if (recordingTimer) clearInterval(recordingTimer);
+        if (livePitchTimer) clearInterval(livePitchTimer);
       }
     } else {
       isRecordingMeeting = false;
+      livePitchAssist = null;
+      liveTranscriptPreview = "";
+      isPeekingLive = false;
       if (recordingTimer) {
         clearInterval(recordingTimer);
         recordingTimer = null;
+      }
+      if (livePitchTimer) {
+        clearInterval(livePitchTimer);
+        livePitchTimer = null;
       }
 
       isTranscribingAudio = true;
@@ -169,14 +226,14 @@
         const base = preRecordingInput ? `${preRecordingInput}\n` : "";
         let fullMessage = spokenText ? `${base}${spokenText}`.trim() : "";
 
-        // If multiple speakers or system audio were detected and user didn't type a slash command,
-        // route directly to /reuniao for speaker-attributed task & action-item extraction
         if (
           spokenText &&
           !preRecordingInput.startsWith("/") &&
           (outcome.speakers.length > 1 || outcome.segments.some((s) => s.source === "system"))
         ) {
-          fullMessage = `/reuniao Extrair resumo e tasks por pessoa a partir da transcrição abaixo:\n\n${fullMessage}`;
+          fullMessage = `/reuniao Extrair resumo e tasks (aguardando minha confirmação) a partir da transcrição abaixo:\n\n${fullMessage}`;
+        } else if (spokenText && !preRecordingInput.startsWith("/")) {
+          fullMessage = `[VOICE_TRANSCRIPT]\n${fullMessage}`;
         }
 
         if (!fullMessage) {
@@ -400,16 +457,57 @@
     </div>
   {/if}
 
+  {#if isRecordingMeeting && livePitchAssist && (livePitchAssist.pitch_bullets.length > 0 || livePitchAssist.detected_vetoes.length > 0)}
+    <div class="mx-4 mt-3 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3 py-2 text-[11px] text-zinc-200 space-y-1">
+      <div class="flex items-center justify-between">
+        <span class="font-semibold text-white">Live Pitch Assist</span>
+        {#if livePitchAssist.detected_tickers.length > 0}
+          <span class="font-mono text-[10px] text-zinc-400">{livePitchAssist.detected_tickers.join(" · ")}</span>
+        {/if}
+      </div>
+      {#each livePitchAssist.detected_vetoes as v}
+        <div class="text-[#FF453A] font-medium">{v}</div>
+      {/each}
+      {#each livePitchAssist.pitch_bullets as b}
+        <div class="text-zinc-300">• {b}</div>
+      {/each}
+    </div>
+  {/if}
+
   <div class="px-5 pt-3.5 pb-2 flex items-center">
-    <textarea
-      bind:this={textareaEl}
-      bind:value={inputVal}
-      onkeydown={handleKeyDown}
-      oninput={handleInput}
-      placeholder={effectivePlaceholder}
-      rows={1}
-      class="w-full bg-transparent text-[15px] sm:text-[16px] font-normal text-zinc-100 placeholder:text-zinc-400 focus:outline-none cursor-text select-text resize-none overflow-y-auto min-h-[44px] max-h-[140px] py-1.5 leading-relaxed break-words whitespace-pre-wrap"
-    ></textarea>
+    {#if isPreparingModels || isRecordingMeeting || isTranscribingAudio}
+      <div class="w-full min-h-[44px] max-h-[140px] overflow-y-auto py-1.5 space-y-1 select-text">
+        <div class="flex items-center gap-2 text-[11px] font-medium text-zinc-400">
+          <RefreshCw class="w-3 h-3 animate-spin {isRecordingMeeting ? 'text-rose-400' : 'text-amber-400'}" />
+          <span>
+            {#if isPreparingModels}
+              Downloading Parakeet TDT v3 model...
+            {:else if isTranscribingAudio}
+              Processing full transcript & diarization...
+            {:else if isPeekingLive}
+              Transcribing & analyzing live speech...
+            {:else}
+              Listening to microphone & PC audio...
+            {/if}
+          </span>
+        </div>
+        {#if isRecordingMeeting && liveTranscriptPreview}
+          <p class="text-[13px] text-zinc-200 leading-relaxed break-words">
+            {liveTranscriptPreview}
+          </p>
+        {/if}
+      </div>
+    {:else}
+      <textarea
+        bind:this={textareaEl}
+        bind:value={inputVal}
+        onkeydown={handleKeyDown}
+        oninput={handleInput}
+        placeholder={effectivePlaceholder}
+        rows={1}
+        class="w-full bg-transparent text-[15px] sm:text-[16px] font-normal text-zinc-100 placeholder:text-zinc-400 focus:outline-none cursor-text select-text resize-none overflow-y-auto min-h-[44px] max-h-[140px] py-1.5 leading-relaxed break-words whitespace-pre-wrap"
+      ></textarea>
+    {/if}
   </div>
 
   <div class="flex items-center justify-between px-4 pt-1 pb-3">
@@ -478,11 +576,14 @@
       <button 
         type="button"
         onclick={toggleMeetingCapture}
-        disabled={isTranscribingAudio}
-        title={isTranscribingAudio ? "Finalizing real-time transcript..." : isRecordingMeeting ? "Streaming speech in real-time... Click to finish or pause speaking" : "Start real-time voice streaming (microphone)"}
-        class="flex h-8 items-center gap-1.5 px-2.5 rounded-lg transition-all cursor-pointer relative disabled:opacity-60 {isRecordingMeeting ? 'bg-transparent text-rose-300 border border-rose-500/50 animate-pulse' : isTranscribingAudio ? 'bg-transparent text-amber-300 border border-amber-500/30' : 'text-zinc-400 hover:text-white hover:bg-white/[0.08]'}"
+        disabled={isTranscribingAudio || isPreparingModels}
+        title={isPreparingModels ? "Downloading Parakeet TDT v3 model..." : isTranscribingAudio ? "Finalizing real-time transcript..." : isRecordingMeeting ? "Streaming speech in real-time... Click to finish or pause speaking" : "Start real-time voice streaming (microphone)"}
+        class="flex h-8 items-center gap-1.5 px-2.5 rounded-lg transition-all cursor-pointer relative disabled:opacity-60 {isRecordingMeeting ? 'bg-transparent text-rose-300 border border-rose-500/50 animate-pulse' : (isTranscribingAudio || isPreparingModels) ? 'bg-transparent text-amber-300 border border-amber-500/30' : 'text-zinc-400 hover:text-white hover:bg-white/[0.08]'}"
       >
-        {#if isTranscribingAudio}
+        {#if isPreparingModels}
+          <RefreshCw class="w-3.5 h-3.5 text-amber-400 animate-spin" />
+          <span class="text-[11px] font-semibold text-amber-300 hidden sm:inline">Downloading...</span>
+        {:else if isTranscribingAudio}
           <RefreshCw class="w-3.5 h-3.5 text-amber-400 animate-spin" />
           <span class="text-[11px] font-semibold text-amber-300 hidden sm:inline">Processing...</span>
         {:else if isRecordingMeeting}
@@ -500,8 +601,9 @@
       <button 
         type="button"
         onclick={() => onOpenSettings("ai")}
+        disabled={isRecordingMeeting || isPreparingModels || isTranscribingAudio}
         title="Open Settings (AI Providers, Models, MCPs, Skills)"
-        class="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.08] transition-colors cursor-pointer"
+        class="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.08] transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent"
       >
         <Settings class="w-4 h-4" />
       </button>
@@ -509,8 +611,8 @@
       <button
         type="button"
         onclick={handleSend}
-        disabled={(!inputVal.trim() && attachedFiles.length === 0) || disabled}
-        title={disabled ? "Waiting for current response..." : "Send message"}
+        disabled={(!inputVal.trim() && attachedFiles.length === 0) || disabled || isRecordingMeeting || isPreparingModels || isTranscribingAudio}
+        title={isRecordingMeeting ? "Stop live recording first" : disabled ? "Waiting for current response..." : "Send message"}
         class="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black shadow-[0_2px_8px_rgba(0,0,0,0.25)] transition-all hover:bg-zinc-200 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white disabled:active:scale-100 cursor-pointer"
       >
         <ArrowUp class="h-4 w-4 stroke-[2.6]" />
@@ -518,7 +620,7 @@
     </div>
   </div>
 
-  {#if isSlashCommandActive && matchingSkills.length > 0}
+  {#if isSlashCommandActive && matchingSkills.length > 0 && !isRecordingMeeting && !isPreparingModels && !isTranscribingAudio}
     <div
       transition:fly={{ y: -6, duration: 160, easing: cubicOut }}
       class="absolute left-3 right-3 top-[102%] z-50 rounded-2xl border border-white/[0.14] bg-[#121212]/98 p-2.5 shadow-[0_16px_40px_rgba(0,0,0,0.85)] backdrop-blur-2xl space-y-1.5 text-xs select-none"

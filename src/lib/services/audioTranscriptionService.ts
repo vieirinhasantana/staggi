@@ -189,6 +189,17 @@ export async function stopAndTranscribeLiveVoice(): Promise<TranscriptionOutcome
   };
 }
 
+export async function peekLiveCallTranscript(windowSeconds = 12): Promise<string> {
+  try {
+    const text = await invoke<string>("peek_and_transcribe_live_audio", {
+      windowSeconds,
+    });
+    return (text || "").trim();
+  } catch {
+    return "";
+  }
+}
+
 export async function cancelLiveVoiceRecording(): Promise<void> {
   const session = currentSession;
   currentSession = null;

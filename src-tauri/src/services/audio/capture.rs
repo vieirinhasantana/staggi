@@ -625,3 +625,38 @@ pub fn cancel_dual_capture() -> Result<(), String> {
     }
     Ok(())
 }
+
+/// Non-destructively peeks the last `window_seconds` of mic & system audio from an active session
+/// and resamples both to 16 kHz mono for real-time live pitch assist.
+pub fn peek_dual_capture_window(window_seconds: u32) -> Result<(Vec<f32>, Vec<f32>), String> {
+    let guard = session_lock()
+        .lock()
+        .map_err(|_| "Audio session lock poisoned".to_string())?;
+    let session = guard
+        .as_ref()
+        .ok_or_else(|| "No active audio capture session".to_string())?;
+
+    let secs = window_seconds.clamp(3, 30) as usize;
+
+    let mic_tail: Vec<f32> = {
+        let buf = session.mic_buffer.lock().map_err(|_| "Mic buffer lock poisoned".to_string())?;
+        let needed = (session.mic_sample_rate as usize)
+            .saturating_mul(session.mic_channels.max(1) as usize)
+            .saturating_mul(secs);
+        let start = buf.len().saturating_sub(needed);
+        buf[start..].to_vec()
+    };
+
+    let sys_tail: Vec<f32> = {
+        let buf = session.system_buffer.lock().map_err(|_| "System buffer lock poisoned".to_string())?;
+        let needed = (session.system_sample_rate as usize)
+            .saturating_mul(session.system_channels.max(1) as usize)
+            .saturating_mul(secs);
+        let start = buf.len().saturating_sub(needed);
+        buf[start..].to_vec()
+    };
+
+    let mic_16k = resample_to_16k_mono(&mic_tail, session.mic_sample_rate, session.mic_channels);
+    let sys_16k = resample_to_16k_mono(&sys_tail, session.system_sample_rate, session.system_channels);
+    Ok((mic_16k, sys_16k))
+}

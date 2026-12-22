@@ -222,6 +222,9 @@ export interface AdvisorReviewItem {
   review_id: string;
   client_id: string;
   client_label: string;
+  account_number?: string;
+  nav?: number | null;
+  currency?: string;
   portfolio_id: string;
   portfolio_label: string;
   reason: string;
@@ -397,6 +400,8 @@ export interface AdvisorTodayBrief {
     client_id: string;
     client_name: string;
     account_number?: string;
+    nav?: number;
+    currency?: string;
     risk_profile: string;
     breach_type: string;
     metric_label: string;
@@ -409,6 +414,9 @@ export interface AdvisorTodayBrief {
     task_id: string;
     title: string;
     entity_id?: string;
+    account_number?: string;
+    nav?: number | null;
+    currency?: string;
     due_date?: string | null;
     category: string;
   }>;
@@ -416,6 +424,8 @@ export interface AdvisorTodayBrief {
     client_id: string;
     client_name: string;
     account_number?: string;
+    nav?: number;
+    currency?: string;
     cash_balance: number;
     cash_pct: number;
     email?: string;
@@ -424,6 +434,8 @@ export interface AdvisorTodayBrief {
   upcoming_income?: Array<{
     client_id: string;
     client_name: string;
+    account_number?: string;
+    nav?: number;
     ticker: string;
     event_type: string;
     payment_date: string;
@@ -433,6 +445,9 @@ export interface AdvisorTodayBrief {
   upcoming_birthdays?: Array<{
     client_id: string;
     client_name: string;
+    account_number?: string;
+    nav?: number;
+    currency?: string;
     email?: string;
     phone?: string;
     birth_date: string;

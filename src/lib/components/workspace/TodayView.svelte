@@ -81,6 +81,14 @@
   function formatBenchmarkLabel(symbol: string): string {
     return BENCHMARK_LABELS[symbol.toUpperCase()] ?? symbol;
   }
+
+  function formatCompactNav(nav?: number | null, currency = "USD"): string {
+    if (nav == null || nav <= 0) return "";
+    const prefix = currency === "BRL" ? "R$ " : "$";
+    if (nav >= 1_000_000) return `${prefix}${(nav / 1_000_000).toFixed(2)}M`;
+    if (nav >= 1_000) return `${prefix}${(nav / 1_000).toFixed(0)}k`;
+    return `${prefix}${nav.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+  }
 </script>
 
 <div class="space-y-4 px-1 py-1">
@@ -194,9 +202,9 @@
         onclick={() => (activeTab = "care")}
         class="rounded-xl border px-3 py-2 text-left transition-colors cursor-pointer {activeTab === 'care' ? 'border-white/30 bg-white/[0.08]' : 'border-white/[0.07] bg-white/[0.02] hover:bg-white/[0.05]'}"
       >
-        <div class="text-[10px] text-white/45 uppercase tracking-wider">Payouts & Care</div>
+        <div class="text-[10px] text-white/45 uppercase tracking-wider">Payouts</div>
         <div class="tabular-nums text-sm font-semibold text-[#30D158]">
-          {totalPayouts > 0 ? `+$${totalPayouts.toLocaleString(undefined, { maximumFractionDigits: 0 })}` : `${careCount} items`}
+          {totalPayouts > 0 ? `+$${totalPayouts.toLocaleString(undefined, { maximumFractionDigits: 0 })}` : `${brief.upcoming_income?.length ?? 0} items`}
         </div>
       </button>
     </div>
@@ -224,6 +232,12 @@
                     <div class="flex items-center gap-2">
                       <span class="h-1.5 w-1.5 shrink-0 rounded-full {client.priority === 'high' ? 'bg-[#FF453A]' : 'bg-[#FF9F0A]'}"></span>
                       <span class="truncate text-[13px] font-medium text-white/95">{client.client_label}</span>
+                      {#if client.account_number}
+                        <span class="shrink-0 rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[9.5px] text-white/55">{client.account_number}</span>
+                      {/if}
+                      {#if client.nav}
+                        <span class="shrink-0 tabular-nums text-[10px] font-medium text-white/60">NAV {formatCompactNav(client.nav, client.currency)}</span>
+                      {/if}
                     </div>
                     <div class="truncate pl-3.5 text-[11px] text-white/50">{client.reason}</div>
                     {#if client.suggested_next_step}
@@ -233,6 +247,59 @@
                   <ChevronRight class="h-4 w-4 shrink-0 text-white/30" />
                 </button>
               {/each}
+            </div>
+          {/if}
+          {#if (brief.upcoming_birthdays?.length ?? 0) > 0}
+            <div class="mt-4 border-t border-white/[0.06] pt-3">
+              <div class="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-white/55">
+                <Cake class="h-3.5 w-3.5 text-pink-400" />
+                <span>Client Care · Birthdays</span>
+              </div>
+              <div class="divide-y divide-white/[0.06]">
+                {#each brief.upcoming_birthdays ?? [] as b (b.client_id)}
+                  <div class="flex items-center justify-between gap-3 py-2">
+                    <div class="min-w-0 space-y-0.5">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-xs font-medium text-white/95">{b.client_name}</span>
+                        {#if b.account_number}
+                          <span class="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[9.5px] text-white/55">{b.account_number}</span>
+                        {/if}
+                        {#if b.nav}
+                          <span class="tabular-nums text-[10px] text-white/60">NAV {formatCompactNav(b.nav, b.currency)}</span>
+                        {/if}
+                      </div>
+                      <div class="text-[11px] text-white/55">
+                        {b.days_until === 0 ? "Today!" : `In ${b.days_until}d`}
+                        {b.age_turning ? ` · Turning ${b.age_turning}` : ""}
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      {#if b.phone}
+                        <button
+                          type="button"
+                          onclick={() => sendBirthdayWhatsApp(b.client_name, b.phone || "")}
+                          title="Send birthday wishes on WhatsApp"
+                          class="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 px-2.5 py-0.5 text-[10px] font-medium text-emerald-300 hover:bg-emerald-500/15 cursor-pointer"
+                        >
+                          <MessageCircle class="h-2.5 w-2.5" />
+                          <span>WA</span>
+                        </button>
+                      {/if}
+                      {#if b.email}
+                        <button
+                          type="button"
+                          onclick={() => sendBirthdayEmail(b.client_name, b.email || "", b.age_turning)}
+                          title="Send birthday email"
+                          class="inline-flex items-center gap-1 rounded-full border border-white/25 px-2.5 py-0.5 text-[10px] font-medium text-white hover:bg-white/[0.08] cursor-pointer"
+                        >
+                          <Mail class="h-2.5 w-2.5" />
+                          <span>Email</span>
+                        </button>
+                      {/if}
+                    </div>
+                  </div>
+                {/each}
+              </div>
             </div>
           {/if}
         </div>
@@ -286,8 +353,14 @@
             {#each brief.suitability_breaches ?? [] as b (`${b.client_id}:${b.metric_label}`)}
               <div class="flex items-center justify-between gap-2 py-2">
                 <div class="min-w-0">
-                  <div class="flex items-center gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
                     <span class="truncate text-xs font-medium text-white/95">{b.client_name}</span>
+                    {#if b.account_number}
+                      <span class="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[9.5px] text-white/55">{b.account_number}</span>
+                    {/if}
+                    {#if b.nav}
+                      <span class="tabular-nums text-[10px] font-medium text-white/60">NAV {formatCompactNav(b.nav, b.currency)}</span>
+                    {/if}
                     <span class="rounded bg-white/[0.08] px-1.5 py-0.5 text-[9px] font-medium text-white/70">
                       {b.risk_profile}
                     </span>
@@ -335,7 +408,15 @@
                 }
                 class="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 -mx-2 text-left hover:bg-white/[0.05] cursor-pointer"
               >
-                <span class="truncate text-xs text-white/90">{task.title}</span>
+                <div class="min-w-0 flex items-center gap-2">
+                  <span class="truncate text-xs text-white/90">{task.title}</span>
+                  {#if task.account_number}
+                    <span class="shrink-0 rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[9.5px] text-white/55">{task.account_number}</span>
+                  {/if}
+                  {#if task.nav}
+                    <span class="shrink-0 tabular-nums text-[10px] text-white/60">NAV {formatCompactNav(task.nav, task.currency)}</span>
+                  {/if}
+                </div>
                 <span class="shrink-0 rounded-full border border-white/25 px-2.5 py-0.5 text-[10px] font-medium text-white">
                   Act
                 </span>
@@ -357,7 +438,15 @@
             {#each brief.idle_cash_clients ?? [] as c (c.client_id)}
               <div class="flex items-center justify-between gap-2 py-2">
                 <div class="min-w-0">
-                  <div class="truncate text-xs font-medium text-white/90">{c.client_name}</div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="truncate text-xs font-medium text-white/90">{c.client_name}</span>
+                    {#if c.account_number}
+                      <span class="shrink-0 rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[9.5px] text-white/55">{c.account_number}</span>
+                    {/if}
+                    {#if c.nav}
+                      <span class="shrink-0 tabular-nums text-[10px] text-white/60">NAV {formatCompactNav(c.nav, c.currency)}</span>
+                    {/if}
+                  </div>
                   <div class="tabular-nums text-[10px] text-white/50">
                     ${c.cash_balance.toLocaleString(undefined, { maximumFractionDigits: 0 })} ({c.cash_pct}%)
                   </div>
@@ -379,92 +468,46 @@
         {/if}
       </div>
     {:else}
-      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <!-- Upcoming Dividends & Coupons -->
-        <div class="space-y-1.5">
-          <div class="flex items-center gap-1.5 text-[11px] font-semibold text-white/55">
-            <CalendarClock class="h-3.5 w-3.5 text-emerald-400" />
-            <span>Dividends & Coupons</span>
-          </div>
-          {#if (brief.upcoming_income?.length ?? 0) === 0}
-            <p class="py-2 text-xs text-white/40">No upcoming payouts.</p>
-          {:else}
-            <div class="divide-y divide-white/[0.06]">
-              {#each (brief.upcoming_income ?? []).slice(0, 5) as inc, idx (`${inc.client_id}:${inc.ticker}:${idx}`)}
-                <div class="flex items-center justify-between gap-2 py-1.5">
-                  <div class="min-w-0">
-                    <div class="truncate text-xs font-medium text-white/90">
-                      {inc.client_name} · <span class="text-emerald-300">{inc.ticker}</span>
-                    </div>
-                    <div class="tabular-nums text-[10px] text-white/50">
-                      {inc.event_type} · {inc.payment_date} · +${inc.estimated_amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onclick={() =>
-                      onAskPrompt(
-                        `${inc.client_name} will receive $${inc.estimated_amount} from ${inc.ticker} (${inc.event_type}) on ${inc.payment_date}. Suggest how to reinvest it based on their Second Brain.`
-                      )
-                    }
-                    class="shrink-0 rounded-full border border-white/25 px-2.5 py-0.5 text-[10px] font-medium text-white hover:bg-white/[0.08] cursor-pointer"
-                  >
-                    Reinvest
-                  </button>
-                </div>
-              {/each}
-            </div>
-          {/if}
+      <div class="space-y-1.5">
+        <div class="flex items-center gap-1.5 text-[11px] font-semibold text-white/55">
+          <CalendarClock class="h-3.5 w-3.5 text-emerald-400" />
+          <span>Dividends & Coupons</span>
         </div>
-
-        <!-- Upcoming Birthdays -->
-        <div class="space-y-1.5">
-          <div class="flex items-center gap-1.5 text-[11px] font-semibold text-white/55">
-            <Cake class="h-3.5 w-3.5 text-pink-400" />
-            <span>Birthdays</span>
-          </div>
-          {#if (brief.upcoming_birthdays?.length ?? 0) === 0}
-            <p class="py-2 text-xs text-white/40">No upcoming birthdays in 14d.</p>
-          {:else}
-            <div class="divide-y divide-white/[0.06]">
-              {#each brief.upcoming_birthdays ?? [] as b (b.client_id)}
-                <div class="flex items-center justify-between gap-2 py-1.5">
-                  <div class="min-w-0">
-                    <div class="truncate text-xs font-medium text-white/90">{b.client_name}</div>
-                    <div class="text-[10px] text-white/50">
-                      {b.days_until === 0 ? "Today!" : `In ${b.days_until}d`}
-                      {b.age_turning ? ` · Turning ${b.age_turning}` : ""}
-                    </div>
-                  </div>
-                  <div class="flex items-center gap-1 shrink-0">
-                    {#if b.phone}
-                      <button
-                        type="button"
-                        onclick={() => sendBirthdayWhatsApp(b.client_name, b.phone || "")}
-                        title="Send birthday wishes on WhatsApp"
-                        class="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 px-2 py-0.5 text-[10px] font-medium text-emerald-300 hover:bg-emerald-500/15 cursor-pointer"
-                      >
-                        <MessageCircle class="h-2.5 w-2.5" />
-                        <span>WA</span>
-                      </button>
+        {#if (brief.upcoming_income?.length ?? 0) === 0}
+          <p class="py-2 text-xs text-white/40">No upcoming payouts.</p>
+        {:else}
+          <div class="divide-y divide-white/[0.06]">
+            {#each (brief.upcoming_income ?? []).slice(0, 6) as inc, idx (`${inc.client_id}:${inc.ticker}:${idx}`)}
+              <div class="flex items-center justify-between gap-3 py-2">
+                <div class="min-w-0 space-y-0.5">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs font-medium text-white/95">{inc.client_name}</span>
+                    {#if inc.account_number}
+                      <span class="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[9.5px] text-white/55">{inc.account_number}</span>
                     {/if}
-                    {#if b.email}
-                      <button
-                        type="button"
-                        onclick={() => sendBirthdayEmail(b.client_name, b.email || "", b.age_turning)}
-                        title="Send birthday email"
-                        class="inline-flex items-center gap-1 rounded-full border border-white/25 px-2 py-0.5 text-[10px] font-medium text-white hover:bg-white/[0.08] cursor-pointer"
-                      >
-                        <Mail class="h-2.5 w-2.5" />
-                        <span>Email</span>
-                      </button>
+                    {#if inc.nav}
+                      <span class="tabular-nums text-[10px] text-white/60">NAV {formatCompactNav(inc.nav, inc.currency)}</span>
                     {/if}
                   </div>
+                  <div class="tabular-nums text-[11px] text-white/55">
+                    <span class="font-semibold text-emerald-300">{inc.ticker}</span> · {inc.event_type} · {inc.payment_date} · <span class="text-emerald-300">+${inc.estimated_amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
+                  </div>
                 </div>
-              {/each}
-            </div>
-          {/if}
-        </div>
+                <button
+                  type="button"
+                  onclick={() =>
+                    onAskPrompt(
+                      `${inc.client_name} (${inc.account_number || inc.client_id}) will receive $${inc.estimated_amount} from ${inc.ticker} (${inc.event_type}) on ${inc.payment_date}. Suggest how to reinvest it based on their Second Brain.`
+                    )
+                  }
+                  class="shrink-0 rounded-full border border-white/25 px-2.5 py-0.5 text-[10px] font-medium text-white hover:bg-white/[0.08] cursor-pointer"
+                >
+                  Reinvest
+                </button>
+              </div>
+            {/each}
+          </div>
+        {/if}
       </div>
     {/if}
   {/if}

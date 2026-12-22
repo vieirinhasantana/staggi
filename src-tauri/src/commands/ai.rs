@@ -84,6 +84,19 @@ pub async fn stop_and_transcribe_dual_audio(
 }
 
 #[tauri::command]
+pub async fn peek_and_transcribe_live_audio(
+    window_seconds: Option<u32>,
+) -> Result<String, String> {
+    let secs = window_seconds.unwrap_or(12);
+    tokio::task::spawn_blocking(move || {
+        let (mic_16k, sys_16k) = audio::capture::peek_dual_capture_window(secs)?;
+        audio::parakeet::transcribe_live_window(&mic_16k, &sys_16k)
+    })
+    .await
+    .map_err(|e| format!("Failed to peek live audio: {}", e))?
+}
+
+#[tauri::command]
 pub async fn cancel_dual_audio_capture() -> Result<(), String> {
     tokio::task::spawn_blocking(audio::capture::cancel_dual_capture)
         .await
