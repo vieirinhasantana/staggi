@@ -1,4 +1,4 @@
-use tauri::Manager;
+use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
 pub fn toggle_window(app: &tauri::AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
@@ -11,6 +11,91 @@ pub fn toggle_window(app: &tauri::AppHandle) {
             let _ = window.set_focus();
         }
     }
+}
+
+pub fn open_spotlight_window(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+        let _ = window.emit("open-spotlight", ());
+    }
+}
+
+#[tauri::command]
+pub fn open_automation_result_window(
+    app: tauri::AppHandle,
+    task_id: String,
+    title: Option<String>,
+) -> Result<(), String> {
+    let window_title = title.unwrap_or_else(|| "Staggi — Automation Result & Email".to_string());
+    if let Some(window) = app.get_webview_window("automation-result") {
+        let _ = window.set_always_on_top(true);
+        let _ = window.set_title(&window_title);
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+        let _ = window.emit("automation-result-task", task_id);
+        return Ok(());
+    }
+
+    let url_path = format!("/automation-result?taskId={}", task_id);
+    let win_w = 880.0_f64;
+    let win_h = 700.0_f64;
+
+    let mut builder = WebviewWindowBuilder::new(&app, "automation-result", WebviewUrl::App(url_path.into()))
+        .title(&window_title)
+        .inner_size(win_w, win_h)
+        .min_inner_size(680.0, 520.0)
+        .resizable(true)
+        .always_on_top(true)
+        .decorations(true);
+
+    // Position side-by-side next to Spotlight (Claude Artifacts / ChatGPT Canvas style) when screen space allows
+    let mut positioned = false;
+    if let Some(main_win) = app.get_webview_window("main") {
+        if let (Ok(main_pos), Ok(main_size), Ok(Some(monitor))) = (
+            main_win.outer_position(),
+            main_win.outer_size(),
+            main_win.current_monitor(),
+        ) {
+            let scale = monitor.scale_factor();
+            let mon_pos = monitor.position();
+            let mon_size = monitor.size();
+
+            let mon_left = mon_pos.x as f64 / scale;
+            let mon_top = mon_pos.y as f64 / scale;
+            let mon_right = mon_left + (mon_size.width as f64 / scale);
+            let mon_bottom = mon_top + (mon_size.height as f64 / scale);
+
+            let main_x = main_pos.x as f64 / scale;
+            let main_y = main_pos.y as f64 / scale;
+            let main_w = main_size.width as f64 / scale;
+            let gap = 14.0;
+
+            let right_x = main_x + main_w + gap;
+            let left_x = main_x - win_w - gap;
+            let clamped_y = main_y.max(mon_top + 24.0).min((mon_bottom - win_h - 24.0).max(mon_top + 24.0));
+
+            if right_x + win_w <= mon_right - 12.0 {
+                builder = builder.position(right_x, clamped_y);
+                positioned = true;
+            } else if left_x >= mon_left + 12.0 {
+                builder = builder.position(left_x, clamped_y);
+                positioned = true;
+            }
+        }
+    }
+
+    if !positioned {
+        builder = builder.center();
+    }
+
+    let created = builder.build().map_err(|e| e.to_string())?;
+    let _ = created.set_always_on_top(true);
+    let _ = created.set_focus();
+
+    Ok(())
 }
 
 #[tauri::command]

@@ -3,6 +3,10 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Staggi uses your microphone to transcribe voice prompts and client meeting notes.</string>
+  <string>Staggi uses your microphone to transcribe voice prompts, meetings, and tasks.</string>
+  <key>NSAudioCaptureUsageDescription</key>
+  <string>Staggi captures system audio output to transcribe remote meeting participants and separate speakers locally.</string>
+  <key>NSScreenCaptureUsageDescription</key>
+  <string>Staggi uses ScreenCaptureKit to capture system audio output from meetings (Meet, Zoom, Teams) for local Parakeet transcription.</string>
 </dict>
 </plist>

@@ -166,7 +166,7 @@
       );
     } catch (e: any) {
       toastStore.error(
-        "Erro na Execução",
+        "Execution Error",
         String(e || "Falha ao executar ferramenta"),
       );
     } finally {
@@ -229,8 +229,8 @@
     const issuer = isNew ? newMcpOAuthIssuer.trim() : tempOAuthIssuer.trim();
     if (!issuer) {
       toastStore.warning(
-        "Issuer URL Necessária",
-        "Informe o domínio base ou URL do provedor OAuth 2.1.",
+        "Issuer URL Required",
+        "Enter the base domain or URL of the OAuth 2.1 provider.",
       );
       return;
     }
@@ -255,19 +255,19 @@
           }
         }
         toastStore.success(
-          "Endpoints Descobertos (RFC 8414)",
-          "Endpoints de Autorização e Token preenchidos automaticamente.",
+          "Endpoints Discovered (RFC 8414)",
+          "Authorization and Token endpoints filled automatically.",
         );
       } else {
         toastStore.error(
-          "Descoberta Falhou",
-          res.error || "Não foi possível detectar metadados automaticamente.",
+          "Discovery Failed",
+          res.error || "Could not detect metadata automatically.",
         );
       }
     } catch (e: any) {
       toastStore.error(
-        "Erro na Descoberta",
-        String(e || "Falha na requisição"),
+        "Discovery Error",
+        String(e || "Request failed"),
       );
     } finally {
       isDiscoveringAuth = false;
@@ -313,7 +313,7 @@
     if (testAfter) {
       toastStore.success(
         t("settings.mcps.savedAuth"),
-        "Configurações de autenticação salvas com sucesso.",
+        "Authentication settings saved successfully.",
       );
       openAuthMcpId = null;
       handleTestMcp(id);
@@ -325,19 +325,19 @@
     try {
       handleSaveAuth(mcpId, false);
       toastStore.info(
-        "Aguardando Autorização OAuth 2.1",
-        "O navegador foi aberto com PKCE (S256). Conclua o login na aba do navegador.",
+        "Awaiting OAuth 2.1 Authorization",
+        "Browser opened with PKCE (S256). Complete login in the browser tab.",
       );
       await pluginsStore.startOAuth2Flow(mcpId);
       toastStore.success(
-        "Conectado via OAuth 2.1",
-        "Token de acesso obtido e autenticação vinculada com sucesso.",
+        "Connected via OAuth 2.1",
+        "Access token obtained and authentication linked successfully.",
       );
       openAuthMcpId = null;
     } catch (e: any) {
       toastStore.error(
-        "Falha no OAuth 2.1",
-        String(e?.message || e || "Erro no fluxo de autorização"),
+        "OAuth 2.1 Failed",
+        String(e?.message || e || "Authorization flow error"),
       );
     } finally {
       isAuthorizingMcpId = null;
@@ -349,16 +349,16 @@
     try {
       await pluginsStore.submitManualOAuth2Code(mcpId, manualOAuthCode.trim());
       toastStore.success(
-        "Código Validado",
-        "Autenticação OAuth 2.1 finalizada com sucesso.",
+        "Code Verified",
+        "OAuth 2.1 authentication completed successfully.",
       );
       manualOAuthCode = "";
       showManualOAuthInput = false;
       openAuthMcpId = null;
     } catch (e: any) {
       toastStore.error(
-        "Código Inválido",
-        String(e?.message || e || "Falha ao trocar código"),
+        "Invalid Code",
+        String(e?.message || e || "Failed to exchange code"),
       );
     }
   }
@@ -368,13 +368,13 @@
     try {
       await pluginsStore.refreshOAuth2Token(mcpId);
       toastStore.success(
-        "Token Renovado",
-        "Novo access token obtido via refresh token.",
+        "Token Refreshed",
+        "New access token obtained via refresh token.",
       );
     } catch (e: any) {
       toastStore.error(
-        "Erro ao Renovar",
-        String(e?.message || e || "Falha no refresh"),
+        "Refresh Error",
+        String(e?.message || e || "Refresh failed"),
       );
     } finally {
       isRefreshingMcpId = null;
@@ -483,8 +483,8 @@
       const added = pluginsStore.importMcpJson(jsonInput.trim());
       if (added.length > 0) {
         toastStore.success(
-          "Configuração MCP Importada",
-          `${added.length} servidor(es) registrado(s). Conectando e descobrindo ferramentas...`,
+          "MCP Configuration Imported",
+          `${added.length} server(s) registered. Connecting and discovering tools...`,
         );
         isCreatingMcp = false;
         for (const item of added) {
@@ -492,26 +492,26 @@
         }
       } else {
         toastStore.error(
-          "Erro na importação",
-          "Nenhum servidor válido encontrado no JSON.",
+          "Import Error",
+          "No valid server found in JSON.",
         );
       }
     } catch (e: any) {
       toastStore.error(
-        "JSON Inválido",
-        e?.message || "Verifique a sintaxe do JSON.",
+        "Invalid JSON",
+        e?.message || "Check the JSON syntax.",
       );
     }
   }
 
   function formatExpiresAt(expiresAt?: number): string {
-    if (!expiresAt) return "Não especificado";
+    if (!expiresAt) return "Not specified";
     const diffMs = expiresAt - Date.now();
-    if (diffMs <= 0) return "Expirado (renovação automática ativa)";
+    if (diffMs <= 0) return "Expired (auto-refresh active)";
     const diffMin = Math.round(diffMs / 60000);
-    if (diffMin < 60) return `Expira em ~${diffMin} min`;
+    if (diffMin < 60) return `Expires in ~${diffMin} min`;
     const diffHours = Math.round(diffMin / 60);
-    return `Expira em ~${diffHours} h`;
+    return `Expires in ~${diffHours} h`;
   }
 </script>
 
@@ -524,7 +524,7 @@
           isCreatingMcp = true;
           createMode = "form";
         }}
-        class="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-[#262626] to-[#232323] border border-emerald-500/30 hover:border-emerald-500/50 flex items-center justify-between text-left transition-all cursor-pointer group shadow-sm"
+        class="p-3.5 rounded-2xl bg-[#121212] hover:bg-white/[0.06] border border-white/25 hover:border-white/45 flex items-center justify-between text-left transition-all cursor-pointer group"
       >
         <div class="flex items-center gap-3">
           <div
@@ -539,7 +539,7 @@
               {t("settings.mcps.connectNew")}
             </h5>
             <p class="text-[11px] text-zinc-400 font-sans">
-              Formulário manual (SSE / stdio / OAuth 2.1)
+              Manual form (SSE / stdio / OAuth 2.1)
             </p>
           </div>
         </div>
@@ -551,7 +551,7 @@
           isCreatingMcp = true;
           createMode = "json";
         }}
-        class="p-3.5 rounded-2xl bg-gradient-to-r from-purple-500/15 via-[#262626] to-[#232323] border border-purple-500/30 hover:border-purple-500/50 flex items-center justify-between text-left transition-all cursor-pointer group shadow-sm"
+        class="p-3.5 rounded-2xl bg-[#121212] hover:bg-white/[0.06] border border-white/25 hover:border-white/45 flex items-center justify-between text-left transition-all cursor-pointer group"
       >
         <div class="flex items-center gap-3">
           <div
@@ -563,10 +563,10 @@
             <h5
               class="text-xs font-semibold text-zinc-100 flex items-center gap-1.5"
             >
-              Colar JSON (mcpServers)
+              Paste JSON (mcpServers)
             </h5>
             <p class="text-[11px] text-zinc-400 font-sans">
-              Configuração JSON do Claude / MCP
+              Claude / MCP JSON configuration
             </p>
           </div>
         </div>
@@ -576,7 +576,7 @@
 
   {#if isCreatingMcp}
     <div
-      class="p-4 rounded-2xl bg-[#232323]/95 border border-emerald-500/35 shadow-lg space-y-3 animate-fade-in"
+      class="p-4 rounded-2xl bg-[#121212]/95 border {createMode === 'json' ? 'border-purple-500/40' : 'border-emerald-500/35'} shadow-lg space-y-3 animate-fade-in"
     >
       <div
         class="flex items-center justify-between pb-1 border-b border-white/[0.06]"
@@ -590,7 +590,7 @@
               ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
               : 'text-zinc-400 hover:text-zinc-200'}"
           >
-            Formulário
+            Form
           </button>
           <button
             type="button"
@@ -600,7 +600,7 @@
               ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40'
               : 'text-zinc-400 hover:text-zinc-200'}"
           >
-            Colar JSON (mcpServers)
+            Paste JSON (mcpServers)
           </button>
         </div>
         <button
@@ -670,7 +670,7 @@
           <label
             class="text-[11px] text-zinc-300 font-semibold flex items-center gap-1.5"
           >
-            <Lock class="w-3 h-3 text-emerald-400" /> Método de Autenticação
+            <Lock class="w-3 h-3 text-emerald-400" /> Authentication Method
           </label>
           <div
             class="grid grid-cols-3 gap-1.5 p-1 bg-[#1e1e1e] rounded-xl border border-white/[0.08] text-xs"
@@ -683,7 +683,7 @@
                 ? 'bg-white/[0.12] text-zinc-100 shadow-sm'
                 : 'text-zinc-400 hover:text-zinc-200'}"
             >
-              Sem Auth
+              No Auth
             </button>
             <button
               type="button"
@@ -721,7 +721,7 @@
               id="new-mcp-key"
               type="password"
               bind:value={newMcpApiKey}
-              placeholder="Token ou Chave de API (ex: staggi-secret-api-key-2026)"
+              placeholder="Token or API Key (e.g. staggi-secret-api-key-2026)"
               class="w-full rounded-xl bg-[#282828] border border-white/[0.1] px-3.5 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500/60"
             />
           </div>
@@ -733,7 +733,7 @@
               <span
                 class="font-semibold text-sky-300 flex items-center gap-1.5"
               >
-                <ShieldCheck class="w-4 h-4 text-sky-400" /> OAuth 2.1 Automático
+                <ShieldCheck class="w-4 h-4 text-sky-400" /> Automatic OAuth 2.1
                 (Zero Config)
               </span>
               <span class="text-[10px] text-sky-400/80 font-mono"
@@ -742,9 +742,9 @@
             </div>
 
             <p class="text-[11px] text-zinc-300 leading-relaxed">
-              Basta informar a URL do servidor acima. A descoberta de rotas,
-              registro dinâmico do cliente e o fluxo PKCE no navegador acontecem
-              de forma 100% automática ao cadastrar.
+              Just enter the server URL above. Endpoint discovery, dynamic client
+              registration, and browser PKCE flow happen 100% automatically on
+              registration.
             </p>
 
             <details class="pt-1 text-[11px] text-zinc-400">
@@ -752,7 +752,7 @@
                 class="cursor-pointer hover:text-zinc-200 select-none flex items-center gap-1"
               >
                 <span
-                  >Parâmetros avançados (opcional / detecção automática)</span
+                  >Advanced parameters (optional / auto-discovery)</span
                 >
               </summary>
               <div class="space-y-2 pt-2.5">
@@ -760,7 +760,7 @@
                   <input
                     type="text"
                     bind:value={newMcpOAuthIssuer}
-                    placeholder="Issuer / URL Base (opcional)"
+                    placeholder="Issuer / Base URL (optional)"
                     class="flex-1 rounded-lg bg-[#282828] border border-white/[0.1] px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-sky-400"
                   />
                   <button
@@ -848,9 +848,9 @@
       {:else}
         <div class="space-y-2">
           <p class="text-[11px] text-zinc-300 font-sans">
-            Cole a configuração do seu servidor no formato padrão MCP (<code
+            Paste your server configuration in standard MCP format (<code
               class="text-purple-300">mcpServers</code
-            >), incluindo opções de <code class="text-sky-300">oauth2</code> se houver:
+            >), including <code class="text-sky-300">oauth2</code> options if applicable:
           </p>
           <textarea
             bind:value={jsonInput}
@@ -872,7 +872,7 @@
               disabled={!jsonInput.trim()}
               class="flex-1 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-purple-300 text-xs font-semibold transition-all cursor-pointer disabled:opacity-40"
             >
-              Importar e Conectar Servidor
+              Import and Connect Server
             </button>
           </div>
         </div>
@@ -1032,7 +1032,7 @@
               <span
                 class="font-semibold flex items-center gap-1.5 text-zinc-100"
               >
-                <Lock class="w-3.5 h-3.5 text-emerald-400" /> Autenticação do Servidor
+                <Lock class="w-3.5 h-3.5 text-emerald-400" /> Server Authentication
                 ({mcp.name})
               </span>
               <button
@@ -1046,7 +1046,7 @@
 
             <!-- Segmented Auth Type Selector -->
             <div
-              class="grid grid-cols-3 gap-1.5 p-1 bg-[#1c1c1c] rounded-xl border border-white/[0.08]"
+              class="grid grid-cols-3 gap-1.5 p-1 bg-[#0d0d0d] rounded-xl border border-white/[0.08]"
             >
               <button
                 type="button"
@@ -1056,7 +1056,7 @@
                   ? 'bg-white/[0.12] text-zinc-100'
                   : 'text-zinc-400 hover:text-zinc-200'}"
               >
-                Sem Auth
+                No Auth
               </button>
               <button
                 type="button"
@@ -1086,8 +1086,8 @@
                   <span
                     class="text-[11px] font-medium flex items-center gap-1.5 text-amber-300"
                   >
-                    <Key class="w-3 h-3 text-amber-400" /> Chave de Acesso / Token
-                    Bearer
+                    <Key class="w-3 h-3 text-amber-400" /> Access Key / Bearer
+                    Token
                   </span>
                   <span class="text-[10px] text-zinc-400"
                     >Header: {tempAuthHeader || "Authorization"}</span
@@ -1097,7 +1097,7 @@
                   <input
                     type="password"
                     bind:value={tempApiKey}
-                    placeholder="Cole sua chave ou token estático..."
+                    placeholder="Paste your static key or token..."
                     class="flex-1 rounded-lg bg-[#1e1e1e] border border-white/[0.12] px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-amber-400"
                   />
                   <button
@@ -1105,7 +1105,7 @@
                     onclick={() => handleSaveAuth(mcp.id)}
                     class="px-3.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-xs font-semibold cursor-pointer transition-colors shrink-0"
                   >
-                    Salvar e Testar
+                    Save & Test
                   </button>
                 </div>
               </div>
@@ -1121,7 +1121,7 @@
                         <CheckCircle2 class="w-4 h-4 text-emerald-400" />
                         <div>
                           <div class="font-bold text-emerald-300 text-xs">
-                            Autenticado via OAuth 2.1
+                            Authenticated via OAuth 2.1
                           </div>
                           <div class="text-[10px] text-zinc-400">
                             {formatExpiresAt(mcp.oauth2.expiresAt)} • {mcp
@@ -1135,7 +1135,7 @@
                           onclick={() => handleRefreshOAuth(mcp.id)}
                           disabled={isRefreshingMcpId === mcp.id ||
                             !mcp.oauth2?.refreshToken}
-                          title="Renovar token agora usando Refresh Token"
+                          title="Refresh token now using Refresh Token"
                           class="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/40 cursor-pointer transition-colors flex items-center gap-1 disabled:opacity-40"
                         >
                           <RefreshCw
@@ -1143,16 +1143,16 @@
                               ? 'animate-spin'
                               : ''}"
                           />
-                          <span>Renovar Token</span>
+                          <span>Refresh Token</span>
                         </button>
                         <button
                           type="button"
                           onclick={() => handleDisconnectOAuth(mcp.id)}
-                          title="Desconectar do provedor OAuth 2.1"
+                          title="Disconnect from OAuth 2.1 provider"
                           class="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 cursor-pointer transition-colors flex items-center gap-1"
                         >
                           <LogOut class="w-3 h-3" />
-                          <span>Desconectar</span>
+                          <span>Disconnect</span>
                         </button>
                       </div>
                     </div>
@@ -1272,7 +1272,7 @@
                     <div class="grid grid-cols-2 gap-2">
                       <label class="text-[10px] text-zinc-400 mb-0.5 block">
                         <span class="block mb-0.5"
-                          >Scopes (separados por espaço)</span
+                          >Scopes (space-separated)</span
                         >
                         <input
                           type="text"
@@ -1304,8 +1304,8 @@
                     class="text-[10px] text-zinc-400 hover:text-zinc-200 underline cursor-pointer"
                   >
                     {showManualOAuthInput
-                      ? "Ocultar entrada manual"
-                      : "Não conseguiu redirecionar? Colar código de autorização manualmente"}
+                      ? "Hide manual input"
+                      : "Could not redirect? Paste authorization code manually"}
                   </button>
 
                   {#if showManualOAuthInput}
@@ -1316,14 +1316,14 @@
                         class="text-[10px] text-zinc-300 font-medium block"
                       >
                         <span class="block mb-1"
-                          >Cole o código de autorização ou a URL completa
-                          redirecionada:</span
+                          >Paste the authorization code or full redirected
+                          URL:</span
                         >
                         <div class="flex items-center gap-1.5">
                           <input
                             type="text"
                             bind:value={manualOAuthCode}
-                            placeholder="Cole aqui (ex: spl_abc123 ou http://localhost:18420/oauth/callback?code=...)"
+                            placeholder="Paste here (e.g. spl_abc123 or http://localhost:18420/oauth/callback?code=...)"
                             class="flex-1 rounded-lg bg-[#262626] border border-white/[0.1] px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-sky-400 font-mono font-normal"
                           />
                           <button
@@ -1332,7 +1332,7 @@
                             disabled={!manualOAuthCode.trim()}
                             class="px-3 py-1.5 rounded-lg bg-sky-500/25 hover:bg-sky-500/35 border border-sky-500/40 text-sky-200 text-xs font-semibold cursor-pointer transition-colors disabled:opacity-40"
                           >
-                            Trocar Código
+                            Exchange Code
                           </button>
                         </div>
                       </label>
@@ -1346,7 +1346,7 @@
                     onclick={() => handleSaveAuth(mcp.id, false)}
                     class="px-4 py-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.12] text-zinc-200 text-xs font-semibold cursor-pointer transition-colors"
                   >
-                    Salvar Parâmetros
+                    Save Parameters
                   </button>
                 </div>
               </div>
@@ -1355,15 +1355,15 @@
                 class="p-3 rounded-xl bg-white/[0.04] text-center space-y-2 text-zinc-400"
               >
                 <p class="text-xs">
-                  Este servidor será acessado publicamente sem cabeçalhos de
-                  autenticação.
+                  This server will be accessed publicly without authentication
+                  headers.
                 </p>
                 <button
                   type="button"
                   onclick={() => handleSaveAuth(mcp.id)}
                   class="px-4 py-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.12] text-zinc-200 text-xs font-semibold cursor-pointer transition-colors"
                 >
-                  Salvar
+                  Save
                 </button>
               </div>
             {/if}
@@ -1401,10 +1401,10 @@
                 class="font-semibold text-purple-300 flex items-center gap-1.5"
               >
                 <Wrench class="w-3.5 h-3.5 text-purple-400" />
-                Ferramentas Disponíveis ({mcp.tools.length})
+                Available Tools ({mcp.tools.length})
               </span>
               <span class="text-[10px] text-zinc-400 font-sans"
-                >Protocolo MCP Ativo</span
+                >MCP Protocol Active</span
               >
             </div>
             <div

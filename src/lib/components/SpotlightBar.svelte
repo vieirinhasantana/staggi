@@ -14,7 +14,6 @@
     ArrowDownCircle,
     CheckCircle2,
     Bot,
-    Paperclip,
     UploadCloud,
     FileText,
     FileSpreadsheet,
@@ -25,6 +24,8 @@
     MicOff
   } from "@lucide/svelte";
   import { onDestroy } from "svelte";
+  import { fly } from "svelte/transition";
+  import { cubicOut } from "svelte/easing";
   import { toastStore } from "$lib/services/toastService.svelte";
   import { startThresholdWindowDrag } from "$lib/utils/windowDrag";
   import { pluginsStore, getSkillSlug, type SkillDefinition } from "$lib/services/pluginsState.svelte";
@@ -35,7 +36,9 @@
   import {
     startLiveVoiceRecording,
     stopAndTranscribeLiveVoice,
-    cancelLiveVoiceRecording
+    cancelLiveVoiceRecording,
+    getParakeetModelStatus,
+    downloadParakeetModels
   } from "$lib/services/audioTranscriptionService";
   import type { AttachedFile } from "$lib/types";
   import { t } from "$lib/i18n";
@@ -45,20 +48,27 @@
     onSend?: (text: string, attachments?: AttachedFile[]) => void;
     onOpenSettings?: (tab?: "ai" | "gemini" | "mcps" | "skills" | "tasks") => void;
     disabled?: boolean;
+    focusSeq?: number;
   }
 
   let {
     placeholder = "Ask anything, search tickers or type / for skills...",
     onSend = () => {},
     onOpenSettings = () => {},
-    disabled = false
+    disabled = false,
+    focusSeq = 0
   }: Props = $props();
+
+  $effect(() => {
+    if (focusSeq > 0) {
+      setTimeout(() => textareaEl?.focus(), 20);
+    }
+  });
 
   let effectivePlaceholder = $derived(placeholder);
 
   let inputVal = $state("");
   let textareaEl = $state<HTMLTextAreaElement | null>(null);
-  let fileInputEl = $state<HTMLInputElement | null>(null);
 
   let attachedFiles = $state<AttachedFile[]>([]);
   let isDraggingOver = $state(false);
@@ -92,11 +102,22 @@
           recordingSeconds++;
         }, 1000);
 
-        await startLiveVoiceRecording(
+        // Check local Parakeet TDT v3 model availability before starting
+        const modelStatus = await getParakeetModelStatus();
+        if (!modelStatus.parakeet_ready) {
+          toastStore.info(
+            "Baixando Parakeet TDT v3",
+            "Preparando modelo local de transcrição (~640 MB) em ~/.staggi/models/..."
+          );
+          await downloadParakeetModels();
+          toastStore.success("Parakeet TDT v3 Pronto", "Modelo local instalado. Iniciando captura...");
+        }
+
+        const captureInfo = await startLiveVoiceRecording(
           explicitClientMatch ? explicitClientMatch[1] : undefined,
           {
             onInterimText: (liveSpeech: string) => {
-              // Realtime live speech streaming straight into the spotlight bar
+              // Realtime visual preview while native Rust dual capture records
               const base = preRecordingInput ? `${preRecordingInput} ` : "";
               inputVal = `${base}${liveSpeech}`;
               adjustHeight();
@@ -106,20 +127,27 @@
               inputVal = `${base}${chunk}`;
               adjustHeight();
             },
-            onSilenceTimeout: async (_text: string) => {
-              // Automatically stop & process when user finishes speaking (adaptive silence pause)
-              if (isRecordingMeeting) {
-                await toggleMeetingCapture();
-              }
-            },
             onError: (err: any) => {
-              console.warn("[SpotlightBar] Live speech error:", err);
+              console.warn("[SpotlightBar] Live speech preview error:", err);
             }
           },
-          2500 // 2.5s silence auto-commit
+          0, // No auto-silence cutoff so meetings & remote PC audio aren't interrupted
+          true // Capture BOTH microphone (Você) and PC system audio output
         );
 
-        toastStore.info("Live Speech Active", "Listening in real-time... Speak naturally.");
+        if (captureInfo.mic_active && captureInfo.system_audio_active) {
+          toastStore.info(
+            "Escuta Dupla Ativa (Parakeet)",
+            "Capturando Microfone (Você) + Áudio do PC. Clique novamente para transcrever e extrair tasks."
+          );
+        } else if (captureInfo.system_audio_warning) {
+          toastStore.warning(
+            "Apenas Microfone Ativo",
+            `Áudio do PC indisponível: ${captureInfo.system_audio_warning}`
+          );
+        } else {
+          toastStore.info("Escuta Ativa (Parakeet)", "Gravando localmente. Clique novamente para transcrever.");
+        }
       } catch (err: any) {
         toastStore.error("Microphone Unavailable", String(err?.message || err));
         isRecordingMeeting = false;
@@ -137,26 +165,36 @@
         const outcome = await stopAndTranscribeLiveVoice();
         const spokenText = (outcome.transcript || "").trim();
 
-        // If outcome had text or we already have real-time live-streamed text in inputVal
-        const currentLiveVal = inputVal.trim();
-        let fullMessage = currentLiveVal;
+        // Always prefer the authoritative local Parakeet (+ Sortformer) transcript
+        const base = preRecordingInput ? `${preRecordingInput}\n` : "";
+        let fullMessage = spokenText ? `${base}${spokenText}`.trim() : "";
 
-        if (spokenText) {
-          const base = preRecordingInput ? `${preRecordingInput} ` : "";
-          fullMessage = `${base}${spokenText}`.trim();
+        // If multiple speakers or system audio were detected and user didn't type a slash command,
+        // route directly to /reuniao for speaker-attributed task & action-item extraction
+        if (
+          spokenText &&
+          !preRecordingInput.startsWith("/") &&
+          (outcome.speakers.length > 1 || outcome.segments.some((s) => s.source === "system"))
+        ) {
+          fullMessage = `/reuniao Extrair resumo e tasks por pessoa a partir da transcrição abaixo:\n\n${fullMessage}`;
         }
 
         if (!fullMessage) {
           toastStore.warning(
-            "No Speech Detected",
-            "No intelligible speech was captured. Please check your microphone input."
+            "Nenhuma Fala Detectada",
+            "Nenhum áudio inteligível foi capturado no microfone ou na saída do PC."
           );
           return;
         }
 
         inputVal = fullMessage;
         adjustHeight();
-        toastStore.success("Live Speech Captured", "Processing in real-time...");
+        const speakerInfo =
+          outcome.speakers.length > 0 ? ` (${outcome.speakers.join(", ")})` : "";
+        toastStore.success(
+          `Transcrito via ${outcome.engine}`,
+          `Conversa capturada${speakerInfo}. Processando...`
+        );
 
         // Auto-send immediately for instant real-time conversation processing
         if (!disabled) {
@@ -208,14 +246,6 @@
       }
     } catch (err: any) {
       console.error("[SpotlightBar] Error attaching files:", err);
-    }
-  }
-
-  function handleFileInputChange(e: Event) {
-    const input = e.target as HTMLInputElement;
-    if (input.files) {
-      handleFilesSelected(input.files);
-      input.value = "";
     }
   }
 
@@ -330,37 +360,37 @@
   ondragenter={(e) => { e.preventDefault(); isDraggingOver = true; }}
   ondragleave={(e) => { e.preventDefault(); isDraggingOver = false; }}
   ondrop={handleDrop}
-  class="win-surface-shadow relative z-30 w-full rounded-[28px] border transition-[box-shadow,border-color,background-color] duration-200 select-none cursor-grab active:cursor-grabbing {isDraggingOver ? 'border-emerald-500/80 ring-2 ring-emerald-500/40 bg-[#16271e]/98' : 'border-white/[0.14] ring-1 ring-white/[0.06] bg-[#212121]/98'} shadow-[0_2px_10px_rgba(0,0,0,0.35),0_12px_32px_-4px_rgba(0,0,0,0.55),0_24px_50px_-6px_rgba(0,0,0,0.65),inset_0_1px_0_0_rgba(255,255,255,0.15)] backdrop-blur-2xl"
+  class="win-surface-shadow relative z-30 w-full rounded-[28px] border transition-[box-shadow,border-color,background-color] duration-200 select-none cursor-grab active:cursor-grabbing {isDraggingOver ? 'border-white ring-2 ring-white/30 bg-[#141414]/98' : 'border-white/[0.14] ring-1 ring-white/[0.06] bg-[#121212]/98'} shadow-[0_4px_14px_rgba(0,0,0,0.42),0_10px_22px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_0_rgba(255,255,255,0.1)] backdrop-blur-2xl"
 >
   {#if isDraggingOver}
-    <div class="absolute inset-0 z-40 rounded-[28px] bg-[#12241a]/95 border-2 border-dashed border-emerald-500/80 backdrop-blur-xl flex flex-col items-center justify-center gap-1.5 text-emerald-300 pointer-events-none animate-fade-in">
-      <UploadCloud class="w-7 h-7 text-emerald-400 animate-bounce" />
+    <div class="absolute inset-0 z-40 rounded-[28px] bg-[#0d0d0d]/95 border-2 border-dashed border-white/60 backdrop-blur-xl flex flex-col items-center justify-center gap-1.5 text-white pointer-events-none animate-fade-in">
+      <UploadCloud class="w-7 h-7 text-white animate-bounce" />
       <span class="text-xs font-bold tracking-tight">Drop files to attach in Spotlight</span>
-      <span class="text-[10px] text-emerald-400/80 font-sans">PDFs, Spreadsheets, Audio (.mp3/.wav), Images or Reports</span>
+      <span class="text-[10px] text-zinc-400 font-sans">PDFs, Spreadsheets, Audio (.mp3/.wav), Images or Reports</span>
     </div>
   {/if}
 
   {#if attachedFiles.length > 0}
     <div class="px-5 pt-3 pb-0 flex items-center gap-1.5 flex-wrap">
       {#each attachedFiles as file (file.id)}
-        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.07] border border-white/[0.12] text-xs text-zinc-200 animate-fade-in">
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-transparent border border-white/25 text-xs text-white animate-fade-in">
           {#if getFileIconCategory(file.name, file.type) === 'pdf'}
-            <FileText class="w-3.5 h-3.5 text-rose-400 shrink-0" />
+            <FileText class="w-3.5 h-3.5 text-white shrink-0" />
           {:else if getFileIconCategory(file.name, file.type) === 'spreadsheet'}
-            <FileSpreadsheet class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <FileSpreadsheet class="w-3.5 h-3.5 text-white shrink-0" />
           {:else if getFileIconCategory(file.name, file.type) === 'image'}
-            <FileImage class="w-3.5 h-3.5 text-sky-400 shrink-0" />
+            <FileImage class="w-3.5 h-3.5 text-white shrink-0" />
           {:else if getFileIconCategory(file.name, file.type) === 'audio'}
-            <FileAudio class="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <FileAudio class="w-3.5 h-3.5 text-white shrink-0" />
           {:else}
-            <FileCode class="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+            <FileCode class="w-3.5 h-3.5 text-white shrink-0" />
           {/if}
           <span class="font-medium truncate max-w-[140px] text-[11px]">{file.name}</span>
           <span class="text-[10px] text-zinc-400 font-sans">{file.sizeFormatted}</span>
           <button
             type="button"
             onclick={() => removeAttachedFile(file.id)}
-            class="text-zinc-400 hover:text-rose-400 transition-colors cursor-pointer ml-0.5"
+            class="text-zinc-400 hover:text-white transition-colors cursor-pointer ml-0.5"
             title="Remover anexo"
           >
             <X class="w-3 h-3" />
@@ -385,21 +415,21 @@
   <div class="flex items-center justify-between px-4 pt-1 pb-3">
     <div class="flex items-center gap-2">
       {#if pluginsStore.activeMcpsCount > 0}
-        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] bg-emerald-500/10 border-emerald-500/20 text-emerald-400 select-none">
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] bg-transparent border-emerald-500/30 text-emerald-300 select-none">
           <Server class="h-3.5 w-3.5 text-emerald-400" />
           <span class="font-semibold">{pluginsStore.activeMcpsCount} {pluginsStore.activeMcpsCount === 1 ? 'MCP' : 'MCPs'}</span>
         </div>
       {/if}
 
       {#if pluginsStore.skills.length > 0}
-        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] bg-violet-500/10 border-violet-500/20 text-violet-400 select-none">
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] bg-transparent border-violet-500/30 text-violet-300 select-none">
           <Zap class="h-3.5 w-3.5 text-violet-400" />
           <span class="font-semibold">{pluginsStore.activeSkillsCount} {pluginsStore.activeSkillsCount === 1 ? 'Skill' : 'Skills'}</span>
         </div>
       {/if}
 
       {#if tasksStore.activeCount > 0 || tasksStore.isRunningAny}
-        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] bg-sky-500/10 border-sky-500/20 text-sky-400 select-none">
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] bg-transparent border-sky-500/30 text-sky-300 select-none">
           <Clock class="h-3.5 w-3.5 text-sky-400" />
           <span class="font-semibold">{tasksStore.activeCount} {tasksStore.activeCount === 1 ? 'Task' : 'Tasks'}</span>
           {#if tasksStore.isRunningAny}
@@ -419,16 +449,16 @@
             }
           }}
           title={updaterStore.status === 'downloaded' ? 'Update downloaded! Click to restart' : updaterStore.status === 'downloading' ? `Downloading update (${updaterStore.downloadProgress}%)...` : `New version v${updaterStore.availableVersion} available! Click to update`}
-          class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition-all cursor-pointer text-[11px] bg-emerald-500/20 border-emerald-500/40 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.3)] animate-pulse"
+          class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition-all cursor-pointer text-[11px] bg-transparent border-white/40 text-white animate-pulse"
         >
           {#if updaterStore.status === "downloading"}
-            <RefreshCw class="h-3.5 w-3.5 text-emerald-400 animate-spin" />
+            <RefreshCw class="h-3.5 w-3.5 text-white animate-spin" />
             <span class="font-semibold">{updaterStore.downloadProgress}%</span>
           {:else if updaterStore.status === "downloaded"}
-            <CheckCircle2 class="h-3.5 w-3.5 text-emerald-400" />
+            <CheckCircle2 class="h-3.5 w-3.5 text-white" />
             <span class="font-semibold">Restart</span>
           {:else}
-            <ArrowDownCircle class="h-3.5 w-3.5 text-emerald-400" />
+            <ArrowDownCircle class="h-3.5 w-3.5 text-white" />
             <span class="font-semibold">Download v{updaterStore.availableVersion}</span>
           {/if}
         </button>
@@ -437,9 +467,9 @@
 
     <div class="flex items-center gap-2">
       <div 
-        class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] select-none {aiStore.isConfigured
-          ? 'bg-amber-500/10 border-amber-500/20 text-amber-300'
-          : 'bg-rose-500/10 border-rose-500/20 text-rose-300 animate-pulse'}"
+        class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] select-none bg-transparent {aiStore.isConfigured
+          ? 'border-amber-500/30 text-amber-300'
+          : 'border-rose-500/40 text-rose-300 animate-pulse'}"
       >
         <Bot class="w-3.5 h-3.5 {aiStore.isConfigured ? 'text-amber-400' : 'text-rose-400'}" />
         <span class="font-semibold">{aiStore.currentModelInfo?.name || aiStore.model}</span>
@@ -450,7 +480,7 @@
         onclick={toggleMeetingCapture}
         disabled={isTranscribingAudio}
         title={isTranscribingAudio ? "Finalizing real-time transcript..." : isRecordingMeeting ? "Streaming speech in real-time... Click to finish or pause speaking" : "Start real-time voice streaming (microphone)"}
-        class="flex h-8 items-center gap-1.5 px-2.5 rounded-lg transition-all cursor-pointer relative disabled:opacity-60 {isRecordingMeeting ? 'bg-rose-500/25 text-rose-300 border border-rose-500/50 shadow-[0_0_12px_rgba(244,63,94,0.3)] animate-pulse' : isTranscribingAudio ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.08]'}"
+        class="flex h-8 items-center gap-1.5 px-2.5 rounded-lg transition-all cursor-pointer relative disabled:opacity-60 {isRecordingMeeting ? 'bg-transparent text-rose-300 border border-rose-500/50 animate-pulse' : isTranscribingAudio ? 'bg-transparent text-amber-300 border border-amber-500/30' : 'text-zinc-400 hover:text-white hover:bg-white/[0.08]'}"
       >
         {#if isTranscribingAudio}
           <RefreshCw class="w-3.5 h-3.5 text-amber-400 animate-spin" />
@@ -469,29 +499,6 @@
 
       <button 
         type="button"
-        onclick={() => fileInputEl?.click()}
-        title="Attach files for analysis (PDF, CSV, Spreadsheets, Audio .mp3/.wav, Images or TXT)"
-        class="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.08] transition-colors cursor-pointer relative"
-      >
-        <Paperclip class="w-4 h-4" />
-        {#if attachedFiles.length > 0}
-          <span class="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 rounded-full bg-emerald-500 text-[9px] font-bold text-white flex items-center justify-center shadow-sm">
-            {attachedFiles.length}
-          </span>
-        {/if}
-      </button>
-
-      <input
-        bind:this={fileInputEl}
-        type="file"
-        multiple
-        accept=".pdf,.csv,.xlsx,.xls,.tsv,.txt,.json,.md,.yaml,.yml,.png,.jpg,.jpeg,.webp,.mp3,.m4a,.wav,.ogg,.webm,.flac,.aac"
-        onchange={handleFileInputChange}
-        class="hidden"
-      />
-
-      <button 
-        type="button"
         onclick={() => onOpenSettings("ai")}
         title="Open Settings (AI Providers, Models, MCPs, Skills)"
         class="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.08] transition-colors cursor-pointer"
@@ -503,7 +510,7 @@
         type="button"
         onclick={handleSend}
         disabled={(!inputVal.trim() && attachedFiles.length === 0) || disabled}
-        title={disabled ? "Aguarde a resposta atual..." : "Enviar mensagem"}
+        title={disabled ? "Waiting for current response..." : "Send message"}
         class="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black shadow-[0_2px_8px_rgba(0,0,0,0.25)] transition-all hover:bg-zinc-200 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white disabled:active:scale-100 cursor-pointer"
       >
         <ArrowUp class="h-4 w-4 stroke-[2.6]" />
@@ -513,11 +520,12 @@
 
   {#if isSlashCommandActive && matchingSkills.length > 0}
     <div
-      class="absolute left-3 right-3 top-[102%] z-50 rounded-2xl border border-violet-500/35 bg-[#1c1c1c]/98 p-2.5 shadow-[0_16px_40px_rgba(0,0,0,0.7)] backdrop-blur-2xl space-y-1.5 animate-fade-in text-xs select-none"
+      transition:fly={{ y: -6, duration: 160, easing: cubicOut }}
+      class="absolute left-3 right-3 top-[102%] z-50 rounded-2xl border border-white/[0.14] bg-[#121212]/98 p-2.5 shadow-[0_16px_40px_rgba(0,0,0,0.85)] backdrop-blur-2xl space-y-1.5 text-xs select-none"
     >
       <div class="flex items-center justify-between px-2 py-1 border-b border-white/[0.08] text-[11px] text-zinc-400">
-        <span class="flex items-center gap-1.5 text-violet-300 font-semibold">
-          <Zap class="w-3.5 h-3.5 text-violet-400" />
+        <span class="flex items-center gap-1.5 text-white font-semibold">
+          <Zap class="w-3.5 h-3.5 text-white" />
           Trigger Analytical Skill ({matchingSkills.length})
         </span>
         <span class="text-[10px] text-zinc-500 font-sans">
@@ -537,12 +545,12 @@
               if (e.key === "Enter" || e.key === " ") selectSkill(skill);
             }}
             class="flex items-start justify-between p-2.5 rounded-xl transition-all cursor-pointer {selectedSlashIndex === idx
-              ? 'bg-violet-500/20 border border-violet-500/40 text-violet-100 shadow-sm'
+              ? 'bg-transparent border border-white/40 text-white shadow-sm'
               : 'hover:bg-white/[0.05] border border-transparent text-zinc-300'}"
           >
             <div class="space-y-0.5 min-w-0 flex-1">
               <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold {selectedSlashIndex === idx ? 'bg-violet-500 text-white shadow-sm' : 'bg-white/[0.08] text-violet-300'}">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold {selectedSlashIndex === idx ? 'bg-white text-[#0d0d0d] shadow-sm' : 'bg-transparent border border-white/25 text-white'}">
                   /{slug}
                 </span>
                 <span class="font-semibold text-xs text-zinc-200 truncate">{skill.name}</span>
@@ -557,7 +565,7 @@
               </p>
             </div>
             {#if selectedSlashIndex === idx}
-              <span class="text-[10px] text-violet-400 font-sans self-center pl-2 shrink-0">
+              <span class="text-[10px] text-white/70 font-sans self-center pl-2 shrink-0">
                 ↵ Enter
               </span>
             {/if}

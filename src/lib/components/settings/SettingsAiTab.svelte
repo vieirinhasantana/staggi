@@ -231,7 +231,7 @@
             bind:value={localBedrockAccessKey}
             onblur={syncBedrockInputs}
             placeholder="AKIAIOSFODNN7EXAMPLE"
-            class="w-full rounded-xl bg-[#1c1c1c] border border-white/[0.12] px-3.5 py-2 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-orange-400/60 font-mono shadow-inner"
+            class="w-full rounded-xl bg-[#0d0d0d] border border-white/[0.12] px-3.5 py-2 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-orange-400/60 font-mono shadow-inner"
           />
         </div>
 
@@ -245,7 +245,7 @@
             bind:value={localBedrockSecretKey}
             onblur={syncBedrockInputs}
             placeholder="wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
-            class="w-full rounded-xl bg-[#1c1c1c] border border-white/[0.12] px-3.5 py-2 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-orange-400/60 font-mono shadow-inner"
+            class="w-full rounded-xl bg-[#0d0d0d] border border-white/[0.12] px-3.5 py-2 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-orange-400/60 font-mono shadow-inner"
           />
         </div>
       </div>
@@ -260,10 +260,10 @@
               id="bedrock-region"
               bind:value={localBedrockRegion}
               onchange={syncBedrockInputs}
-              class="w-full appearance-none rounded-xl bg-[#1c1c1c] border border-white/[0.12] px-3.5 py-2 text-xs text-zinc-100 focus:outline-none focus:border-orange-400/60 font-sans cursor-pointer"
+              class="w-full appearance-none rounded-xl bg-[#0d0d0d] border border-white/[0.12] px-3.5 py-2 text-xs text-zinc-100 focus:outline-none focus:border-orange-400/60 font-sans cursor-pointer"
             >
               {#each AWS_REGIONS as reg}
-                <option value={reg.id} class="bg-[#1c1c1c] text-zinc-100 py-1">
+                <option value={reg.id} class="bg-[#0d0d0d] text-zinc-100 py-1">
                   {reg.name}
                 </option>
               {/each}
@@ -284,7 +284,7 @@
             bind:value={localBedrockSessionToken}
             onblur={syncBedrockInputs}
             placeholder="Optional for temporary credentials"
-            class="w-full rounded-xl bg-[#1c1c1c] border border-white/[0.08] px-3.5 py-2 text-xs text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-orange-400/40 shadow-inner"
+            class="w-full rounded-xl bg-[#0d0d0d] border border-white/[0.08] px-3.5 py-2 text-xs text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-orange-400/40 shadow-inner"
           />
         </div>
       </div>

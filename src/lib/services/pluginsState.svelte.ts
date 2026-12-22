@@ -105,6 +105,51 @@ const DEFAULT_MCPS: McpServerItem[] = [
 
 const DEFAULT_SKILLS: SkillDefinition[] = [
   {
+    id: "skill-today",
+    name: "Today — Morning Advisor Brief",
+    slug: "today",
+    mcpDependency: "staggi-portfolio / Market Intelligence",
+    active: true,
+    description: "Mini dashboard de início do dia: clientes prioritários para atacar, resumo dos mercados e próximos eventos.",
+    systemPrompt: ""
+  },
+  {
+    id: "skill-overview",
+    name: "Market & Portfolio Overview",
+    slug: "overview",
+    mcpDependency: "Market Intelligence",
+    active: true,
+    description: "Exibe resumo de mercado, prioridades do assessor, notícias e drivers macro inline no chat.",
+    systemPrompt: ""
+  },
+  {
+    id: "skill-markets",
+    name: "Markets & Watchlist",
+    slug: "markets",
+    mcpDependency: "Market Intelligence",
+    active: true,
+    description: "Exibe watchlist, cotações e gráfico histórico de ativos inline no chat.",
+    systemPrompt: ""
+  },
+  {
+    id: "skill-portfolios",
+    name: "Portfolios & Reviews",
+    slug: "portfolios",
+    mcpDependency: "staggi-portfolio",
+    active: true,
+    description: "Exibe carteiras, alocação, posições e checklist de análise inline no chat.",
+    systemPrompt: ""
+  },
+  {
+    id: "skill-research",
+    name: "Research & Calendar",
+    slug: "research",
+    mcpDependency: "Market Intelligence",
+    active: true,
+    description: "Exibe histórias de notícias, macro drivers e calendário econômico inline no chat.",
+    systemPrompt: ""
+  },
+  {
     id: "skill-pitchbook",
     name: "One-Pager & Pitchbook Institucional",
     slug: "pitchbook",
@@ -128,25 +173,24 @@ Quando o usuário acionar /pitchbook ou solicitar um pitchbook/one-pager para um
     slug: "reuniao",
     mcpDependency: "staggi-portfolio / Meetings",
     active: true,
-    description: "Escuta reuniões presenciais e remotas (áudio híbrido), transcreve com faster-whisper e extrai ata fiduciária estruturada (objetivos, liquidez, vetos, compromissos) com memória semântica pgvector.",
-    systemPrompt: `DIRETIVA DA SKILL /reuniao — ATA & MEMÓRIA FIDUCIÁRIA DE REUNIÃO COM CLIENTE:
-Quando o usuário acionar /reuniao ou solicitar escutar, gravar, processar ou consultar reuniões com clientes:
-1. CAPTURA HÍBRIDA & GRAVAÇÃO AO VIVO:
-   - Para iniciar escuta: utilize a ferramenta 'start_live_meeting_capture(client_id, meeting_title, mode="HYBRID")'. O modo HYBRID captura tanto o microfone local (reunião presencial) quanto o áudio de chamadas remotas (Google Meet, Zoom, Teams no macOS).
-   - Para verificar status: use 'get_live_meeting_capture_status(session_id)'.
-   - Para encerrar escuta: acione 'stop_live_meeting_capture(session_id, auto_transcribe=True, auto_extract=True)'. O áudio é normalizado via ffmpeg, transcrito com faster-whisper e a ata é extraída automaticamente.
+    description: "Escuta reuniões presenciais e remotas (captura dupla: microfone + saída de áudio do PC), transcreve localmente com NVIDIA Parakeet TDT v3 + diarização Sortformer e extrai ata fiduciária e tasks por participante.",
+    systemPrompt: `DIRETIVA DA SKILL /reuniao — ATA, TASKS POR PESSOA & MEMÓRIA FIDUCIÁRIA DE REUNIÃO:
+Quando o usuário acionar /reuniao ou solicitar escutar, gravar, processar ou converter reuniões/áudios em tasks:
+1. CAPTURA DUPLA NATIVA & TRANSCRIÇÃO LOCAL (PARAKEET TDT v3 + SORTFORMER):
+   - O áudio é capturado localmente em duas faixas separadas: Microfone (identificado como "Você") e Saída de Áudio do PC (Google Meet, Zoom, Teams — separado por pessoa via Sortformer como "Pessoa 1", "Pessoa 2", etc.), transcrito 100% offline com NVIDIA Parakeet TDT v3.
+   - Se uma ferramenta MCP de reunião estiver ativa e aplicável, pode ser usada para persistência em memória histórica.
 2. INGESTÃO DE ÁUDIO OU TRANSCRIÇÃO:
-   - Se o usuário enviar ou anexar um arquivo de áudio (.mp3, .m4a, .wav, .ogg, .webm): utilize 'transcribe_and_record_client_meeting(client_id, audio_file_path, meeting_title, ...)'.
-   - Se o usuário fornecer texto transcrito ou anotações: use 'record_client_meeting(client_id, raw_transcript, meeting_title, ...)'.
+   - Se o usuário enviar ou anexar um arquivo de áudio (.mp3, .m4a, .wav, .ogg, .webm): utilize 'transcribe_and_record_client_meeting(client_id, audio_file_path, meeting_title, ...)' quando o MCP estiver conectado, ou processe diretamente a transcrição local do Parakeet.
+   - Se o usuário fornecer texto transcrito (com marcadores [MM:SS] Você / Pessoa 1 / Pessoa 2): preserve rigorosamente quem disse o quê.
 3. FIDELIDADE ESTRITA À TRANSCRIÇÃO REAL (PROIBIDO INVENTAR DADOS):
-   - Extraia EXCLUSIVAMENTE o que foi efetivamente falado na transcrição real fornecida ou retornada pela ferramenta MCP.
-   - NUNCA invente nomes de clientes, valores, objetivos, ativos vetados ou compromissos fictícios. Se um tópico (como vetos ou liquidez) não tiver sido mencionado na fala real, indique "Não mencionado" — e se nenhuma transcrição válida tiver sido capturada, informe claramente que não houve áudio/transcrição disponível.
-   - Quando houver conteúdo de reunião real, estruture de forma executiva:
-     * **Resumo Executivo**: síntese fiel do que foi dito.
+   - Extraia EXCLUSIVAMENTE o que foi efetivamente falado na transcrição real fornecida.
+   - NUNCA invente nomes, valores, objetivos, ativos vetados ou compromissos fictícios. Se um tópico não tiver sido mencionado, indique "Não mencionado".
+   - Estruture de forma objetiva e acionável:
+     * **Resumo Executivo**: síntese fiel do que foi discutido.
+     * **Tasks & Action Items por Participante**: lista clara de tarefas extraídas da conversa, indicando o responsável (ex: Você, Pessoa 1, Pessoa 2), a ação concreta e o prazo citado (se houver).
      * **Objetivos Financeiros**: metas efetivamente mencionadas.
      * **Necessidades & Prazos de Liquidez**: valores e datas citados (se houver).
      * **Sentimento de Risco & Vetos**: ativos ou setores explicitamente vetados na fala (se houver).
-     * **Compromissos & Próximos Passos**: Action Items reais combinados na conversa.
 4. CONSULTA HISTÓRICA & BUSCA SEMÂNTICA:
    - Use 'search_client_meeting_memory(client_id, query)' para buscar o que foi acordado em reuniões anteriores via pgvector.
    - Use 'list_client_meeting_history(client_id)' ou 'get_client_meeting_detail(meeting_id)' para atas anteriores.`
