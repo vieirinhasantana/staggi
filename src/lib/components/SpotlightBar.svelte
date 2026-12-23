@@ -185,16 +185,16 @@
 
         if (captureInfo.mic_active && captureInfo.system_audio_active) {
           toastStore.info(
-            "Escuta Dupla Ativa (Parakeet)",
-            "Capturando Microfone (Você) + Áudio do PC. Clique novamente para transcrever e extrair tasks."
+            "Dual Audio Capture Active (Parakeet)",
+            "Capturing Microphone (You) + System Audio. Click again to transcribe and extract tasks."
           );
         } else if (captureInfo.system_audio_warning) {
           toastStore.warning(
-            "Apenas Microfone Ativo",
-            `Áudio do PC indisponível: ${captureInfo.system_audio_warning}`
+            "Microphone Only",
+            `System audio unavailable: ${captureInfo.system_audio_warning}`
           );
         } else {
-          toastStore.info("Escuta Ativa (Parakeet)", "Gravando localmente. Clique novamente para transcrever.");
+          toastStore.info("Audio Capture Active (Parakeet)", "Recording locally. Click again to transcribe.");
         }
       } catch (err: any) {
         toastStore.error("Microphone Unavailable", String(err?.message || err));
@@ -231,15 +231,15 @@
           !preRecordingInput.startsWith("/") &&
           (outcome.speakers.length > 1 || outcome.segments.some((s) => s.source === "system"))
         ) {
-          fullMessage = `/reuniao Extrair resumo e tasks (aguardando minha confirmação) a partir da transcrição abaixo:\n\n${fullMessage}`;
+          fullMessage = `/meeting Extract summary and tasks (awaiting my confirmation) from the transcript below:\n\n${fullMessage}`;
         } else if (spokenText && !preRecordingInput.startsWith("/")) {
           fullMessage = `[VOICE_TRANSCRIPT]\n${fullMessage}`;
         }
 
         if (!fullMessage) {
           toastStore.warning(
-            "Nenhuma Fala Detectada",
-            "Nenhum áudio inteligível foi capturado no microfone ou na saída do PC."
+            "No Speech Detected",
+            "No intelligible audio was captured from microphone or system output."
           );
           return;
         }
@@ -249,8 +249,8 @@
         const speakerInfo =
           outcome.speakers.length > 0 ? ` (${outcome.speakers.join(", ")})` : "";
         toastStore.success(
-          `Transcrito via ${outcome.engine}`,
-          `Conversa capturada${speakerInfo}. Processando...`
+          `Transcribed via ${outcome.engine}`,
+          `Conversation captured${speakerInfo}. Processing...`
         );
 
         // Auto-send immediately for instant real-time conversation processing

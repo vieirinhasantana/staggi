@@ -100,27 +100,27 @@ class UpdaterService {
         this.releaseNotes = update.body || "";
         this.status = "available";
         toastStore.info(
-          "Atualização Disponível",
-          `A versão v${update.version} está disponível no GitHub para download.`
+          "Update Available",
+          `Version v${update.version} is available on GitHub for download.`
         );
       } else {
         this.status = "up-to-date";
         if (!silent) {
           toastStore.success(
-            "Staggi Atualizado",
-            `Você já está utilizando a versão mais recente (v${this.currentVersion}).`
+            "Staggi Up to Date",
+            `You are already running the latest version (v${this.currentVersion}).`
           );
         }
       }
     } catch (err: any) {
-      console.warn("[Updater] Verificação de atualização falhou:", err);
+      console.warn("[Updater] Update check failed:", err);
       this.errorMessage =
         err?.message ||
-        "Não foi possível verificar atualizações no momento. Verifique a conexão com a internet.";
+        "Unable to check for updates right now. Please verify your internet connection.";
       this.status = silent ? "idle" : "error";
       if (!silent) {
         toastStore.warning(
-          "Verificação de Atualização",
+          "Update Check",
           this.errorMessage
         );
       }

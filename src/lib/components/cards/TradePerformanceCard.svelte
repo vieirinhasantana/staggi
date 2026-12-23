@@ -28,30 +28,30 @@
   <!-- KPI Strip -->
   <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
     <div class="rounded-xl bg-white/[0.04] border border-white/[0.07] p-2.5">
-      <div class="text-[10px] text-zinc-400 uppercase">P&L Realizado + Aberto</div>
+      <div class="text-[10px] text-zinc-400 uppercase">Realized + Unrealized P&L</div>
       <div class="text-xs font-mono font-bold text-zinc-100 mt-0.5">{data.realizedPnl}</div>
-      <div class="text-[10px] font-mono text-zinc-400">Aberto: {data.unrealizedPnl}</div>
+      <div class="text-[10px] font-mono text-zinc-400">Unrealized: {data.unrealizedPnl}</div>
     </div>
 
     <div class="rounded-xl bg-emerald-500/[0.08] border border-emerald-500/20 p-2.5">
       <div class="flex items-center gap-1 text-[10px] text-emerald-300 uppercase">
-        <Coins class="w-3 h-3" /> Dividendos / JCP
+        <Coins class="w-3 h-3" /> Dividends / Payouts
       </div>
       <div class="text-xs font-mono font-bold text-emerald-300 mt-0.5">{data.dividendsTotal}</div>
       <div class="text-[10px] font-mono text-emerald-400/80">YoC: {data.yocPct}</div>
     </div>
 
     <div class="rounded-xl bg-sky-500/[0.08] border border-sky-500/20 p-2.5">
-      <div class="text-[10px] text-sky-300 uppercase">TIR Anualizada (XIRR)</div>
+      <div class="text-[10px] text-sky-300 uppercase">Annualized IRR (XIRR)</div>
       <div class="text-sm font-mono font-bold text-sky-300 mt-0.5">{data.xirrPct}</div>
-      <div class="text-[10px] text-zinc-400">Ponderado no tempo</div>
+      <div class="text-[10px] text-zinc-400">Time-weighted</div>
     </div>
 
     <div class="rounded-xl bg-white/[0.04] border border-white/[0.07] p-2.5">
-      <div class="text-[10px] text-zinc-400 uppercase">Capital Alocado</div>
+      <div class="text-[10px] text-zinc-400 uppercase">Allocated Capital</div>
       <div class="text-xs font-mono font-bold text-zinc-100 mt-0.5">{data.investedTotal}</div>
       {#if data.feeDrag}
-        <div class="text-[10px] font-mono text-amber-300/90">Fee Drag Est.: {data.feeDrag}</div>
+        <div class="text-[10px] font-mono text-amber-300/90">Est. Fee Drag: {data.feeDrag}</div>
       {/if}
     </div>
   </div>
@@ -61,13 +61,13 @@
       <table class="w-full text-xs border-collapse">
         <thead>
           <tr class="bg-white/[0.05] text-zinc-300">
-            <th class="p-2 text-left font-semibold">Ativo</th>
-            <th class="p-2 text-right font-semibold">Investido</th>
-            <th class="p-2 text-right font-semibold">Realizado</th>
-            <th class="p-2 text-right font-semibold">Não Realiz.</th>
-            <th class="p-2 text-right font-semibold text-emerald-300">Proventos</th>
+            <th class="p-2 text-left font-semibold">Asset</th>
+            <th class="p-2 text-right font-semibold">Invested</th>
+            <th class="p-2 text-right font-semibold">Realized</th>
+            <th class="p-2 text-right font-semibold">Unrealized</th>
+            <th class="p-2 text-right font-semibold text-emerald-300">Dividends</th>
             <th class="p-2 text-right font-semibold">YoC</th>
-            <th class="p-2 text-right font-semibold text-sky-300">XIRR (a.a.)</th>
+            <th class="p-2 text-right font-semibold text-sky-300">XIRR (p.a.)</th>
           </tr>
         </thead>
         <tbody>

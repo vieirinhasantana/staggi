@@ -48,15 +48,15 @@
   function sendBirthdayEmail(name: string, email: string, age?: number | null) {
     if (!email) return;
     const first = name.split(" ")[0];
-    const subject = `Feliz Aniversário, ${first}! — Staggi Wealth Advisory`;
+    const subject = `Happy Birthday, ${first}! — Staggi Wealth Advisory`;
     const body = [
-      `Olá ${first},`,
+      `Hi ${first},`,
       "",
-      `Desejamos a você um feliz aniversário${age ? ` pelos seus ${age} anos` : ""}, com muita saúde, conquistas e tranquilidade!`,
+      `Wishing you a wonderful birthday${age ? ` on turning ${age}` : ""}, filled with health, success, and peace of mind!`,
       "",
-      "Conte sempre conosco para cuidar do seu patrimônio e dos seus próximos projetos.",
+      "You can always count on us to care for your wealth and upcoming goals.",
       "",
-      "Um grande abraço,",
+      "Warm regards,",
       "Staggi Wealth Advisory",
     ].join("\n");
     openExternalUrl(`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);
@@ -67,7 +67,7 @@
     if (digits.length < 10) return;
     const waDigits = digits.length <= 11 && !digits.startsWith("55") ? `55${digits}` : digits;
     const first = name.split(" ")[0];
-    const text = `Olá ${first}! Passando para desejar um feliz aniversário, muita saúde e sucesso! Grande abraço da equipe Staggi.`;
+    const text = `Hi ${first}! Wishing you a very happy birthday, great health, and continued success! Warm regards from the Staggi team.`;
     openExternalUrl(`https://wa.me/${waDigits}?text=${encodeURIComponent(text)}`);
   }
 

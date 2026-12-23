@@ -36,7 +36,7 @@
     if (!task) return "";
     return automationEmailStore.generateHtml(
       task,
-      task.lastResult || "Nenhum resultado registrado.",
+      task.lastResult || "No result recorded.",
       emailRecipient
     );
   });

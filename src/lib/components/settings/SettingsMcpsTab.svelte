@@ -918,9 +918,9 @@
               {:else}
                 <span
                   class="px-1.5 py-0.5 rounded text-[9px] bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center gap-1 shrink-0"
-                  title="Configuração OAuth 2.1 pendente de conexão"
+                  title="OAuth 2.1 configuration pending connection"
                 >
-                  <ShieldCheck class="w-3 h-3 text-amber-400" /> OAuth 2.1 Pendente
+                  <ShieldCheck class="w-3 h-3 text-amber-400" /> OAuth 2.1 Pending
                 </span>
               {/if}
             {:else if mcp.apiKey}
@@ -981,7 +981,7 @@
             <button
               type="button"
               onclick={() => handleOpenAuth(mcp)}
-              title="Configurar Autenticação (OAuth 2.1 / API Key)"
+              title="Configure Authentication (OAuth 2.1 / API Key)"
               class="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold transition-all cursor-pointer {mcp.authType ===
                 'oauth2' || mcp.oauth2
                 ? mcp.oauth2?.accessToken

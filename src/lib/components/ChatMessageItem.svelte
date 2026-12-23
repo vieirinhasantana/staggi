@@ -290,18 +290,18 @@
       const toEmail = emailMatch ? emailMatch[0] : "";
       const accountMatch = cleanDisplayText.match(/\bSTG\d{5,}\b/i) || cta.prompt.match(/\bSTG\d{5,}\b/i);
       const subject = accountMatch
-        ? `Staggi Advisory — Proposta de Carteira (${accountMatch[0].toUpperCase()})`
-        : "Staggi Advisory — Proposta de Alocação & Rebalanceamento";
+        ? `Staggi Advisory — Portfolio Proposal (${accountMatch[0].toUpperCase()})`
+        : "Staggi Advisory — Allocation & Rebalance Proposal";
       const body = [
-        "Olá,",
+        "Hello,",
         "",
-        "Segue a proposta estruturada para sua carteira:",
+        "Please find the structured proposal for your portfolio below:",
         "",
         formatCleanEmailBody(cleanDisplayText),
         "",
-        "Fico à disposição para alinharmos os próximos passos.",
+        "Please let me know if you would like to review the next steps together.",
         "",
-        "Atenciosamente,",
+        "Best regards,",
         "Staggi Wealth Advisory",
       ].join("\n");
 
@@ -350,17 +350,17 @@
         ? `Staggi Advisory — ${clientLabel}${opportunityText ? `: ${opportunityText.slice(0, 50)}` : ""}`
         : "Staggi Advisory — Portfolio Review & Recommendation";
       const body = [
-        `Olá${clientLabel ? ` ${clientLabel.split("(")[0].trim()}` : ""},`,
+        `Hello${clientLabel ? ` ${clientLabel.split("(")[0].trim()}` : ""},`,
         "",
         opportunityText
-          ? `Durante a revisão da sua carteira, identificamos o seguinte ponto de atenção/oportunidade:\n• ${opportunityText}`
-          : "Durante a revisão da sua carteira, gostaria de alinhar os próximos passos da sua alocação:",
+          ? `During our portfolio review, we identified the following opportunity / action item:\n• ${opportunityText}`
+          : "During our portfolio review, I would like to align on the next steps for your allocation:",
         "",
-        rowContext ? `Referência: ${rowContext}` : summarySnippet,
+        rowContext ? `Reference: ${rowContext}` : summarySnippet,
         "",
-        "Podemos conversar rapidamente para avaliar os ajustes recomendados?",
+        "Would you have a few minutes to review the recommended adjustments?",
         "",
-        "Atenciosamente,",
+        "Best regards,",
         "Staggi Wealth Advisory",
       ]
         .filter((line, idx, arr) => !(line === "" && arr[idx - 1] === ""))
@@ -369,13 +369,13 @@
     } else if (contactType === "whatsapp") {
       const firstName = clientLabel ? clientLabel.split("(")[0].trim().split(" ")[0] : "";
       const waText = [
-        `Olá${firstName ? ` ${firstName}` : ""}! Tudo bem?`,
+        `Hi${firstName ? ` ${firstName}` : ""}! How are you?`,
         opportunityText
-          ? `Estava revisando sua carteira e notei este ponto: ${opportunityText}.`
+          ? `I was reviewing your portfolio and noticed this item: ${opportunityText}.`
           : rowContext
-            ? `Estava revisando sua carteira (${rowContext.slice(0, 120)}).`
-            : "Estava revisando sua carteira.",
-        "Podemos falar rapidamente hoje?",
+            ? `I was reviewing your portfolio (${rowContext.slice(0, 120)}).`
+            : "I was reviewing your portfolio.",
+        "Do you have a quick moment to talk today?",
       ].join(" ");
       url = `https://wa.me/${contactValue}?text=${encodeURIComponent(waText)}`;
     }
