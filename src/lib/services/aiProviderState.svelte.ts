@@ -540,15 +540,8 @@ export class AIProviderStore {
 
   reloadFromStorage() {
     this.provider = (getStorage(PROVIDER_STORAGE, "gemini") as AIProvider) || "gemini";
-    this.geminiApiKey = getStorage(GEMINI_KEY_STORAGE, "");
-    this.openaiApiKey = getStorage(OPENAI_KEY_STORAGE, "");
-    this.anthropicApiKey = getStorage(ANTHROPIC_KEY_STORAGE, "");
     this.ollamaBaseUrl = getStorage(OLLAMA_URL_STORAGE, "");
-
-    this.bedrockAccessKeyId = getStorage(BEDROCK_ACCESS_KEY_STORAGE, "");
-    this.bedrockSecretAccessKey = getStorage(BEDROCK_SECRET_KEY_STORAGE, "");
     this.bedrockRegion = getStorage(BEDROCK_REGION_STORAGE, "us-east-1");
-    this.bedrockSessionToken = getStorage(BEDROCK_SESSION_TOKEN_STORAGE, "");
 
     this.geminiModel = getStorage(GEMINI_MODEL_STORAGE, "gemini-2.0-flash");
     this.openaiModel = getStorage(OPENAI_MODEL_STORAGE, "gpt-4o");
@@ -562,6 +555,8 @@ export class AIProviderStore {
     this.anthropicValidated = getStorage(ANTHROPIC_VALIDATED_STORAGE, "false") === "true" || !!this.anthropicApiKey;
     this.bedrockValidated = getStorage(BEDROCK_VALIDATED_STORAGE, "false") === "true";
     this.ollamaValidated = getStorage(OLLAMA_VALIDATED_STORAGE, "false") === "true";
+
+    this.hydrateSecretsFromKeyring();
   }
 }
 

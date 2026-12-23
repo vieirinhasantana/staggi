@@ -105,6 +105,21 @@
   let localBedrockSessionToken = $state(aiStore.bedrockSessionToken);
   let localOllamaUrl = $state(aiStore.ollamaBaseUrl);
 
+  $effect(() => {
+    if (!localBedrockAccessKey && aiStore.bedrockAccessKeyId) {
+      localBedrockAccessKey = aiStore.bedrockAccessKeyId;
+    }
+    if (!localBedrockSecretKey && aiStore.bedrockSecretAccessKey) {
+      localBedrockSecretKey = aiStore.bedrockSecretAccessKey;
+    }
+    if (!localBedrockSessionToken && aiStore.bedrockSessionToken) {
+      localBedrockSessionToken = aiStore.bedrockSessionToken;
+    }
+    if (!localOllamaUrl && aiStore.ollamaBaseUrl) {
+      localOllamaUrl = aiStore.ollamaBaseUrl;
+    }
+  });
+
   const activeProviderMeta = $derived(
     PROVIDERS.find((p) => p.id === aiStore.provider) ?? PROVIDERS[0]
   );
