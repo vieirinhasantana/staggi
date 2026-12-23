@@ -472,9 +472,8 @@
     let outgoingPrompt = trimmed;
     if (browserSlashMatch) {
       if (!filesToSend.some((f) => f.id.startsWith("browser-"))) {
-        const captured = await captureBrowserTab(true);
+        const captured = await captureBrowserTab(false);
         if (!captured) {
-          toastStore.error("Browser Read Failed", "Could not read an active browser tab (Chrome, Safari, Arc, Brave, or Edge).");
           return;
         }
         filesToSend.push(captured);

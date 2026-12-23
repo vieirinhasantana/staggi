@@ -320,8 +320,10 @@ fn run_windows_powershell(script: &str) -> Result<String, String> {
 #[cfg(target_os = "windows")]
 fn read_windows_active_browser_metadata() -> Option<(String, String, String)> {
     let ps_script = r#"
-Add-Type -AssemblyName UIAutomationClient
-Add-Type -AssemblyName UIAutomationTypes
+try {
+  Add-Type -AssemblyName UIAutomationClient -ErrorAction SilentlyContinue
+  Add-Type -AssemblyName UIAutomationTypes -ErrorAction SilentlyContinue
+} catch {}
 
 $targets = @(
   @{ Proc = 'chrome'; Name = 'Google Chrome' },
@@ -520,41 +522,56 @@ pub async fn capture_active_browser_context() -> Result<BrowserContextPayload, S
 
     #[cfg(target_os = "windows")]
     {
-        let (browser_name, title, url) = read_windows_active_browser_metadata().ok_or_else(|| {
-            "No supported browser tab detected on Windows (Chrome, Edge, Brave, Arc, Firefox, or Opera).".to_string()
-        })?;
+        if let Some((browser_name, title, url)) = read_windows_active_browser_metadata() {
+            if let Some(fetched_text) = fetch_url_text(&url).await {
+                return Ok(BrowserContextPayload {
+                    browser_name,
+                    title,
+                    url,
+                    text: fetched_text,
+                    screenshot_base64: None,
+                    capture_mode: "fetch".to_string(),
+                    warning: None,
+                });
+            }
 
-        if let Some(fetched_text) = fetch_url_text(&url).await {
-            return Ok(BrowserContextPayload {
-                browser_name,
-                title,
-                url,
-                text: fetched_text,
-                screenshot_base64: None,
-                capture_mode: "fetch".to_string(),
-                warning: None,
-            });
+            if let Some(b64) = capture_windows_screenshot_base64() {
+                return Ok(BrowserContextPayload {
+                    browser_name,
+                    title,
+                    url,
+                    text: String::new(),
+                    screenshot_base64: Some(b64),
+                    capture_mode: "screenshot".to_string(),
+                    warning: Some(
+                        "Page requires login or blocked direct text extraction; captured visual screenshot for AI."
+                            .to_string(),
+                    ),
+                });
+            }
+
+            return Err(format!(
+                "Could not extract text or screenshot from {} ({}).",
+                title, url
+            ));
         }
 
         if let Some(b64) = capture_windows_screenshot_base64() {
             return Ok(BrowserContextPayload {
-                browser_name,
-                title,
-                url,
+                browser_name: "Browser".to_string(),
+                title: "Active Screen".to_string(),
+                url: String::new(),
                 text: String::new(),
                 screenshot_base64: Some(b64),
                 capture_mode: "screenshot".to_string(),
                 warning: Some(
-                    "Page requires login or blocked direct text extraction; captured visual screenshot for AI."
+                    "Browser metadata unavailable; captured active screen visually for AI."
                         .to_string(),
                 ),
             });
         }
 
-        Err(format!(
-            "Could not extract text or screenshot from {} ({}).",
-            title, url
-        ))
+        Err("No supported browser tab detected on Windows (Chrome, Edge, Brave, Arc, Firefox, or Opera).".to_string())
     }
 
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
