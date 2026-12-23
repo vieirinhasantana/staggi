@@ -1,5 +1,6 @@
 import { pluginsStore } from "$lib/services/pluginsState.svelte";
-import { createDemoMeta, DEMO_OVERVIEW, DEMO_REVIEWS } from "$lib/services/demoWorkspaceData";
+import { findMcpWithTool, unwrapMcpPayload } from "$lib/services/mcpBridge";
+import { createDemoMeta, DEMO_REVIEWS } from "$lib/services/demoWorkspaceData";
 import type {
   AdvisorReviewItem,
   AdvisorTodayBrief,
@@ -9,50 +10,6 @@ import type {
   QuickActionSuggestion,
   StaggiToolResponse,
 } from "$lib/types";
-
-function findMcpWithTool(toolName: string): string | null {
-  for (const mcp of pluginsStore.mcps) {
-    if (mcp.active && mcp.tools?.some((t) => t.name === toolName)) {
-      return mcp.id;
-    }
-  }
-  const fallback = pluginsStore.mcps.find(
-    (m) => m.active && Boolean(m.endpoint) && !m.endpoint.startsWith("builtin://")
-  );
-  return fallback ? fallback.id : null;
-}
-
-function unwrapMcpPayload<T>(raw: unknown): StaggiToolResponse<T> | null {
-  try {
-    if (typeof raw === "string") {
-      const parsed = JSON.parse(raw);
-      if (parsed && "data" in parsed && "meta" in parsed) return parsed as StaggiToolResponse<T>;
-    }
-    if (raw && typeof raw === "object") {
-      const obj = raw as Record<string, unknown>;
-      if ("data" in obj && "meta" in obj) return obj as unknown as StaggiToolResponse<T>;
-      const target =
-        obj.result && typeof obj.result === "object"
-          ? (obj.result as Record<string, unknown>)
-          : obj;
-      if ("data" in target && "meta" in target) {
-        return target as unknown as StaggiToolResponse<T>;
-      }
-      if (target.structuredContent && typeof target.structuredContent === "object") {
-        const sc = target.structuredContent as Record<string, unknown>;
-        if ("data" in sc && "meta" in sc) return sc as unknown as StaggiToolResponse<T>;
-      }
-      const content = target.content as Array<{ text?: string }> | undefined;
-      if (Array.isArray(content) && content[0]?.text) {
-        const parsed = JSON.parse(content[0].text);
-        if (parsed && "data" in parsed && "meta" in parsed) return parsed as StaggiToolResponse<T>;
-      }
-    }
-  } catch {
-    return null;
-  }
-  return null;
-}
 
 const DEFAULT_STEP_KEYS = [
   "load_portfolio",

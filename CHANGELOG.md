@@ -6,6 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.2.65] - 2026-12-23
+
+### Added
+- **Native Browser Tab Intelligence (`browser.rs`, `SpotlightBar.svelte`)**:
+  - Added macOS native active-browser detection (`peek_active_browser_tab`) and multi-tier context capture (`capture_active_browser_context`: Apple Events DOM/selection, clean URL text fetch, and `screencapture` visual fallback) across Chrome, Safari, Arc, Brave, and Edge.
+  - Added automatic `Auto-ready` browser tab pill in Spotlight and `/browser {question}` slash command for instant page Q&A without browser extensions.
+
+### Changed & Improved
+- **Component & Service Modularization**:
+  - Extracted shared `mcpBridge.ts` (`findMcpWithTool`, `unwrapMcpPayload`) to eliminate duplication across `marketWorkspaceService.svelte.ts` and `workflowService.svelte.ts`.
+  - Split `MarketsView.svelte` into reusable `MacroCalendarPanel.svelte` and `StrengthAndCotPanel.svelte`.
+  - Replaced duplicated MCP badge blocks in `SettingsMcpsTab.svelte` with a data-driven `MCP_BADGE_META` map and removed unused `ActionButtons.svelte` and `FreshnessIndicator.svelte`.
+
+### Fixed
+- **Tauri Package Alignment**:
+  - Pinned `@tauri-apps/api` to `~2.12.0` (`2.12.5`) in `package.json` to match Rust `tauri` crate (`v2.12.7`).
+
+---
+
 ## [0.2.55] - 2026-12-23
 
 ### Changed & Improved

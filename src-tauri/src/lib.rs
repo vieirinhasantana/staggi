@@ -12,6 +12,7 @@ use commands::ai::{
     list_ai_models, list_gemini_models, peek_and_transcribe_live_audio, start_dual_audio_capture, stop_and_transcribe_dual_audio,
     test_ai_connection, test_gemini_connection, transcribe_audio,
 };
+use commands::browser::{capture_active_browser_context, peek_active_browser_tab};
 use commands::mcp::{
     call_mcp_tool, mcp_discover_oauth_endpoints, mcp_exchange_oauth_code,
     mcp_refresh_oauth_token, mcp_register_oauth_client, mcp_start_oauth_loopback,
@@ -58,7 +59,9 @@ pub fn run() {
             mcp_register_oauth_client,
             save_and_open_pdf_report,
             save_and_open_html_report,
-            extract_pdf_text
+            extract_pdf_text,
+            peek_active_browser_tab,
+            capture_active_browser_context
         ])
         .setup(|app| {
             let show_i = MenuItem::with_id(app, "toggle", "Exibir / Ocultar Staggi", true, None::<&str>)?;

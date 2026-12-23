@@ -14,6 +14,8 @@
   import Sparkline from "./Sparkline.svelte";
   import TimeSeriesChart from "./TimeSeriesChart.svelte";
   import CandlestickChart from "./CandlestickChart.svelte";
+  import MacroCalendarPanel from "./MacroCalendarPanel.svelte";
+  import StrengthAndCotPanel from "./StrengthAndCotPanel.svelte";
   import { Search, Loader2, Zap, Calendar, Flame, Users } from "@lucide/svelte";
 
   interface Props {
@@ -91,14 +93,6 @@
     } finally {
       loadingMacroTabs = false;
     }
-  }
-
-  function heatCellClass(val: number): string {
-    if (val >= 2.0) return "bg-emerald-500/25 text-emerald-300";
-    if (val > 0.2) return "bg-emerald-500/12 text-emerald-300/90";
-    if (val <= -2.0) return "bg-rose-500/25 text-rose-300";
-    if (val < -0.2) return "bg-rose-500/12 text-rose-300/90";
-    return "bg-white/[0.04] text-white/65";
   }
 </script>
 
@@ -326,183 +320,7 @@
   </div>
 </div>
 {:else if activeSubTab === "calendar"}
-  <div class="space-y-3 px-1 py-1">
-    {#if loadingMacroTabs && calendarEvents.length === 0}
-      <div class="flex items-center gap-2 py-6 text-xs text-white/60">
-        <Loader2 class="h-3.5 w-3.5 animate-spin" />
-        <span>Loading institutional macro calendar & book sensitivity...</span>
-      </div>
-    {:else}
-      {#each calendarEvents as evt (evt.event_id)}
-        <div class="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5 space-y-2.5">
-          <div class="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="rounded bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-semibold text-white/80">{evt.country}</span>
-                <span class="text-xs font-semibold text-white">{evt.title}</span>
-                <span class="rounded-full px-2 py-0.5 text-[9.5px] font-semibold uppercase {evt.importance === 'high' ? 'bg-[#FF453A]/15 text-[#FF453A]' : 'bg-white/[0.06] text-white/60'}">
-                  {evt.importance}
-                </span>
-              </div>
-              <div class="mt-0.5 text-[11px] text-white/45">
-                {new Date(evt.scheduled_at).toLocaleString()} ({evt.timezone}) · {evt.category}
-              </div>
-            </div>
-            <div class="flex items-center gap-3 text-[11px] tabular-nums">
-              {#if evt.previous != null}
-                <div><span class="text-white/45">Prev:</span> <span class="text-white/85">{evt.previous}{evt.unit ?? ""}</span></div>
-              {/if}
-              {#if evt.consensus != null}
-                <div><span class="text-white/45">Cons:</span> <span class="font-semibold text-white">{evt.consensus}{evt.unit ?? ""}</span></div>
-              {/if}
-              {#if evt.forecast_min != null && evt.forecast_max != null}
-                <div><span class="text-white/45">Range:</span> <span class="text-white/75">{evt.forecast_min}–{evt.forecast_max}{evt.unit ?? ""}</span></div>
-              {/if}
-            </div>
-          </div>
-
-          {#if evt.playbook_hawkish || evt.playbook_dovish}
-            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
-              {#if evt.playbook_hawkish}
-                <div class="rounded-lg bg-[#FF453A]/[0.07] border border-[#FF453A]/20 px-2.5 py-1.5">
-                  <span class="font-semibold text-[#FF453A]">Hawkish / Above:</span>
-                  <span class="text-white/75"> {evt.playbook_hawkish}</span>
-                </div>
-              {/if}
-              {#if evt.playbook_dovish}
-                <div class="rounded-lg bg-[#30D158]/[0.07] border border-[#30D158]/20 px-2.5 py-1.5">
-                  <span class="font-semibold text-[#30D158]">Dovish / Below:</span>
-                  <span class="text-white/75"> {evt.playbook_dovish}</span>
-                </div>
-              {/if}
-            </div>
-          {/if}
-
-          {#if evt.affected_clients && evt.affected_clients.length > 0}
-            <div class="border-t border-white/[0.06] pt-2">
-              <div class="mb-1 text-[10px] font-semibold uppercase tracking-wider text-white/45">Book Exposure (Top by NAV)</div>
-              <div class="flex flex-wrap gap-1.5">
-                {#each evt.affected_clients as c}
-                  <button
-                    type="button"
-                    onclick={() =>
-                      onExecuteAction(
-                        {
-                          action_key: "assistant.ask_with_context",
-                          target_ref: { entity_type: "client", entity_id: c.client_id },
-                          reason_code: "MACRO_EVENT_IMPACT",
-                          availability: "available",
-                          confirmation_level: "none",
-                        },
-                        c.suggested_prompt
-                      )
-                    }
-                    class="rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 py-1 text-left text-[10.5px] text-white/85 hover:bg-white/[0.09] cursor-pointer"
-                  >
-                    <span class="font-medium">{c.client_name}</span>
-                    {#if c.account_number}<span class="text-white/45"> ({c.account_number})</span>{/if}
-                    <span class="text-white/55"> · {c.exposure_reason}</span>
-                  </button>
-                {/each}
-              </div>
-            </div>
-          {/if}
-        </div>
-      {/each}
-    {/if}
-  </div>
+  <MacroCalendarPanel events={calendarEvents} loading={loadingMacroTabs} {onExecuteAction} />
 {:else}
-  <div class="space-y-5 px-1 py-1">
-    {#if loadingMacroTabs && !strengthAndCot}
-      <div class="flex items-center gap-2 py-6 text-xs text-white/60">
-        <Loader2 class="h-3.5 w-3.5 animate-spin" />
-        <span>Computing Relative Strength Heatmap & CFTC COT positioning...</span>
-      </div>
-    {:else if strengthAndCot}
-      <!-- Relative Strength Heatmap -->
-      <div>
-        <div class="mb-2 flex items-center justify-between">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-white/55">Relative Strength Heatmap</div>
-          <div class="text-[10px] text-white/40">Composite score (1D · 1W · 1M)</div>
-        </div>
-        <div class="overflow-x-auto rounded-xl border border-white/[0.07]">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-white/[0.03] text-[10px] uppercase text-white/45">
-              <tr>
-                <th class="px-3 py-2">Asset / Sector</th>
-                <th class="px-2 py-2">Group</th>
-                <th class="px-2 py-2 text-right">1D</th>
-                <th class="px-2 py-2 text-right">1W</th>
-                <th class="px-2 py-2 text-right">1M</th>
-                <th class="px-3 py-2 text-right">Score</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-white/[0.05] tabular-nums">
-              {#each strengthAndCot.strength_items as item (item.symbol)}
-                <tr class="hover:bg-white/[0.03]">
-                  <td class="px-3 py-2 font-medium text-white/90">{item.label}</td>
-                  <td class="px-2 py-2 text-[10px] uppercase text-white/45">{item.group}</td>
-                  <td class="px-2 py-2 text-right">
-                    <span class="inline-block rounded px-1.5 py-0.5 text-[11px] font-medium {heatCellClass(item.change_1d_pct)}">
-                      {item.change_1d_pct >= 0 ? "+" : ""}{item.change_1d_pct.toFixed(2)}%
-                    </span>
-                  </td>
-                  <td class="px-2 py-2 text-right">
-                    <span class="inline-block rounded px-1.5 py-0.5 text-[11px] font-medium {heatCellClass(item.change_1w_pct)}">
-                      {item.change_1w_pct >= 0 ? "+" : ""}{item.change_1w_pct.toFixed(2)}%
-                    </span>
-                  </td>
-                  <td class="px-2 py-2 text-right">
-                    <span class="inline-block rounded px-1.5 py-0.5 text-[11px] font-medium {heatCellClass(item.change_1m_pct)}">
-                      {item.change_1m_pct >= 0 ? "+" : ""}{item.change_1m_pct.toFixed(2)}%
-                    </span>
-                  </td>
-                  <td class="px-3 py-2 text-right font-semibold {item.strength_score >= 0 ? 'text-[#30D158]' : 'text-[#FF453A]'}">
-                    {item.strength_score >= 0 ? "+" : ""}{item.strength_score.toFixed(2)}
-                  </td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- CFTC COT Institutional Positioning -->
-      <div>
-        <div class="mb-2 flex items-center justify-between">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-white/55">CFTC COT Institutional Positioning</div>
-          <div class="text-[10px] text-white/40">Non-Commercial (Managed Money) Net Contracts</div>
-        </div>
-        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {#each strengthAndCot.cot_items as cot (cot.symbol)}
-            <div class="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 space-y-1.5">
-              <div class="flex items-center justify-between gap-2">
-                <div>
-                  <div class="text-xs font-semibold text-white/95">{cot.contract}</div>
-                  <div class="text-[10px] text-white/45">{cot.asset_class} · {cot.report_date}</div>
-                </div>
-                <span
-                  class="rounded-full px-2 py-0.5 text-[9.5px] font-semibold uppercase {cot.crowding_signal === 'crowded_long'
-                    ? 'bg-amber-500/15 text-amber-300'
-                    : cot.crowding_signal === 'crowded_short'
-                      ? 'bg-sky-500/15 text-sky-300'
-                      : 'bg-white/[0.06] text-white/60'}"
-                >
-                  {cot.crowding_signal.replace("_", " ")}
-                </span>
-              </div>
-              <div class="flex items-center justify-between text-[11px] tabular-nums">
-                <span class="text-white/75">
-                  Net: <strong class="{cot.non_commercial_net >= 0 ? 'text-[#30D158]' : 'text-[#FF453A]'}">{cot.non_commercial_net.toLocaleString()}</strong>
-                </span>
-                <span class="text-white/55">% OI: {cot.net_pct_oi >= 0 ? "+" : ""}{cot.net_pct_oi.toFixed(1)}%</span>
-                <span class="text-white/55">WoW: {cot.weekly_change_net >= 0 ? "+" : ""}{cot.weekly_change_net.toLocaleString()}</span>
-              </div>
-              <p class="text-[10.5px] text-white/55">{cot.rationale}</p>
-            </div>
-          {/each}
-        </div>
-      </div>
-    {/if}
-  </div>
+  <StrengthAndCotPanel data={strengthAndCot} loading={loadingMacroTabs} />
 {/if}

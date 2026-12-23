@@ -1,6 +1,6 @@
 {
   "name": "staggi",
-  "version": "0.2.55",
+  "version": "0.2.65",
   "description": "Next-generation fiduciary AI desktop workspace for multi-asset valuation, real-time market telemetry, and Model Context Protocol (MCP) tool orchestration.",
   "type": "module",
   "author": "Vieirinha Santana",
@@ -31,7 +31,7 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@tauri-apps/api": "^2",
+    "@tauri-apps/api": "~2.12.0",
     "@tauri-apps/plugin-opener": "^2",
     "@tauri-apps/plugin-updater": "^2.14.1",
     "@types/marked": "^6.0.0",

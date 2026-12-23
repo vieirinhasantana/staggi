@@ -24,6 +24,39 @@
   import { toastStore } from "$lib/services/toastService.svelte";
   import { t } from "$lib/i18n";
 
+  const MCP_BADGE_META: Record<string, { labelKey: Parameters<typeof t>[0]; badges: string[]; linkLabel: string; linkUrl: string }> = {
+    "mcp-financedatabase": {
+      labelKey: "settings.mcps.coverage",
+      badges: ["300k+ Assets", "Equities & ETFs", "Funds & Indices"],
+      linkLabel: "FinanceDatabase Docs",
+      linkUrl: "https://www.jeroenbouma.com/projects/financedatabase/mcp",
+    },
+    "mcp-equibles-etf": {
+      labelKey: "settings.mcps.transparency",
+      badges: ["Holdings", "Portfolio Weights", "Overlap Analysis"],
+      linkLabel: "Equibles ETF API",
+      linkUrl: "https://equibles.com/etf-holdings-api",
+    },
+    "mcp-bonds": {
+      labelKey: "settings.mcps.metrics",
+      badges: ["Modified Duration", "YTM", "Rating & Convexity"],
+      linkLabel: "Bond MCP Server",
+      linkUrl: "https://mcp.so/servers/bond-mcp-server",
+    },
+    "mcp-treasury-yields": {
+      labelKey: "settings.mcps.usCurve",
+      badges: ["1M to 30Y", "Spread 10Y-2Y", "Risk-Free Benchmark"],
+      linkLabel: "Treasury Yields MCP",
+      linkUrl: "https://treasury-yields-rates-today-mcp.lipmichal.workers.dev",
+    },
+    "mcp-tickerinside": {
+      labelKey: "settings.mcps.smartMoney",
+      badges: ["SEC Form 4", "Director Purchases", "Whale Tracking"],
+      linkLabel: "TickerInside MCP",
+      linkUrl: "https://mcpservers.org/pt-BR/servers/tickerinside-com-agent",
+    },
+  };
+
   let newMcpName = $state("");
   let newMcpEndpoint = $state("");
   let newMcpTransport = $state<"http" | "stdio" | "sse">("http");
@@ -1429,8 +1462,8 @@
                       />
                       <span
                         >{executingToolName === tool.name
-                          ? "Executando..."
-                          : "Testar"}</span
+                          ? "Running..."
+                          : "Test"}</span
                       >
                     </button>
                   </div>
@@ -1448,7 +1481,7 @@
                       <div
                         class="flex items-center justify-between text-emerald-300 font-semibold border-b border-white/[0.08] pb-1"
                       >
-                        <span>Resultado ({tool.name}):</span>
+                        <span>Result ({tool.name}):</span>
                         <button
                           type="button"
                           onclick={() => (toolExecutionResult = null)}
@@ -1470,164 +1503,24 @@
           {mcp.desc}
         </p>
 
-        {#if mcp.id === "mcp-financedatabase"}
-          <div
-            class="mt-2 pt-2 border-t border-white/[0.06] space-y-2 text-[11px]"
-          >
+        {#if MCP_BADGE_META[mcp.id]}
+          {@const badgeMeta = MCP_BADGE_META[mcp.id]}
+          <div class="mt-2 pt-2 border-t border-white/[0.06] space-y-2 text-[11px]">
             <div class="flex items-center justify-between text-zinc-300">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-zinc-400">{t("settings.mcps.coverage")}</span>
-                <span
-                  class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/25 text-[10px]"
-                  >300k+ Assets</span
-                >
-                <span
-                  class="px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-300 border border-teal-500/25 text-[10px]"
-                  >Equities & ETFs</span
-                >
-                <span
-                  class="px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/25 text-[10px]"
-                  >Funds & Indices</span
-                >
+                <span class="text-zinc-400">{t(badgeMeta.labelKey)}</span>
+                {#each badgeMeta.badges as badge}
+                  <span class="px-1.5 py-0.5 rounded bg-white/[0.06] text-zinc-200 border border-white/[0.08] text-[10px]">
+                    {badge}
+                  </span>
+                {/each}
               </div>
               <a
-                href="https://www.jeroenbouma.com/projects/financedatabase/mcp"
+                href={badgeMeta.linkUrl}
                 target="_blank"
                 class="text-[10px] text-sky-400 hover:text-sky-300 hover:underline flex items-center gap-1 shrink-0"
               >
-                <span>FinanceDatabase Docs</span>
-                <ExternalLink class="w-2.5 h-2.5" />
-              </a>
-            </div>
-          </div>
-        {/if}
-
-        {#if mcp.id === "mcp-equibles-etf"}
-          <div
-            class="mt-2 pt-2 border-t border-white/[0.06] space-y-2 text-[11px]"
-          >
-            <div class="flex items-center justify-between text-zinc-300">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-zinc-400"
-                  >{t("settings.mcps.transparency")}</span
-                >
-                <span
-                  class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 text-[10px]"
-                  >Holdings</span
-                >
-                <span
-                  class="px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/25 text-[10px]"
-                  >Portfolio Weights</span
-                >
-                <span
-                  class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/25 text-[10px]"
-                  >Overlap Analysis</span
-                >
-              </div>
-              <a
-                href="https://equibles.com/etf-holdings-api"
-                target="_blank"
-                class="text-[10px] text-emerald-400 hover:text-emerald-300 hover:underline flex items-center gap-1 shrink-0"
-              >
-                <span>Equibles ETF API</span>
-                <ExternalLink class="w-2.5 h-2.5" />
-              </a>
-            </div>
-          </div>
-        {/if}
-
-        {#if mcp.id === "mcp-bonds"}
-          <div
-            class="mt-2 pt-2 border-t border-white/[0.06] space-y-2 text-[11px]"
-          >
-            <div class="flex items-center justify-between text-zinc-300">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-zinc-400">{t("settings.mcps.metrics")}</span>
-                <span
-                  class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/25 text-[10px]"
-                  >Modified Duration</span
-                >
-                <span
-                  class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/25 text-[10px]"
-                  >YTM</span
-                >
-                <span
-                  class="px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/25 text-[10px]"
-                  >Rating & Convexity</span
-                >
-              </div>
-              <a
-                href="https://mcp.so/servers/bond-mcp-server"
-                target="_blank"
-                class="text-[10px] text-amber-400 hover:text-amber-300 hover:underline flex items-center gap-1 shrink-0"
-              >
-                <span>Bond MCP Server</span>
-                <ExternalLink class="w-2.5 h-2.5" />
-              </a>
-            </div>
-          </div>
-        {/if}
-
-        {#if mcp.id === "mcp-treasury-yields"}
-          <div
-            class="mt-2 pt-2 border-t border-white/[0.06] space-y-2 text-[11px]"
-          >
-            <div class="flex items-center justify-between text-zinc-300">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-zinc-400">{t("settings.mcps.usCurve")}</span>
-                <span
-                  class="px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-300 border border-teal-500/25 text-[10px]"
-                  >1M to 30Y</span
-                >
-                <span
-                  class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 text-[10px]"
-                  >Spread 10Y-2Y</span
-                >
-                <span
-                  class="px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/25 text-[10px]"
-                  >Risk-Free Benchmark</span
-                >
-              </div>
-              <a
-                href="https://treasury-yields-rates-today-mcp.lipmichal.workers.dev"
-                target="_blank"
-                class="text-[10px] text-teal-400 hover:text-teal-300 hover:underline flex items-center gap-1 shrink-0"
-              >
-                <span>Treasury Yields MCP</span>
-                <ExternalLink class="w-2.5 h-2.5" />
-              </a>
-            </div>
-          </div>
-        {/if}
-
-        {#if mcp.id === "mcp-tickerinside"}
-          <div
-            class="mt-2 pt-2 border-t border-white/[0.06] space-y-2 text-[11px]"
-          >
-            <div class="flex items-center justify-between text-zinc-300">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-zinc-400"
-                  >{t("settings.mcps.smartMoney")}</span
-                >
-                <span
-                  class="px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/25 text-[10px]"
-                  >SEC Form 4</span
-                >
-                <span
-                  class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 text-[10px]"
-                  >Director Purchases</span
-                >
-                <span
-                  class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/25 text-[10px]"
-                  >Whale Tracking</span
-                >
-              </div>
-              <a
-                href="https://mcpservers.org/pt-BR/servers/tickerinside-com-agent"
-                target="_blank"
-                class="text-[10px] text-purple-400 hover:text-purple-300 hover:underline flex items-center gap-1 shrink-0"
-              >
-                <span>TickerInside MCP</span>
+                <span>{badgeMeta.linkLabel}</span>
                 <ExternalLink class="w-2.5 h-2.5" />
               </a>
             </div>
