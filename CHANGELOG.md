@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.2.82] - 2026-12-23
+
+### Fixed
+- **Windows TLS & OAuth `/token` Connectivity (`Cargo.toml`, `oauth.rs`)**:
+  - Switched `reqwest` from `rustls-tls` to `default-tls` (native OS TLS / Windows Schannel & system root certificates) and included full underlying error causes on `/token` and refresh requests.
+- **Updater Error Reporting (`updaterService.svelte.ts`)**:
+  - Surfaced real string errors and pending-platform states instead of masking them behind a generic internet connection fallback.
+
+---
+
 ## [0.2.81] - 2026-12-23
 
 ### Added
