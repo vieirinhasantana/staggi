@@ -20,9 +20,10 @@
 
   interface Props {
     onViewResult: (task: ScheduledTask) => void;
+    onScrollToTop?: () => void;
   }
 
-  let { onViewResult }: Props = $props();
+  let { onViewResult, onScrollToTop }: Props = $props();
 
   let isCreatingTask = $state(false);
   let editingTaskId = $state<string | null>(null);
@@ -50,6 +51,7 @@
     taskFormNotifyEmail = true;
     taskFormEmailRecipient = automationEmailStore.config.defaultRecipient || "advisory@staggi.com.br";
     taskFormEmailSubject = "";
+    onScrollToTop?.();
   }
 
   function startEditTask(task: ScheduledTask) {
@@ -63,6 +65,7 @@
     taskFormNotifyEmail = true;
     taskFormEmailRecipient = task.emailRecipient || automationEmailStore.config.defaultRecipient || "advisory@staggi.com.br";
     taskFormEmailSubject = task.emailSubject || "";
+    onScrollToTop?.();
   }
 
   function handleSaveTask() {
@@ -73,7 +76,7 @@
     if (isCreatingTask) {
       tasksStore.addTask({
         name,
-        description: taskFormDesc.trim() || "Rotina automatizada de inteligência",
+        description: taskFormDesc.trim() || "Automated intelligence routine",
         prompt: taskFormPrompt.trim(),
         intervalMinutes: Math.max(1, Number(taskFormInterval) || 60),
         active: taskFormActive,
@@ -137,7 +140,7 @@
     <button
       type="button"
       onclick={startCreateTask}
-      class="w-full p-3.5 rounded-2xl bg-gradient-to-r from-sky-500/15 via-[#262626] to-[#232323] border border-sky-500/30 hover:border-sky-500/50 flex items-center justify-between text-left transition-all cursor-pointer group shadow-sm"
+      class="w-full p-3.5 rounded-2xl bg-[#121212] hover:bg-white/[0.06] border border-white/25 hover:border-white/45 flex items-center justify-between text-left transition-all cursor-pointer group"
     >
       <div class="flex items-center gap-3">
         <div
@@ -197,7 +200,7 @@
             type="text"
             bind:value={taskFormName}
             placeholder={t("settings.tasks.taskNamePlaceholder")}
-            class="w-full bg-[#181818] border border-white/[0.1] rounded-xl px-3 py-2 text-zinc-100 text-xs placeholder:text-zinc-500 focus:outline-none focus:border-sky-500/50"
+            class="w-full bg-[#0d0d0d] border border-white/[0.1] rounded-xl px-3 py-2 text-zinc-100 text-xs placeholder:text-zinc-500 focus:outline-none focus:border-sky-500/50"
           />
         </div>
 
@@ -208,7 +211,7 @@
             type="text"
             bind:value={taskFormDesc}
             placeholder={t("settings.tasks.taskDescPlaceholder")}
-            class="w-full bg-[#181818] border border-white/[0.1] rounded-xl px-3 py-2 text-zinc-100 text-xs placeholder:text-zinc-500 focus:outline-none focus:border-sky-500/50"
+            class="w-full bg-[#0d0d0d] border border-white/[0.1] rounded-xl px-3 py-2 text-zinc-100 text-xs placeholder:text-zinc-500 focus:outline-none focus:border-sky-500/50"
           />
         </div>
 
@@ -234,7 +237,7 @@
               type="number"
               min="1"
               bind:value={taskFormInterval}
-              class="w-24 bg-[#181818] border border-white/[0.1] rounded-lg px-2.5 py-1 text-zinc-100 text-xs focus:outline-none focus:border-sky-500/50"
+              class="w-24 bg-[#0d0d0d] border border-white/[0.1] rounded-lg px-2.5 py-1 text-zinc-100 text-xs focus:outline-none focus:border-sky-500/50"
             />
             <span class="text-[11px] text-zinc-400">{t("settings.tasks.minutes", { label: formatMinutesLabel(taskFormInterval) })}</span>
           </div>
@@ -250,7 +253,7 @@
             rows={4}
             bind:value={taskFormPrompt}
             placeholder={t("settings.tasks.promptPlaceholder")}
-            class="w-full bg-[#181818] border border-white/[0.1] rounded-xl p-3 text-zinc-100 text-xs placeholder:text-zinc-500 focus:outline-none focus:border-sky-500/50 resize-y leading-relaxed"
+            class="w-full bg-[#0d0d0d] border border-white/[0.1] rounded-xl p-3 text-zinc-100 text-xs placeholder:text-zinc-500 focus:outline-none focus:border-sky-500/50 resize-y leading-relaxed"
           ></textarea>
         </div>
 
@@ -259,49 +262,49 @@
           <div class="flex items-center justify-between">
             <span class="flex items-center gap-1.5 font-medium text-xs text-sky-300">
               <Mail class="w-4 h-4 text-sky-400" />
-              Envio Automático do Relatório por E-mail
+              Automatic Email Report Delivery
             </span>
             <span class="px-2 py-0.5 rounded text-[10px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 font-mono">
-              Automático a cada execução
+              Automatic on every run
             </span>
           </div>
 
           <p class="text-[11px] text-zinc-400 leading-relaxed font-sans">
-            Cada execução desta rotina envia automaticamente o relatório formatado (template institucional) para o e-mail abaixo, sem necessidade de clicar para disparar.
+            Each execution of this routine automatically sends the formatted report (institutional template) to the email below, with no manual action required.
           </p>
 
           <div class="space-y-2 pt-2 border-t border-white/[0.06]">
             <div class="space-y-1">
               <label for="task-email-recipient" class="text-[10px] text-zinc-400 uppercase font-sans flex items-center justify-between">
-                <span>E-mail de Destino *</span>
-                <span class="text-sky-400/80 normal-case">Obrigatório pela ferramenta MCP</span>
+                <span>Recipient Email *</span>
+                <span class="text-sky-400/80 normal-case">Required by MCP tool</span>
               </label>
               <input
                 id="task-email-recipient"
                 type="email"
                 required
                 bind:value={taskFormEmailRecipient}
-                placeholder="Ex: advisory@staggi.com.br"
-                class="w-full bg-[#181818] border border-white/[0.1] rounded-xl px-3 py-2 text-zinc-100 text-xs placeholder:text-zinc-500 focus:outline-none focus:border-sky-500/50 font-mono"
+                placeholder="e.g. advisory@staggi.com.br"
+                class="w-full bg-[#0d0d0d] border border-white/[0.1] rounded-xl px-3 py-2 text-zinc-100 text-xs placeholder:text-zinc-500 focus:outline-none focus:border-sky-500/50 font-mono"
               />
             </div>
 
             <div class="space-y-1">
               <label for="task-email-subject" class="text-[10px] text-zinc-400 uppercase font-sans">
-                Assunto do E-mail (Opcional)
+                Email Subject (Optional)
               </label>
               <input
                 id="task-email-subject"
                 type="text"
                 bind:value={taskFormEmailSubject}
-                placeholder={`Padrão: Staggi Automation Report: ${taskFormName || 'Nome da Automação'} [SUCCESS]`}
-                class="w-full bg-[#181818] border border-white/[0.1] rounded-xl px-3 py-2 text-zinc-100 text-xs placeholder:text-zinc-500 focus:outline-none focus:border-sky-500/50"
+                placeholder={`Default: Staggi Automation Report: ${taskFormName || 'Automation Name'} [SUCCESS]`}
+                class="w-full bg-[#0d0d0d] border border-white/[0.1] rounded-xl px-3 py-2 text-zinc-100 text-xs placeholder:text-zinc-500 focus:outline-none focus:border-sky-500/50"
               />
             </div>
 
             <p class="text-[11px] text-zinc-400 flex items-center gap-1.5 pt-0.5">
               <span class="h-1.5 w-1.5 rounded-full bg-sky-400 shrink-0"></span>
-              Template institucional formatado com cabeçalho em gradiente, cards de métricas e detalhamento (padrão de Trade Ideas).
+              Formatted institutional template with header, metric cards, and detailed breakdown (Trade Ideas standard).
             </p>
           </div>
         </div>
@@ -311,7 +314,7 @@
             id="task-active"
             type="checkbox"
             bind:checked={taskFormActive}
-            class="rounded bg-[#181818] border-white/20 text-sky-500 focus:ring-0 cursor-pointer"
+            class="rounded bg-[#0d0d0d] border-white/20 text-sky-500 focus:ring-0 cursor-pointer"
           />
           <label for="task-active" class="text-xs text-zinc-300 font-sans cursor-pointer">
             {t("settings.tasks.activateImmediately")}
@@ -359,7 +362,7 @@
         : 'bg-white/[0.04] hover:bg-white/[0.08] text-zinc-400 hover:text-zinc-200 border border-white/[0.06]'}"
     >
       <Mail class="w-3.5 h-3.5 text-sky-400" />
-      <span>Configuração de E-mail</span>
+      <span>Email Settings</span>
     </button>
   </div>
 
@@ -369,38 +372,38 @@
       <div class="flex items-center justify-between border-b border-white/[0.08] pb-2 text-sky-300 font-semibold">
         <span class="flex items-center gap-2">
           <Mail class="w-4 h-4 text-sky-400" />
-          Configuração de Disparo de E-mail das Automações
+          Automation Email Dispatch Settings
         </span>
         <button
           type="button"
           onclick={() => (showEmailGlobalSettings = false)}
           class="text-zinc-400 hover:text-zinc-100 text-xs cursor-pointer"
         >
-          Fechar
+          Close
         </button>
       </div>
 
       <div class="grid grid-cols-2 gap-3">
         <div class="space-y-1">
-          <label for="global-default-recipient" class="text-[10px] text-zinc-400 uppercase font-sans">E-mail Padrão do Assessor / Mesa</label>
+          <label for="global-default-recipient" class="text-[10px] text-zinc-400 uppercase font-sans">Default Advisor / Desk Email</label>
           <input
             id="global-default-recipient"
             type="email"
             bind:value={globalDefaultRecipient}
             placeholder="advisory@staggi.com.br"
-            class="w-full bg-[#181818] border border-white/[0.1] rounded-xl px-3 py-2 text-zinc-100 text-xs focus:outline-none focus:border-sky-500/50"
+            class="w-full bg-[#0d0d0d] border border-white/[0.1] rounded-xl px-3 py-2 text-zinc-100 text-xs focus:outline-none focus:border-sky-500/50"
           />
         </div>
 
         <div class="space-y-1">
-          <label for="global-sender-name" class="text-[10px] text-zinc-400 uppercase font-sans">Nome do Remetente Institucional</label>
+          <label for="global-sender-name" class="text-[10px] text-zinc-400 uppercase font-sans">Institutional Sender Name</label>
           <input
             id="global-sender-name"
             type="text"
             value={automationEmailStore.config.senderName}
             oninput={(e) => automationEmailStore.saveConfig({ senderName: (e.target as HTMLInputElement).value })}
             placeholder="Staggi Wealth Management"
-            class="w-full bg-[#181818] border border-white/[0.1] rounded-xl px-3 py-2 text-zinc-100 text-xs focus:outline-none focus:border-sky-500/50"
+            class="w-full bg-[#0d0d0d] border border-white/[0.1] rounded-xl px-3 py-2 text-zinc-100 text-xs focus:outline-none focus:border-sky-500/50"
           />
         </div>
       </div>
@@ -408,18 +411,18 @@
       <div class="flex items-center justify-between pt-2 border-t border-white/[0.06]">
         <div class="text-[11px] text-zinc-400 flex items-center gap-1.5">
           <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-          Disparo automático no padrão institucional de Trade Ideas (gradiente escuro, métricas e tese).
+          Automatic dispatch using the institutional Trade Ideas template (dark header, metrics, and thesis).
         </div>
         <button
           type="button"
           onclick={() => {
             automationEmailStore.saveConfig({ defaultRecipient: globalDefaultRecipient });
-            toastStore.success("Configuração Salva", "E-mail padrão de automações atualizado.");
+            toastStore.success("Settings Saved", "Default automation email updated.");
             showEmailGlobalSettings = false;
           }}
           class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-semibold text-xs cursor-pointer shadow-sm transition-all"
         >
-          Salvar Padrão
+          Save Default
         </button>
       </div>
     </div>
@@ -429,7 +432,7 @@
   <div class="space-y-3.5">
     {#if tasksStore.tasks.length === 0}
       <div
-        class="p-8 text-center space-y-3 rounded-2xl bg-[#212121]/60 border border-white/[0.06]"
+        class="p-8 text-center space-y-3 rounded-2xl bg-[#121212]/60 border border-white/[0.06]"
       >
         <div
           class="h-10 w-10 rounded-xl bg-sky-500/15 text-sky-400 mx-auto flex items-center justify-center border border-sky-500/20"
@@ -482,10 +485,10 @@
                 </span>
                 <span
                   class="px-2 py-0.5 rounded-md text-[10px] bg-sky-500/15 text-sky-300 border border-sky-500/25 flex items-center gap-1 font-mono"
-                  title={`Envio automático configurado para: ${task.emailRecipient || automationEmailStore.config.defaultRecipient || 'advisory@staggi.com.br'}`}
+                  title={`Auto-send configured for: ${task.emailRecipient || automationEmailStore.config.defaultRecipient || 'advisory@staggi.com.br'}`}
                 >
                   <Mail class="w-2.5 h-2.5" />
-                  <span>Envio automático: {task.emailRecipient || automationEmailStore.config.defaultRecipient || 'advisory@staggi.com.br'}</span>
+                  <span>Auto-send: {task.emailRecipient || automationEmailStore.config.defaultRecipient || 'advisory@staggi.com.br'}</span>
                 </span>
                 {#if task.lastStatus === "running"}
                   <span
@@ -569,7 +572,7 @@
             {#if task.lastEmailStatus}
               <span class="flex items-center gap-1 text-sky-300 font-mono text-[10px]">
                 <Mail class="w-3 h-3 text-sky-400" />
-                <span>Envio automático: <strong class="uppercase {task.lastEmailStatus === 'sent' ? 'text-emerald-400' : 'text-sky-300'}">{task.lastEmailStatus}</strong></span>
+                <span>Auto-send: <strong class="uppercase {task.lastEmailStatus === 'sent' ? 'text-emerald-400' : 'text-sky-300'}">{task.lastEmailStatus}</strong></span>
               </span>
             {/if}
           </div>
@@ -581,7 +584,7 @@
               class="flex items-center gap-1 text-sky-400 hover:text-sky-300 cursor-pointer font-medium"
             >
               <FileText class="w-3 h-3" />
-              <span>Ver Resultado & E-mail</span>
+              <span>Result & Email</span>
             </button>
           {/if}
         </div>

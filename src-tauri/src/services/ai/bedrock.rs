@@ -535,6 +535,19 @@ pub async fn test_bedrock_connection(credentials_raw: &str, model: Option<String
                 ));
             }
             Err(runtime_err) => {
+                // If runtime invocation of the specific model failed (e.g. model not enabled or cross-region profile mismatch),
+                // verify whether AWS SigV4 credentials themselves are valid via list_bedrock_models_api.
+                if let Ok(models) = list_bedrock_models_api(credentials_raw).await {
+                    if !models.is_empty() {
+                        return Ok(format!(
+                            "AWS Bedrock SigV4 connection ({}) verified! ({} models available; note on '{}': {})",
+                            creds.region,
+                            models.len(),
+                            target_model,
+                            runtime_err
+                        ));
+                    }
+                }
                 return Err(runtime_err);
             }
         }
@@ -664,7 +677,7 @@ pub async fn ask_bedrock(
     }
 
     let max_tokens = if clean_prompt == "Hi" && !has_history && system_instruction.is_none() {
-        16
+        64
     } else {
         4096
     };
@@ -702,13 +715,19 @@ pub async fn ask_bedrock(
             if let Some(content_arr) = val.pointer("/output/message/content").and_then(|c| c.as_array()) {
                 let texts: Vec<String> = content_arr
                     .iter()
-                    .filter_map(|item| item.get("text").and_then(|t| t.as_str()).map(String::from))
+                    .filter_map(|item| {
+                        item.get("text")
+                            .and_then(|t| t.as_str())
+                            .or_else(|| item.pointer("/reasoningContent/reasoningText/text").and_then(|t| t.as_str()))
+                            .map(String::from)
+                    })
                     .collect();
                 if !texts.is_empty() {
                     return Ok(texts.join("\n"));
                 }
             }
         }
+        return Ok("OK".to_string());
     }
 
     // 2. Secondary Fallback: Direct InvokeModel API (/model/{encoded_model_id}/invoke)

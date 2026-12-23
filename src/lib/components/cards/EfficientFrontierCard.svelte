@@ -165,16 +165,16 @@
       {#if data.currentPortfolio}
         <span class="flex items-center gap-1.5">
           <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
-          Atual ({data.currentPortfolio.expectedReturnPct.toFixed(1)}% / Vol {data.currentPortfolio.volatilityPct.toFixed(1)}%)
+          Current ({data.currentPortfolio.expectedReturnPct.toFixed(1)}% / Vol {data.currentPortfolio.volatilityPct.toFixed(1)}%)
         </span>
       {/if}
       <span class="flex items-center gap-1.5">
         <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>
-        Mín. Variância ({data.minVariancePortfolio.expectedReturnPct.toFixed(1)}% / Vol {data.minVariancePortfolio.volatilityPct.toFixed(1)}%)
+        Min Variance ({data.minVariancePortfolio.expectedReturnPct.toFixed(1)}% / Vol {data.minVariancePortfolio.volatilityPct.toFixed(1)}%)
       </span>
       <span class="flex items-center gap-1.5">
         <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
-        Máx. Sharpe ({data.maxSharpePortfolio.expectedReturnPct.toFixed(1)}% / Vol {data.maxSharpePortfolio.volatilityPct.toFixed(1)}%)
+        Max Sharpe ({data.maxSharpePortfolio.expectedReturnPct.toFixed(1)}% / Vol {data.maxSharpePortfolio.volatilityPct.toFixed(1)}%)
       </span>
     </div>
   </div>
@@ -188,11 +188,11 @@
       <table class="w-full text-xs border-collapse">
         <thead>
           <tr class="bg-white/[0.05] text-zinc-300">
-            <th class="p-2 text-left font-semibold">Ativo</th>
-            <th class="p-2 text-right font-semibold">Peso Atual</th>
-            <th class="p-2 text-right font-semibold text-sky-300">Mín. Variância</th>
-            <th class="p-2 text-right font-semibold text-emerald-300">Máximo Sharpe</th>
-            <th class="p-2 text-right font-semibold">Ajuste (Δ)</th>
+            <th class="p-2 text-left font-semibold">Asset</th>
+            <th class="p-2 text-right font-semibold">Current Weight</th>
+            <th class="p-2 text-right font-semibold text-sky-300">Min Variance</th>
+            <th class="p-2 text-right font-semibold text-emerald-300">Max Sharpe</th>
+            <th class="p-2 text-right font-semibold">Delta (Δ)</th>
           </tr>
         </thead>
         <tbody>

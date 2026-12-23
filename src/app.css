@@ -3,15 +3,15 @@
 
 @layer base {
   :root {
-    --background: 0 0% 9%; /* #171717 - ChatGPT background */
+    --background: 0 0% 5%; /* #0d0d0d - Deep ChatGPT black */
     --foreground: 0 0% 98%;
-    --card: 0 0% 13%; /* #212121 - ChatGPT surface */
+    --card: 0 0% 8%; /* #141414 - Card surface */
     --card-foreground: 0 0% 98%;
-    --popover: 0 0% 13%;
+    --popover: 0 0% 8%;
     --popover-foreground: 0 0% 98%;
     --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 16%; /* #292929 */
+    --primary-foreground: 0 0% 5%;
+    --secondary: 0 0% 11%; /* #1c1c1c */
     --secondary-foreground: 0 0% 98%;
     --muted: 0 0% 16%;
     --muted-foreground: 0 0% 64%;
@@ -234,4 +234,33 @@ html, body {
 .platform-windows .animate-slide-in-right {
   transform: translateZ(0);
   backface-visibility: hidden;
+}
+
+/* ==========================================================================
+   Fluid macOS-inspired Micro-Animations (GPU-accelerated, respects reduced-motion)
+   ========================================================================== */
+
+@keyframes staggiSmoothEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-smooth-enter {
+  animation: staggiSmoothEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-smooth-enter,
+  .animate-fade-in,
+  .animate-slide-in-right {
+    animation: none !important;
+    transition: none !important;
+  }
 }

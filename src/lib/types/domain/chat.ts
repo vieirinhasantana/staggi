@@ -29,6 +29,8 @@ export interface ChatMessage {
   type?: MessageType;
   metadata?: Record<string, unknown>;
   attachments?: AttachedFile[];
+  analysisRun?: import("./workspace").AnalysisRunState;
+  workspaceView?: import("./workspace").WorkspaceDestination;
   isLoading?: boolean;
   isStreaming?: boolean;
 }

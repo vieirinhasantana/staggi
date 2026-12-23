@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { slide } from "svelte/transition";
   import type { ChatMessage } from "$lib/types";
   import {
     AssetQuoteCard,
@@ -9,8 +10,24 @@
     PortfolioDistributionCard,
     LookthroughHoldingsCard,
     EfficientFrontierCard,
-    TradePerformanceCard
+    TradePerformanceCard,
+    GenericTableChart
   } from "./cards";
+  import AnalysisProgressChecklist from "./workspace/AnalysisProgressChecklist.svelte";
+  import TodayView from "./workspace/TodayView.svelte";
+  import OverviewView from "./workspace/OverviewView.svelte";
+  import MarketsView from "./workspace/MarketsView.svelte";
+  import PortfoliosView from "./workspace/PortfoliosView.svelte";
+  import ResearchView from "./workspace/ResearchView.svelte";
+  import { marketWorkspaceService } from "$lib/services/marketWorkspaceService.svelte";
+  import { workflowService } from "$lib/services/workflowService.svelte";
+  import {
+    buildFallbackCtas,
+    extractStaggiActionsBlock,
+    getAlternatingPhrases,
+    type ContextualCta,
+  } from "$lib/services/messageActions";
+  import type { AvailableAction, DrawerContext, MarketOverviewData, StaggiDataMeta } from "$lib/types";
   import { 
     parseAssetQuote, 
     parseCorporateEvents, 
@@ -36,81 +53,71 @@
     Mail, 
     Copy, 
     Check, 
-    Paperclip 
+    Paperclip,
+    User,
+    Zap,
+    ArrowUpRight,
+    Loader2
   } from "@lucide/svelte";
   import { t } from "$lib/i18n";
 
   interface Props {
     message: ChatMessage;
+    onAskPrompt?: (prompt: string) => void;
+    onExecuteAction?: (action: AvailableAction, label?: string) => void;
   }
 
-  let { message }: Props = $props();
+  let { message, onAskPrompt = () => {}, onExecuteAction = () => {} }: Props = $props();
+
+  let inlineOverview = $state<MarketOverviewData | null>(null);
+  let inlineMeta = $state<StaggiDataMeta | null>(null);
+  let inlineLoading = $state(false);
+
+  $effect(() => {
+    if (message.workspaceView && !inlineOverview) {
+      inlineLoading = true;
+      marketWorkspaceService.getOverview().then((res) => {
+        inlineOverview = res.data;
+        inlineMeta = res.meta;
+        inlineLoading = false;
+      });
+    }
+  });
+
+  function handleInlineDrawerToPrompt(ctx: DrawerContext) {
+    if (!ctx) return;
+    if (ctx.kind === "asset") onAskPrompt(`Analyze ${ctx.symbol} with current price, trend, and key risks.`);
+    else if (ctx.kind === "driver") onAskPrompt(`Explain the macro driver "${ctx.driver.name}" and how it affects client portfolios.`);
+    else if (ctx.kind === "story") onAskPrompt(`Summarize the news story "${ctx.story.headline}" and which assets may be impacted.`);
+    else if (ctx.kind === "review") onAskPrompt(`Review portfolio ${ctx.review.portfolio_label}: ${ctx.review.reason}`);
+    else if (ctx.kind === "portfolio") onAskPrompt(`Analyze portfolio ${ctx.portfolio.portfolio_label} (${ctx.portfolio.client_label}).`);
+    else if (ctx.kind === "briefing") onAskPrompt(`Prepare an executive briefing on: ${ctx.title}`);
+  }
 
   let isCopied = $state(false);
+
+  let parsedActionsState = $derived(extractStaggiActionsBlock(message.text || ""));
+  let cleanDisplayText = $derived(parsedActionsState.stripped);
+
+  let contextualCtas = $derived.by((): ContextualCta[] => {
+    if (message.isLoading || message.isStreaming || cleanDisplayText.length < 40) {
+      return [];
+    }
+    if (parsedActionsState.items.length > 0) {
+      return parsedActionsState.items;
+    }
+    return buildFallbackCtas(cleanDisplayText);
+  });
 
   // Dynamic status cycling (like ChatGPT / Claude)
   let displayStatus = $state("Thinking...");
   let isFading = $state(false);
 
-  function getAlternatingPhrases(currentText: string): string[] {
-    const lower = currentText.toLowerCase();
-    if (lower.includes("portfolio") || lower.includes("position")) {
-      return [
-        currentText,
-        "Reading portfolio positions...",
-        "Evaluating asset distribution...",
-        "Consolidating position balances...",
-        "Analyzing allocations..."
-      ];
-    }
-    if (lower.includes("rebalance") || lower.includes("balance") || lower.includes("structur")) {
-      return [
-        currentText,
-        "Balancing portfolio structure...",
-        "Calculating target weights...",
-        "Evaluating delta adjustments...",
-        "Formulating allocation strategy..."
-      ];
-    }
-    if (lower.includes("quote") || lower.includes("price") || lower.includes("market") || lower.includes("telemetry")) {
-      return [
-        currentText,
-        "Fetching market telemetry...",
-        "Querying latest price quotes...",
-        "Verifying financial multiples...",
-        "Auditing market data..."
-      ];
-    }
-    if (lower.includes("filing") || lower.includes("sec") || lower.includes("report") || lower.includes("dividend")) {
-      return [
-        currentText,
-        "Searching regulatory disclosures...",
-        "Auditing dividend history...",
-        "Extracting financial facts..."
-      ];
-    }
-    if (lower.includes("synthesiz") || lower.includes("finaliz") || lower.includes("respons")) {
-      return [
-        currentText,
-        "Synthesizing response...",
-        "Formatting executive insights...",
-        "Structuring fiduciary reply..."
-      ];
-    }
-    return [
-      currentText,
-      "Consulting data sources...",
-      "Analyzing parameters...",
-      "Formulating insights...",
-      "Thinking..."
-    ];
-  }
-
   $effect(() => {
     if (!message.isLoading) return;
 
-    displayStatus = message.text || "Thinking...";
-    const phrases = getAlternatingPhrases(displayStatus);
+    const phrases = getAlternatingPhrases(message.text || "Thinking...");
+    displayStatus = phrases[0] || message.text || "Thinking...";
     let index = 0;
 
     const timer = setInterval(() => {
@@ -119,8 +126,8 @@
       setTimeout(() => {
         displayStatus = phrases[index];
         isFading = false;
-      }, 160);
-    }, 2200);
+      }, 150);
+    }, 1500);
 
     return () => clearInterval(timer);
   });
@@ -172,7 +179,7 @@
 
   let strippedQuantMarkdown = $derived(
     isParsable
-      ? message.text
+      ? cleanDisplayText
           .replace(/```staggi-(?:lookthrough|frontier|trade-perf)[\s\S]*?```/gi, "")
           .trim()
       : ""
@@ -224,21 +231,169 @@
 
   function handleCopyText() {
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(message.text);
+      navigator.clipboard.writeText(cleanDisplayText || message.text);
       isCopied = true;
       toastStore.showToast("Copied to clipboard!", "success");
       setTimeout(() => (isCopied = false), 2000);
     }
   }
+
+  function enhanceContactLinks(html: string): string {
+    if (!html) return html;
+    // Process only text segments outside HTML tags and existing <a> elements
+    const parts = html.split(/(<a\b[^>]*>[\s\S]*?<\/a>|<[^>]+>)/gi);
+    return parts
+      .map((part) => {
+        if (!part || part.startsWith("<")) return part;
+        let updated = part.replace(
+          /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g,
+          '<a href="mailto:$1" data-contact-type="email" data-contact-value="$1" title="Open email client with pre-filled proposal" class="text-white underline decoration-white/35 hover:decoration-white underline-offset-2 cursor-pointer">$1</a>'
+        );
+        updated = updated.replace(
+          /(\+?\d{1,3}[\s-]?\(?\d{2}\)?[\s-]?\d{4,5}[-\s]?\d{4})/g,
+          (match) => {
+            const digits = match.replace(/\D/g, "");
+            if (digits.length < 10) return match;
+            const waDigits = digits.length <= 11 && !digits.startsWith("55") ? `55${digits}` : digits;
+            return `<a href="https://wa.me/${waDigits}" data-contact-type="whatsapp" data-contact-value="${waDigits}" title="Chat on WhatsApp" class="text-emerald-300 underline decoration-emerald-400/40 hover:decoration-emerald-300 underline-offset-2 cursor-pointer">${match}</a>`;
+          }
+        );
+        return updated;
+      })
+      .join("");
+  }
+
+  async function openExternalUrl(url: string) {
+    try {
+      const { openUrl } = await import("@tauri-apps/plugin-opener");
+      await openUrl(url);
+    } catch {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  }
+
+  function formatCleanEmailBody(rawMarkdown: string): string {
+    return rawMarkdown
+      .replace(/^#{1,3}\s+/gm, "")
+      .replace(/\*\*/g, "")
+      .replace(/^>\s*/gm, "")
+      .replace(/\|/g, "  ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim()
+      .slice(0, 1400);
+  }
+
+  async function handleCtaClick(cta: ContextualCta) {
+    const combined = `${cta.label} ${cta.prompt}`;
+    if (cta.kind === "action" && /\b(e-?mail|disparar.*e-?mail|draft.*email|enviar.*e-?mail)\b/i.test(combined)) {
+      const emailMatch = cleanDisplayText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+      const toEmail = emailMatch ? emailMatch[0] : "";
+      const accountMatch = cleanDisplayText.match(/\bSTG\d{5,}\b/i) || cta.prompt.match(/\bSTG\d{5,}\b/i);
+      const subject = accountMatch
+        ? `Staggi Advisory — Portfolio Proposal (${accountMatch[0].toUpperCase()})`
+        : "Staggi Advisory — Allocation & Rebalance Proposal";
+      const body = [
+        "Hello,",
+        "",
+        "Please find the structured proposal for your portfolio below:",
+        "",
+        formatCleanEmailBody(cleanDisplayText),
+        "",
+        "Please let me know if you would like to review the next steps together.",
+        "",
+        "Best regards,",
+        "Staggi Wealth Advisory",
+      ].join("\n");
+
+      await openExternalUrl(`mailto:${toEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);
+      return;
+    }
+
+    onAskPrompt(cta.prompt);
+  }
+
+  async function handleMarkdownClick(e: MouseEvent) {
+    const target = (e.target as HTMLElement | null)?.closest("a[data-contact-type]") as HTMLAnchorElement | null;
+    if (!target) return;
+
+    e.preventDefault();
+    const contactType = target.getAttribute("data-contact-type");
+    const contactValue = target.getAttribute("data-contact-value") || "";
+
+    const rowEl = target.closest("tr, li, p");
+    let clientLabel = "";
+    let opportunityText = "";
+
+    if (rowEl && rowEl.tagName === "TR") {
+      const cells = Array.from(rowEl.querySelectorAll("td")).map((td) =>
+        (td.textContent || "").replace(/\s+/g, " ").trim()
+      );
+      if (cells.length > 0) clientLabel = cells[0];
+      // Pick the most descriptive opportunity/context cell (excluding the contact cell itself)
+      const nonContactCells = cells.slice(1).filter(
+        (c) => c && !c.includes("@") && !/\d{4,5}[-\s]\d{4}/.test(c)
+      );
+      opportunityText = nonContactCells[nonContactCells.length - 1] || nonContactCells[0] || "";
+    }
+
+    const rowContext = (rowEl?.textContent || "").replace(/\s+/g, " ").trim().slice(0, 260);
+    const summarySnippet = cleanDisplayText
+      .replace(/^#+\s+/gm, "")
+      .replace(/\|/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 500);
+
+    let url = "";
+    if (contactType === "email") {
+      const subject = clientLabel
+        ? `Staggi Advisory — ${clientLabel}${opportunityText ? `: ${opportunityText.slice(0, 50)}` : ""}`
+        : "Staggi Advisory — Portfolio Review & Recommendation";
+      const body = [
+        `Hello${clientLabel ? ` ${clientLabel.split("(")[0].trim()}` : ""},`,
+        "",
+        opportunityText
+          ? `During our portfolio review, we identified the following opportunity / action item:\n• ${opportunityText}`
+          : "During our portfolio review, I would like to align on the next steps for your allocation:",
+        "",
+        rowContext ? `Reference: ${rowContext}` : summarySnippet,
+        "",
+        "Would you have a few minutes to review the recommended adjustments?",
+        "",
+        "Best regards,",
+        "Staggi Wealth Advisory",
+      ]
+        .filter((line, idx, arr) => !(line === "" && arr[idx - 1] === ""))
+        .join("\n");
+      url = `mailto:${contactValue}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    } else if (contactType === "whatsapp") {
+      const firstName = clientLabel ? clientLabel.split("(")[0].trim().split(" ")[0] : "";
+      const waText = [
+        `Hi${firstName ? ` ${firstName}` : ""}! How are you?`,
+        opportunityText
+          ? `I was reviewing your portfolio and noticed this item: ${opportunityText}.`
+          : rowContext
+            ? `I was reviewing your portfolio (${rowContext.slice(0, 120)}).`
+            : "I was reviewing your portfolio.",
+        "Do you have a quick moment to talk today?",
+      ].join(" ");
+      url = `https://wa.me/${contactValue}?text=${encodeURIComponent(waText)}`;
+    }
+
+    if (!url) return;
+    await openExternalUrl(url);
+  }
 </script>
 
-<div class="flex flex-col gap-1.5 {message.sender === 'user' ? 'items-end' : 'items-start'} animate-fade-in">
+<div class="flex flex-col gap-1.5 {message.sender === 'user' ? 'items-end' : 'items-start'} animate-smooth-enter">
   <div class="flex items-center gap-1.5 px-2 text-[11px] text-zinc-400">
     {#if message.sender === 'user'}
-      <span>{t("chat.user")}</span>
+      <span class="flex items-center gap-1 text-zinc-300 font-medium">
+        <User class="w-3 h-3 text-zinc-400" /> {t("chat.user")}
+      </span>
     {:else}
-      <span class="flex items-center gap-1.5 text-emerald-400 font-semibold">
-        <img src="/favicon.png" alt="Staggi" class="w-3.5 h-3.5 rounded-full object-cover ring-1 ring-emerald-500/30" /> {t("chat.assistant")}
+      <span class="flex items-center gap-1.5 text-white font-semibold">
+        <img src="/favicon.png" alt="Staggi" class="w-3.5 h-3.5 rounded-full object-cover ring-1 ring-white/30" /> {t("chat.assistant")}
       </span>
     {/if}
     <span>• {message.time}</span>
@@ -251,7 +406,7 @@
         <div class="flex items-center gap-1.5 flex-wrap pt-1.5 border-t border-white/[0.08]">
           {#each message.attachments as att (att.id)}
             <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/[0.08] border border-white/[0.1] text-[11px] text-zinc-300">
-              <Paperclip class="w-3 h-3 text-emerald-400 shrink-0" />
+              <Paperclip class="w-3 h-3 text-white shrink-0" />
               <span class="font-medium truncate max-w-[140px]">{att.name}</span>
               <span class="text-[9px] text-zinc-400 font-sans">({att.sizeFormatted})</span>
             </div>
@@ -260,20 +415,75 @@
       {/if}
     </div>
   {:else}
-    {#if message.isLoading}
-      <div class="w-full rounded-2xl border border-white/[0.08] bg-[#212121]/90 shadow-sm p-3.5 backdrop-blur-xl">
-        <div class="flex items-center gap-2.5 py-0.5 text-xs text-amber-300/90 whitespace-nowrap overflow-hidden">
-          <div class="relative flex items-center justify-center shrink-0 w-4 h-4">
-            <span class="absolute inline-flex h-full w-full rounded-full bg-amber-400/30 animate-ping"></span>
-            <Sparkles class="w-3.5 h-3.5 text-amber-400 relative z-10 animate-pulse" />
-          </div>
-          <span
-            class="font-medium tracking-wide text-zinc-200 transition-opacity duration-200 truncate {isFading ? 'opacity-20' : 'opacity-100'}"
-          >
-            {displayStatus}
-          </span>
-        </div>
+    {#if message.analysisRun && (message.isLoading || message.analysisRun.status !== "completed")}
+      <div class="w-full" transition:slide={{ duration: 220 }}>
+        <AnalysisProgressChecklist
+          run={message.analysisRun}
+          onCancel={(id) => workflowService.cancelRun(id)}
+          onRetry={(id) => workflowService.retryRunStep(id)}
+        />
       </div>
+    {/if}
+
+    {#if message.workspaceView}
+      <div class="w-full rounded-2xl border border-white/[0.08] bg-[#141414]/95 p-3.5 text-zinc-100 overflow-hidden animate-smooth-enter">
+        {#if message.workspaceView === "today"}
+          <TodayView
+            onExecuteAction={(a, l) => onExecuteAction(a, l)}
+            onAskPrompt={(p) => onAskPrompt(p)}
+          />
+        {:else if message.workspaceView === "overview"}
+          <OverviewView
+            overview={inlineOverview}
+            meta={inlineMeta}
+            reviews={workflowService.reviews}
+            loading={inlineLoading}
+            onRefresh={() => {
+              inlineLoading = true;
+              marketWorkspaceService.getOverview().then((res) => {
+                inlineOverview = res.data;
+                inlineMeta = res.meta;
+                inlineLoading = false;
+              });
+            }}
+            onOpenDrawer={handleInlineDrawerToPrompt}
+            onExecuteAction={(a, l) => onExecuteAction(a, l)}
+          />
+        {:else if message.workspaceView === "markets"}
+          <MarketsView
+            overview={inlineOverview}
+            meta={inlineMeta}
+            onOpenDrawer={handleInlineDrawerToPrompt}
+            onExecuteAction={(a, l) => onExecuteAction(a, l)}
+          />
+        {:else if message.workspaceView === "portfolios"}
+          <PortfoliosView
+            reviews={workflowService.reviews}
+            onOpenDrawer={handleInlineDrawerToPrompt}
+            onExecuteAction={(a, l) => onExecuteAction(a, l)}
+          />
+        {:else if message.workspaceView === "research"}
+          <ResearchView
+            overview={inlineOverview}
+            onOpenDrawer={handleInlineDrawerToPrompt}
+            onExecuteAction={(a, l) => onExecuteAction(a, l)}
+          />
+        {/if}
+      </div>
+
+    {:else if message.isLoading}
+      {#if !message.analysisRun}
+        <div class="w-full rounded-2xl border border-white/[0.07] bg-[#121212]/90 px-4 py-3">
+          <div class="flex items-center gap-2.5 text-xs text-zinc-300 whitespace-nowrap overflow-hidden">
+            <Loader2 class="w-3.5 h-3.5 animate-spin text-zinc-400 shrink-0" />
+            <span
+              class="font-medium tracking-wide text-zinc-300 transition-opacity duration-150 truncate {isFading ? 'opacity-20' : 'opacity-100'}"
+            >
+              {displayStatus}
+            </span>
+          </div>
+        </div>
+      {/if}
 
     {:else if lookthroughExposure || efficientFrontier || tradePerformance}
       <div class="space-y-3 w-full">
@@ -287,7 +497,7 @@
           <TradePerformanceCard data={tradePerformance} source={auditedSource || undefined} />
         {/if}
         {#if strippedQuantMarkdown.length > 15}
-          <div class="w-full rounded-2xl border border-white/[0.08] bg-[#212121]/90 p-4 text-sm text-zinc-200 leading-relaxed space-y-2.5 select-text [&_table]:w-full [&_table]:my-3 [&_table]:border-collapse [&_th]:bg-white/[0.08] [&_th]:p-2 [&_th]:text-left [&_th]:text-xs [&_td]:p-2 [&_td]:text-xs [&_td]:border-b [&_td]:border-white/[0.04]">
+          <div class="w-full rounded-2xl border border-white/[0.08] bg-[#141414]/95 p-4 text-sm text-zinc-200 leading-relaxed space-y-2.5 select-text [&_table]:w-full [&_table]:my-3 [&_table]:border-collapse [&_th]:bg-white/[0.08] [&_th]:p-2 [&_th]:text-left [&_th]:text-xs [&_td]:p-2 [&_td]:text-xs [&_td]:border-b [&_td]:border-white/[0.04]">
             {@html renderMarkdown(strippedQuantMarkdown)}
           </div>
         {/if}
@@ -310,29 +520,43 @@
       <CorporateEventsCard eventsData={corporateEvents} />
 
     {:else if portfolioDistribution}
-      <PortfolioDistributionCard data={portfolioDistribution} rawText={message.text} source={auditedSource || undefined} />
+      <PortfolioDistributionCard
+        data={portfolioDistribution}
+        rawText={cleanDisplayText}
+        source={auditedSource || undefined}
+        onAskPrompt={onAskPrompt}
+      />
 
     {:else if assetQuote}
       <AssetQuoteCard quote={assetQuote} />
 
-    {:else}
-      <div class="w-full max-w-full min-w-0 rounded-2xl border border-white/[0.08] bg-[#212121]/90 shadow-sm p-4 space-y-3 select-text overflow-hidden">
-        <div class="text-sm text-zinc-200 leading-relaxed font-normal space-y-2.5 break-words min-w-0 [&_p]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ul]:my-2 [&_li]:my-0.5 [&_li]:text-zinc-200 [&_strong]:text-zinc-100 [&_strong]:font-semibold [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-xs [&_h1]:font-bold [&_h2]:font-bold [&_code]:bg-white/[0.08] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:font-mono [&_code]:text-xs [&_pre]:bg-[#181818] [&_pre]:p-3 [&_pre]:rounded-xl [&_pre]:overflow-x-auto [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1.5 [&_ol]:my-2 [&_ol>li]:my-0.5 [&_ol>li]:text-zinc-200 [&_ol>li]:leading-relaxed [&_table]:w-full [&_table]:my-3.5 [&_table]:border-collapse [&_th]:bg-white/[0.08] [&_th]:p-2.5 [&_th]:text-left [&_th]:text-xs [&_th]:font-semibold [&_th]:text-zinc-200 [&_th]:border-b [&_th]:border-white/[0.1] [&_td]:p-2.5 [&_td]:text-xs [&_td]:text-zinc-300 [&_td]:border-b [&_td]:border-white/[0.04] [&_tr:hover]:bg-white/[0.03]">
-          {@html renderMarkdown(message.text)}
+    {:else if message.text.trim().length > 0 || message.isStreaming}
+      <div class="w-full max-w-full min-w-0 rounded-2xl border border-white/[0.07] bg-[#121212]/90 px-5 py-4 space-y-3 select-text overflow-hidden">
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div
+          onclick={handleMarkdownClick}
+          class="text-[13.5px] text-zinc-200/95 leading-[1.65] font-normal space-y-2.5 break-words min-w-0 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ul]:my-2.5 [&_li]:my-0.5 [&_li]:text-zinc-200/95 [&_strong]:text-white [&_strong]:font-semibold [&_h1]:text-[15px] [&_h1]:font-semibold [&_h1]:tracking-[-0.015em] [&_h1]:text-white [&_h1]:mt-4 [&_h1]:mb-1.5 [&_h1:first-child]:mt-0 [&_h2]:text-[13.5px] [&_h2]:font-semibold [&_h2]:tracking-[-0.01em] [&_h2]:text-white/95 [&_h2]:mt-3.5 [&_h2]:mb-1.5 [&_h2:first-child]:mt-0 [&_h3]:text-[11px] [&_h3]:font-semibold [&_h3]:uppercase [&_h3]:tracking-wider [&_h3]:text-zinc-400 [&_h3]:mt-3.5 [&_h3]:mb-1 [&_blockquote]:border-l-2 [&_blockquote]:border-white/30 [&_blockquote]:bg-white/[0.03] [&_blockquote]:rounded-r-xl [&_blockquote]:px-3.5 [&_blockquote]:py-2.5 [&_blockquote]:my-3 [&_blockquote]:text-[13px] [&_blockquote]:text-zinc-300 [&_hr]:border-white/[0.06] [&_hr]:my-4 [&_code]:bg-white/[0.08] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded-md [&_code]:font-mono [&_code]:text-[12px] [&_code]:text-zinc-100 [&_pre]:bg-[#0a0a0a] [&_pre]:border [&_pre]:border-white/[0.06] [&_pre]:p-3.5 [&_pre]:rounded-xl [&_pre]:overflow-x-auto [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1.5 [&_ol]:my-2.5 [&_ol>li]:my-0.5 [&_ol>li]:text-zinc-200/95 [&_ol>li]:leading-[1.6] [&_table]:w-full [&_table]:table-auto [&_table]:my-3 [&_table]:border-collapse [&_table]:tabular-nums [&_th]:py-1.5 [&_th]:px-2 [&_th]:text-left [&_th]:text-[10px] [&_th]:font-medium [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-zinc-400 [&_th]:border-b [&_th]:border-white/[0.1] [&_th]:break-words [&_td]:py-1.5 [&_td]:px-2 [&_td]:text-[11.5px] [&_td]:text-zinc-200 [&_td]:border-b [&_td]:border-white/[0.05] [&_td]:break-words [&_tr:last-child_td]:border-b-0 [&_tr:hover]:bg-white/[0.025]"
+        >
+          {@html enhanceContactLinks(renderMarkdown(cleanDisplayText))}
           {#if message.isStreaming}
-            <span class="inline-block w-1.5 h-3.5 bg-amber-400 ml-1 animate-pulse align-middle rounded-sm"></span>
+            <span class="inline-block w-1.5 h-3.5 bg-white ml-1 animate-pulse align-middle rounded-sm"></span>
           {/if}
         </div>
+
+        {#if !message.isLoading && !message.isStreaming}
+          <GenericTableChart rawMarkdown={cleanDisplayText} />
+        {/if}
 
         {#if auditedSource || (!message.isLoading && !message.isStreaming && message.text.length > 20)}
           <div class="flex items-center justify-between pt-2 mt-1 border-t border-white/[0.04] text-[10px] text-zinc-400 gap-2 flex-nowrap">
             {#if auditedSource}
               <div class="flex items-center gap-1.5 min-w-0 truncate">
-                <ShieldCheck class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <ShieldCheck class="w-3.5 h-3.5 text-white shrink-0" />
                 <span class="text-zinc-400 shrink-0">{t("common.auditedSource")}:</span>
                 <span class="text-zinc-200 font-medium truncate">{auditedSource}</span>
               </div>
-            {:else}
+            {:else if message.text.trim().length > 0 || message.isStreaming}
               <div></div>
             {/if}
 
@@ -342,7 +566,7 @@
                   type="button"
                   onclick={handleExportPdf}
                   title="Download PDF Report"
-                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-[10px] font-medium border border-emerald-500/30 cursor-pointer transition-all active:scale-95 shadow-sm whitespace-nowrap shrink-0"
+                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-transparent hover:bg-white/[0.08] text-white text-[10px] font-medium border border-white/30 cursor-pointer transition-all active:scale-95 whitespace-nowrap shrink-0"
                 >
                   <FileDown class="w-3 h-3 shrink-0" />
                   <span class="whitespace-nowrap">Download PDF</span>
@@ -356,9 +580,9 @@
                 class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/[0.03] hover:bg-white/[0.08] text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer text-[10px] whitespace-nowrap shrink-0"
               >
                 {#if isCopied}
-                  <Check class="w-3 h-3 text-emerald-400 shrink-0" />
-                  <span class="text-emerald-300 text-[10px] whitespace-nowrap">Copied</span>
-                {:else}
+                  <Check class="w-3 h-3 text-white shrink-0" />
+                  <span class="text-white text-[10px] whitespace-nowrap">Copied</span>
+                {:else if message.text.trim().length > 0 || message.isStreaming}
                   <Copy class="w-3 h-3 shrink-0" />
                   <span class="text-[10px] whitespace-nowrap">Copy</span>
                 {/if}
@@ -366,6 +590,27 @@
             </div>
           </div>
         {/if}
+      </div>
+    {/if}
+
+    {#if !message.workspaceView && contextualCtas.length > 0}
+      <div class="flex items-center gap-1.5 flex-wrap pt-1">
+        {#each contextualCtas as cta (cta.label)}
+          <button
+            type="button"
+            onclick={() => handleCtaClick(cta)}
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-transparent hover:bg-white/[0.08] transition-all active:scale-[0.98] cursor-pointer text-[11px] font-medium {cta.kind === 'action'
+              ? 'border border-white/30 text-white hover:border-white/50'
+              : 'border border-white/12 text-zinc-300 hover:text-white hover:border-white/30'}"
+          >
+            {#if cta.kind === "action"}
+              <Zap class="w-3 h-3 text-white/80 shrink-0" />
+            {:else}
+              <ArrowUpRight class="w-3 h-3 text-zinc-400 shrink-0" />
+            {/if}
+            <span>{cta.label}</span>
+          </button>
+        {/each}
       </div>
     {/if}
   {/if}

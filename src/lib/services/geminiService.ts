@@ -38,6 +38,8 @@ export interface GeminiResponseResult {
   isConfigured: boolean;
   error?: string;
   source?: string;
+  tokensUsed?: number;
+  toolCount?: number;
 }
 
 export interface ChatHistoryTurn {
@@ -102,6 +104,7 @@ Quando o usuário utilizar expressões temporais como "desse ano", "deste ano", 
     toolName: string;
   }
   const executedTools: ExecutedToolInfo[] = [];
+  let plannerTokens = 0;
 
   /**
    * Dynamically resolves any arbitrary MCP tool into a clean, human-readable continuous action in English.
@@ -123,6 +126,15 @@ Quando o usuário utilizar expressões temporais como "desse ano", "deste ano", 
     if (toolName === "get_asset_quant_metrics") return "Calculando métricas quantitativas isoladas e cone de projeção do ativo...";
     if (toolName === "compute_efficient_frontier") return "Otimizando Fronteira Eficiente de Markowitz com covariância look-through...";
     if (toolName === "calculate_trade_and_dividend_metrics") return "Calculando P&L, dividendos acumulados, Yield on Cost e TIR (XIRR)...";
+    if (toolName === "get_client_second_brain") return "Checking client Second Brain, meetings & proposal history...";
+    if (toolName === "recommend_trade_ideas_for_client") return "Matching tailored Trade Ideas with client Second Brain...";
+    if (toolName === "record_client_memory" || toolName === "ingest_client_conversation") return "Saving client memory to Second Brain...";
+    if (toolName === "market_get_news_feed") return "Cross-checking market news & macro headlines...";
+    if (toolName === "search_document_knowledge_base") return "Searching indexed research & PDF reports...";
+    if (toolName === "get_portfolio_positions" || toolName === "get_client_portfolios") return "Loading portfolio positions & balances...";
+    if (toolName === "simulate_portfolio_projection") return "Running Monte Carlo portfolio projection...";
+    if (toolName === "consolidate_portfolio_corporate_events") return "Consolidating Equity & Fixed Income corporate events...";
+    if (toolName === "project_fixed_income_coupons") return "Projecting Fixed Income coupon & maturity cashflows...";
 
     const words = cleanName.split(/\s+/).filter(Boolean);
     if (words.length === 0) return "Consulting data sources...";
@@ -272,7 +284,18 @@ ${targetSkill.systemPrompt}`;
 
       cleanPrompt = restOfPrompt ? `[Skill: ${targetSkill.name}] ${restOfPrompt}` : `Execute a análise especializada da skill ${targetSkill.name}`;
     } else {
-      onProgress?.("Thinking...");
+      const targetMcp = activeMcps.find(m => {
+        const mcpSlug = m.name.toLowerCase().replace(/[^a-z0-9_-]+/g, "-");
+        return mcpSlug === requestedSlug || m.id.toLowerCase() === requestedSlug || mcpSlug.includes(requestedSlug);
+      });
+      if (targetMcp) {
+        onProgress?.(`Querying ${targetMcp.name}...`);
+        explicitSkillDirective = `\n\n[DIRETIVA EXPLÍCITA /${requestedSlug} - SERVIDOR MCP ALVO: ${targetMcp.name}]:
+Priorize as ferramentas do servidor MCP "${targetMcp.name}" para responder à solicitação abaixo.`;
+        cleanPrompt = restOfPrompt || `Summarize available data from ${targetMcp.name}`;
+      } else {
+        onProgress?.("Thinking...");
+      }
     }
   } else {
     // Check if the prompt mentions any registered skill by name or slug
@@ -415,8 +438,16 @@ UNIVERSAL CALLING RULES:
 3. MULTI-TOOL COMPOSITION: When a comprehensive answer requires data from multiple tools or MCP servers, plan and return all relevant tool calls in the array so all required context is fetched in parallel.
 4. MUTATION & ACTION TOOLS: Only plan write/send/export tools (e.g. sending emails, registering decisions, starting/stopping capture) when the user explicitly requests an action to be dispatched. For read queries, select read/query/list/get tools.
 5. TRADE IDEAS BASKETS & PROPOSALS: For proposal emails, 'send_portfolio_proposal_email' supports 'tickers' (array of tickers), 'trades' (array of objects with 'ticker' and 'action'), single 'ticker', or pair trades with 'current_asset_ticker' and 'ticker'. The advisor can send only buys, only sells, pairs, or arbitrary multi-asset baskets. For batch recommendation registration, plan 'propose_trade_ideas_basket_to_client'.
-6. MEETINGS & FIDUCIARY MEMORY: When the user asks to listen to or record a live meeting, plan 'start_live_meeting_capture' (or 'stop_live_meeting_capture' if ending). When the user asks to record or ingest meeting transcripts or audio, plan 'record_client_meeting' or 'transcribe_and_record_client_meeting'. When inquiring about past meetings, agreements, or vetoes, plan 'search_client_meeting_memory' or 'list_client_meeting_history'.
-7. QUANT, EFFICIENT FRONTIER, TRADES & FUND LOOK-THROUGH: Whenever evaluating client allocation, concentration, fund holdings, single-fund mandate compliance, or overlap (e.g. buying NVDA when holding QQQ/VOO/funds), plan 'analyze_portfolio_lookthrough' or 'get_fund_etf_lookthrough'. For standalone asset risk/return metrics, plan 'get_asset_quant_metrics'. For Markowitz efficient frontier / optimal weights, plan 'compute_efficient_frontier'. For trade gains, dividends, YoC, or XIRR (real client trades or simulated trades), plan 'calculate_trade_and_dividend_metrics'.`;
+6. MEETINGS & FIDUCIARY MEMORY: When the user asks to listen to or record a live meeting, plan 'start_live_meeting_capture' (or 'stop_live_meeting_capture' if ending). When the user asks to record or ingest meeting transcripts or audio with a client, plan 'record_client_meeting' or 'transcribe_and_record_client_meeting' (with confirm_tasks=false by default so tasks wait for user confirmation). If the message starts with '[VOICE_TRANSCRIPT]', interpret its semantic intent naturally: if it contains spoken commitments or follow-ups (even without a client name yet), list the proposed task(s) with deadline and owner and ask the user to confirm creating them (and which client/account) via 'confirm_meeting_tasks' or 'workflow_create_review_task'; if it contains a client preference/veto, offer to save it via 'record_client_memory'; if it is a market or portfolio question, answer analytically using MCP tools. When inquiring about past meetings, agreements, or vetoes, plan 'search_client_meeting_memory' or 'list_client_meeting_history'.
+7. QUANT, EFFICIENT FRONTIER, TRADES & FUND LOOK-THROUGH: Whenever evaluating client allocation, concentration, fund holdings, single-fund mandate compliance, or overlap (e.g. buying NVDA when holding QQQ/VOO/funds), plan 'analyze_portfolio_lookthrough' or 'get_fund_etf_lookthrough'. For standalone asset risk/return metrics, plan 'get_asset_quant_metrics'. For Markowitz efficient frontier / optimal weights, plan 'compute_efficient_frontier'. For trade gains, dividends, YoC, or XIRR (real client trades or simulated trades), plan 'calculate_trade_and_dividend_metrics'.
+8. PER-CLIENT SECOND BRAIN & FULL PORTFOLIO CROSS-CHECK: Whenever analyzing, reviewing, or rebalancing a client's portfolio (or preparing a recommendation), plan ALL relevant context tools in parallel so the answer genuinely cross-checks everything:
+   - 'get_portfolio_positions' / 'analyze_portfolio_lookthrough' (real positions & weights)
+   - 'get_client_second_brain' (personal preferences, likes, vetoes, past meetings & accepted/rejected proposals)
+   - 'market_get_news_feed' (relevant market news)
+   - 'search_document_knowledge_base' (indexed research PDFs/reports)
+   - 'recommend_trade_ideas_for_client' (tailored trade ideas excluding vetoes)
+9. PORTFOLIO PROJECTION, CORPORATE EVENTS & FIXED INCOME COUPONS: For portfolio projection/simulation (Monte Carlo, scenarios, contributions), plan 'simulate_portfolio_projection'. For consolidated Equity + Fixed Income corporate events (dividends, coupons, maturities), plan 'consolidate_portfolio_corporate_events'. For month-by-month Fixed Income coupon & maturity schedules, plan 'project_fixed_income_coupons'.
+10. SAVING CLIENT PREFERENCES / VETOES (SECOND BRAIN): When the user asks to save, set, record, or remember that a client likes, dislikes, vetoes, or prefers something (e.g., "set that Juliana Mendes does not like VOO", "o cliente nao gosta de VOO", "registrar veto"), plan ONLY 'record_client_memory' (passing client_id as the client name or account code, category="dislike" for vetoes/dislikes or "preference", channel="spotlight_chat", content=clear rule) — do NOT plan portfolio lookthrough, rebalance, or trade idea tools unless the user explicitly asks for a new recommendation.`;
 
     const plannerPrompt = `${recentTurnsText ? `HISTORY:\n${recentTurnsText}\n\n` : ""}TOOLS:\n${compactCatalogLines.join("\n")}\n\nUSER: ${cleanPrompt}\nJSON:`;
 
@@ -440,6 +471,7 @@ UNIVERSAL CALLING RULES:
         enableSearch: false,
         enforcementLevel: "low"
       });
+      plannerTokens += Math.ceil((plannerSystemInstruction.length + plannerPrompt.length + rawPlan.length) / 4);
       plannedCalls = parsePlannedToolCalls(rawPlan);
     } catch {
       if (preferredRouterModel !== model.trim()) {
@@ -454,6 +486,7 @@ UNIVERSAL CALLING RULES:
             enableSearch: false,
             enforcementLevel: "low"
           });
+          plannerTokens += Math.ceil((plannerSystemInstruction.length + plannerPrompt.length + rawFallbackPlan.length) / 4);
           plannedCalls = parsePlannedToolCalls(rawFallbackPlan);
         } catch (planErr) {
           console.warn("[MCP Router] Planner failed:", planErr);
@@ -528,9 +561,14 @@ UNIVERSAL CALLING RULES:
   }
 
   const memoryAndFormattingInstruction = `\n\nDiretrizes Universais de Execução & Padrão de Resposta:
-1. DIRETRIZ GERAL & TOM EXECUTIVO:
+1. DIRETRIZ GERAL & TOM EXECUTIVO (PADRÃO APPLE DE SIMPLICIDADE E CLAREZA):
    - Responda como Staggi, motor analítico e copiloto fiduciário de alta inteligência para assessores de investimento e wealth managers.
-   - Linguagem executiva, concisa, matemática e sem prolixidade. Utilize Markdown com tabelas limpas.
+   - Comece sempre com a conclusão principal em 1 a 2 frases diretas no topo (sem introduções genéricas).
+   - Organize o restante com hierarquia limpa: subtítulos curtos (###), bullets objetivos com **termo-chave em negrito** no início e no máximo 1–2 linhas por item.
+   - TABELAS COMPACTAS PARA SPOTLIGHT (800px): NUNCA gere tabelonas largas com 5, 6 ou 7 colunas! Use no máximo 4 colunas curtas (ex: Ação | Ativo | Volume | Impacto, ou Classe | Atual | Alvo | Ajuste). Agrupe ativos mantidos em uma única linha resumida para manter a leitura rápida e prática.
+   - PROIBIDO despejar parágrafos ou linhas corridas sem Markdown (ex: títulos em CAIXA ALTA sem ### ou várias linhas seguidas no formato "Nome (Conta): texto... Contato: email | tel"). Sempre use tabela Markdown ou lista com marcadores (-) e contexto claro do porquê cada item importa.
+   - Quando houver um risco crítico, veto de cliente ou recomendação principal, destaque em um único bloco de citação (>).
+   - Evite poluição visual, excesso de emojis ou blocos longos de texto corrido.
    - NUNCA use prefixos técnicos, narrações de processo, metalinguagem ou menções a ferramentas internas (ex: "selecionando ferramenta...", "consultando mcp...", "acessando base...", "usando ferramenta...", "vou buscar..."). Responda diretamente com naturalidade, dados e autoridade.
 
 2. FIDELIDADE ESTRITA AO PEDIDO DO USUÁRIO & RECORTE TEMPORAL:
@@ -561,7 +599,7 @@ UNIVERSAL CALLING RULES:
    - Se nenhuma ferramenta/MCP foi consultada, NÃO inclua nenhum rodapé de "Fonte Auditada".
  
 7. DISTRIBUIÇÃO E DADOS ANALÍTICOS (GRÁFICOS vs. CONSULTAS PONTUAIS):
-   - Consultas de identificação cadastral, listagens gerais ou buscas de entidades: apresente os detalhes de forma direta, concisa e estruturada em Markdown puro.
+   - Consultas de identificação cadastral, listagens de clientes ou book de assessor: estruture SEMPRE em uma **tabela Markdown limpa** (ex: Cliente | Patrimônio & Perfil | Oportunidade Detectada | Contato). Na coluna "Oportunidade Detectada", use os dados reais retornados pelo MCP (ex: campo detected_opportunity, overweight vs perfil, concentração, caixa ocioso ou proposta pendente — NUNCA invente ou deixe genérico). Na coluna "Contato", inclua e-mail e telefone quando disponíveis (a interface os torna clicáveis para abrir E-mail pré-preenchido e WhatsApp com essa oportunidade exata).
    - Apresentação de Alocação de Ativos / Distribuição Patrimonial: ao fornecer composições de carteira ou propostas de rebalanceamento onde haja distribuição percentual por classes de ativos, estruture uma tabela clara com as colunas (Ativo/Classe, Percentual, Valor), permitindo que o usuário visualize os dados de forma visual e analítica.
    - NUNCA invente percentuais ou tabelas de distribuição em respostas onde o usuário não solicitou composição/alocação.
 
@@ -584,7 +622,12 @@ UNIVERSAL CALLING RULES:
 12. LOOK-THROUGH DE FUNDOS/ETFS, FRONTEIRA EFICIENTE & PERFORMANCE DE TRADES:
     - Sempre considere a exposição efetiva pós-look-through ('analyze_portfolio_lookthrough'): um cliente 100% em um único fundo diversificado pode já estar 100% enquadrado nas bandas da sua Política de Investimentos sem precisar girar a carteira; inversamente, comprar uma ação diretamente (ex: NVDA) quando já se possui ETFs/Fundos que investem nela gera dupla exposição e concentração oculta.
     - Quando retornar dados de 'analyze_portfolio_lookthrough', 'compute_efficient_frontier' ou 'calculate_trade_and_dividend_metrics', inclua no início da resposta o JSON retornado cercado respectivamente por \`\`\`staggi-lookthrough ... \`\`\`, \`\`\`staggi-frontier ... \`\`\` ou \`\`\`staggi-trade-perf ... \`\`\` seguido da síntese executiva em Markdown, ativando os gráficos visuais nativos do Staggi.
-    - RELATÓRIOS DE PORTFÓLIO, PROPOSTA OU ANÁLISE DE ATIVO: sempre apresente métricas completas (distribuição por classe de ativo, região, moeda, rentabilidade mês a mês, performance por classe e performance dos ativos individuais) para alimentar o relatório PDF institucional em formato A4 paisagem (deitado) com todos os gráficos de barras, pizza e tabelas alinhadas.`;
+    - RELATÓRIOS DE PORTFÓLIO, PROPOSTA OU ANÁLISE DE ATIVO: sempre apresente métricas completas (distribuição por classe de ativo, região, moeda, rentabilidade mês a mês, performance por classe e performance dos ativos individuais) para alimentar o relatório PDF institucional em formato A4 paisagem (deitado) com todos os gráficos de barras, pizza e tabelas alinhadas.
+
+13. CALL-TO-ACTIONS & SUGESTÕES CONTEXTUAIS (staggi-actions):
+    - Ao final de análises, revisões de carteira, diagnósticos de desenquadramento/overweight, consultas de clientes ou conversas consultivas (exceto saudações simples), inclua opcionalmente ao final da resposta um bloco cercado EXATAMENTE por \`\`\`staggi-actions ... \`\`\` (NUNCA como JSON solto sem crases ou com \`\`\`json) contendo 2 a 3 itens no formato [{"label":"...","kind":"action"|"question","prompt":"..."}].
+    - Use "kind": "action" para ações concretas baseadas nos dados reais (ex: se o cliente estiver overweight em uma classe acima do perfil, sugira rotacionar essa classe usando Trade Ideas compatíveis com o Second Brain dele, disparar proposta por e-mail ou salvar preferência/veto no Second Brain).
+    - Use "kind": "question" para sugerir próximas perguntas inteligentes que o assessor pode fazer sobre o tema conversado.`;
 
   let enforcementDirective = "";
   if (aiStore.enforcementLevel === "low") {
@@ -608,6 +651,9 @@ Equilibre profundidade técnica, dados reais auditados e contextualização exec
   
   const systemInstruction = `${staticHeader}${memoryAndFormattingInstruction}${enforcementDirective}${skillsInstructions}${mcpsContext}${dateContext}${secondBrainContext}${explicitSkillDirective}${liveMcpData}${portfolioContext ? `\n\nContexto do Portfólio: ${JSON.stringify(portfolioContext)}` : ""}`;
 
+  const historyChars = cleanHistory.reduce((acc, h) => acc + h.text.length, 0);
+  const baseInputTokens = plannerTokens + Math.ceil((systemInstruction.length + cleanPrompt.length + historyChars) / 4);
+
   try {
     const allToolsLabel = formatToolsSummary(executedTools);
     onProgress?.("Synthesizing response...");
@@ -622,11 +668,15 @@ Equilibre profundidade técnica, dados reais auditados e contextualização exec
       enforcementLevel: aiStore.enforcementLevel
     });
 
+    const totalEstimatedTokens = baseInputTokens + Math.ceil(responseText.length / 4);
+
     return {
       text: responseText,
       success: true,
       isConfigured: true,
-      source: allToolsLabel || undefined
+      source: allToolsLabel || undefined,
+      tokensUsed: totalEstimatedTokens,
+      toolCount: executedTools.length
     };
   } catch (err: any) {
     const allToolsLabel = formatToolsSummary(executedTools);
@@ -651,7 +701,10 @@ Equilibre profundidade técnica, dados reais auditados e contextualização exec
         if (res.ok) {
           const json = await res.json();
           const text = json.choices?.[0]?.message?.content;
-          if (text) return { text, success: true, isConfigured: true, source: allToolsLabel || undefined };
+          if (text) {
+            const tokensUsed = Number(json.usage?.total_tokens) || (baseInputTokens + Math.ceil(text.length / 4));
+            return { text, success: true, isConfigured: true, source: allToolsLabel || undefined, tokensUsed, toolCount: executedTools.length };
+          }
         }
       } else if (provider === "anthropic") {
         const res = await fetch("https://api.anthropic.com/v1/messages", {
@@ -674,7 +727,11 @@ Equilibre profundidade técnica, dados reais auditados e contextualização exec
         if (res.ok) {
           const json = await res.json();
           const text = json.content?.[0]?.text;
-          if (text) return { text, success: true, isConfigured: true, source: allToolsLabel || undefined };
+          if (text) {
+            const usageTotal = (Number(json.usage?.input_tokens || 0) + Number(json.usage?.output_tokens || 0));
+            const tokensUsed = usageTotal || (baseInputTokens + Math.ceil(text.length / 4));
+            return { text, success: true, isConfigured: true, source: allToolsLabel || undefined, tokensUsed, toolCount: executedTools.length };
+          }
         }
       } else {
         const cleanModel = model.trim().replace(/^models\//, "");
@@ -703,7 +760,10 @@ Equilibre profundidade técnica, dados reais auditados e contextualização exec
         if (res.ok) {
           const json = await res.json();
           const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (text) return { text, success: true, isConfigured: true, source: allToolsLabel || undefined };
+          if (text) {
+            const tokensUsed = Number(json.usageMetadata?.totalTokenCount) || (baseInputTokens + Math.ceil(text.length / 4));
+            return { text, success: true, isConfigured: true, source: allToolsLabel || undefined, tokensUsed, toolCount: executedTools.length };
+          }
         }
       }
     } catch {

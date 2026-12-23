@@ -58,17 +58,17 @@
   {#if data.classes.length > 0}
     <div class="space-y-2">
       <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-        Alocação Aparente (Custódia) vs. Alocação Real (Look-Through)
+        Apparent Allocation (Custody) vs. Effective Allocation (Look-Through)
       </div>
       <div class="overflow-x-auto rounded-xl border border-white/[0.07]">
         <table class="w-full text-xs border-collapse">
           <thead>
             <tr class="bg-white/[0.05] text-zinc-300">
-              <th class="p-2 text-left font-semibold">Classe de Ativo</th>
-              <th class="p-2 text-right font-semibold">Custódia Aparente</th>
-              <th class="p-2 text-right font-semibold text-emerald-300">Efetivo (Look-Through)</th>
+              <th class="p-2 text-left font-semibold">Asset Class</th>
+              <th class="p-2 text-right font-semibold">Apparent Custody</th>
+              <th class="p-2 text-right font-semibold text-emerald-300">Effective (Look-Through)</th>
               {#if data.classes.some((c) => c.targetPct !== undefined)}
-                <th class="p-2 text-right font-semibold">Alvo Política</th>
+                <th class="p-2 text-right font-semibold">Policy Target</th>
               {/if}
               <th class="p-2 text-center font-semibold">Status</th>
             </tr>
@@ -87,11 +87,11 @@
                 <td class="p-2 text-center">
                   {#if row.withinBand !== false}
                     <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-semibold">
-                      Enquadrado
+                      Compliant
                     </span>
                   {:else}
                     <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-semibold">
-                      Desvio
+                      Breach
                     </span>
                   {/if}
                 </td>
@@ -108,11 +108,11 @@
     <div class="space-y-2">
       <div class="flex items-center justify-between text-[11px]">
         <span class="font-semibold uppercase tracking-wider text-zinc-400">
-          Exposição Efetiva por Emissor (Direta + Indireta via Fundos/ETFs)
+          Effective Issuer Exposure (Direct + Indirect via Funds/ETFs)
         </span>
         <div class="flex items-center gap-3 text-[10px] text-zinc-400">
-          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-sky-400 inline-block"></span> Direto</span>
-          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-violet-400 inline-block"></span> Via Fundos/ETFs</span>
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-sky-400 inline-block"></span> Direct</span>
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-violet-400 inline-block"></span> Via Funds/ETFs</span>
         </div>
       </div>
 

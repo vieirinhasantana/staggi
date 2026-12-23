@@ -12,6 +12,12 @@
   import { toastStore } from "$lib/services/toastService.svelte";
   import type { MemoryItem } from "$lib/types";
 
+  interface Props {
+    onScrollToTop?: () => void;
+  }
+
+  let { onScrollToTop }: Props = $props();
+
   let isCreating = $state(false);
   let editingId = $state<string | null>(null);
 
@@ -29,6 +35,7 @@
     formTags = "";
     formPinned = false;
     formActive = true;
+    onScrollToTop?.();
   }
 
   function startEdit(mem: MemoryItem) {
@@ -39,6 +46,7 @@
     formTags = mem.tags.join(", ");
     formPinned = mem.pinned;
     formActive = mem.active;
+    onScrollToTop?.();
   }
 
   function cancelForm() {
@@ -48,7 +56,7 @@
 
   function handleSave() {
     if (!formContent.trim()) {
-      toastStore.warning("Campo obrigatório", "Informe o que o Staggi deve lembrar.");
+      toastStore.warning("Required Field", "Enter what Staggi should remember.");
       return;
     }
 
@@ -67,7 +75,7 @@
         active: formActive,
         source: "user",
       });
-      toastStore.success("Diretriz Registrada", `"${title}" gravada no Second Brain com sucesso.`);
+      toastStore.success("Guideline Saved", `"${title}" saved to Second Brain.`);
     } else if (editingId) {
       memoryStore.updateMemory(editingId, {
         title,
@@ -76,7 +84,7 @@
         pinned: formPinned,
         active: formActive,
       });
-      toastStore.success("Diretriz Atualizada", `"${title}" foi atualizada.`);
+      toastStore.success("Guideline Updated", `"${title}" has been updated.`);
     }
 
     cancelForm();
@@ -84,7 +92,7 @@
 
   function handleDelete(id: string, title: string) {
     memoryStore.removeMemory(id);
-    toastStore.info("Diretriz Removida", `"${title}" foi removida do Second Brain.`);
+    toastStore.info("Guideline Removed", `"${title}" was removed from Second Brain.`);
   }
 </script>
 
@@ -94,7 +102,7 @@
     <button
       type="button"
       onclick={startCreate}
-      class="w-full p-3.5 rounded-2xl bg-gradient-to-r from-pink-500/15 via-[#262626] to-[#232323] border border-pink-500/30 hover:border-pink-500/50 flex items-center justify-between text-left transition-all cursor-pointer group shadow-sm"
+      class="w-full p-3.5 rounded-2xl bg-[#121212] hover:bg-white/[0.06] border border-white/25 hover:border-white/45 flex items-center justify-between text-left transition-all cursor-pointer group"
     >
       <div class="flex items-center gap-3">
         <div
@@ -104,17 +112,17 @@
         </div>
         <div>
           <h5 class="text-xs font-semibold text-zinc-100 flex items-center gap-1.5">
-            Nova Diretriz de Memória
+            New Memory Guideline
           </h5>
           <p class="text-[11px] text-zinc-400 font-sans">
-            Ensine preferências de formatação, estilo de resposta ou instruções personalizadas
+            Teach formatting preferences, response style, or custom instructions
           </p>
         </div>
       </div>
       <span
         class="px-3 py-1.5 rounded-xl bg-pink-500/20 text-pink-200 text-xs font-semibold border border-pink-500/35 group-hover:bg-pink-500/30 transition-all shrink-0"
       >
-        Adicionar
+        Add
       </span>
     </button>
   {/if}
@@ -129,14 +137,14 @@
       >
         <span class="flex items-center gap-2">
           <Brain class="w-4 h-4" />
-          {isCreating ? "Nova Diretriz de Memória" : `Editando: ${formTitle}`}
+          {isCreating ? "New Memory Guideline" : `Editing: ${formTitle}`}
         </span>
         <button
           type="button"
           onclick={cancelForm}
           class="text-zinc-400 hover:text-zinc-100 text-xs cursor-pointer"
         >
-          Cancelar
+          Cancel
         </button>
       </div>
 
@@ -146,13 +154,13 @@
             for="form-memory-title"
             class="text-[10px] text-zinc-400 uppercase font-sans"
           >
-            Título (opcional)
+            Title (optional)
           </label>
           <input
             id="form-memory-title"
             type="text"
             bind:value={formTitle}
-            placeholder="Ex: Formato de Relatório, Preço Teto..."
+            placeholder="e.g. Report Format, Target Price..."
             class="w-full rounded-xl bg-[#282828] border border-white/[0.1] px-3 py-2 text-zinc-100 text-xs focus:outline-none focus:border-pink-500/50"
           />
         </div>
@@ -162,13 +170,13 @@
             for="form-memory-tags"
             class="text-[10px] text-zinc-400 uppercase font-sans"
           >
-            Palavras-chave / Tags (opcional)
+            Keywords / Tags (optional)
           </label>
           <input
             id="form-memory-tags"
             type="text"
             bind:value={formTags}
-            placeholder="Ex: estilo, valuation, dividendos"
+            placeholder="e.g. style, valuation, dividends"
             class="w-full rounded-xl bg-[#282828] border border-white/[0.1] px-3 py-2 text-zinc-100 text-xs focus:outline-none focus:border-pink-500/50"
           />
         </div>
@@ -179,13 +187,13 @@
           for="form-memory-content"
           class="text-[10px] text-zinc-400 uppercase font-sans"
         >
-          O que o Staggi deve lembrar?
+          What should Staggi remember?
         </label>
         <textarea
           id="form-memory-content"
           bind:value={formContent}
           rows={4}
-          placeholder="Ex: Sempre responder com resumos executivos diretos em tópicos, priorizando análise de risco antes da recomendação."
+          placeholder="e.g. Always respond with concise executive bullet summaries, prioritizing risk analysis before the recommendation."
           class="w-full rounded-xl bg-[#282828] border border-white/[0.1] p-3 text-xs text-zinc-100 focus:outline-none focus:border-pink-500/50 leading-relaxed resize-y"
         ></textarea>
       </div>
@@ -196,10 +204,10 @@
             <input
               type="checkbox"
               bind:checked={formPinned}
-              class="rounded bg-[#181818] border-white/20 text-pink-500 focus:ring-0 cursor-pointer"
+              class="rounded bg-[#0d0d0d] border-white/20 text-pink-500 focus:ring-0 cursor-pointer"
             />
             <span class="flex items-center gap-1 font-sans">
-              <Pin class="w-3 h-3 text-amber-400" /> Fixar em todas as conversas
+              <Pin class="w-3 h-3 text-amber-400" /> Pin to all conversations
             </span>
           </label>
 
@@ -207,9 +215,9 @@
             <input
               type="checkbox"
               bind:checked={formActive}
-              class="rounded bg-[#181818] border-white/20 text-emerald-500 focus:ring-0 cursor-pointer"
+              class="rounded bg-[#0d0d0d] border-white/20 text-emerald-500 focus:ring-0 cursor-pointer"
             />
-            <span class="font-sans">Ativa</span>
+            <span class="font-sans">Active</span>
           </label>
         </div>
 
@@ -219,7 +227,7 @@
             onclick={cancelForm}
             class="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-zinc-300 text-xs transition-colors cursor-pointer"
           >
-            Cancelar
+            Cancel
           </button>
           <button
             type="button"
@@ -228,7 +236,7 @@
             class="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-pink-500 text-white font-semibold text-xs transition-all hover:bg-pink-600 cursor-pointer disabled:opacity-40 shadow-md"
           >
             <Save class="w-3.5 h-3.5" />
-            <span>Salvar</span>
+            <span>Save</span>
           </button>
         </div>
       </div>
@@ -239,7 +247,7 @@
   <div class="space-y-3">
     {#if memoryStore.memories.length === 0}
       <div
-        class="p-8 text-center space-y-3 rounded-2xl bg-[#212121]/60 border border-white/[0.06]"
+        class="p-8 text-center space-y-3 rounded-2xl bg-[#121212]/60 border border-white/[0.06]"
       >
         <div
           class="h-10 w-10 rounded-xl bg-pink-500/15 text-pink-400 mx-auto flex items-center justify-center border border-pink-500/20"
@@ -248,10 +256,10 @@
         </div>
         <div class="space-y-1">
           <h5 class="text-sm font-semibold text-zinc-200">
-            Second Brain Vazio
+            Empty Second Brain
           </h5>
           <p class="text-xs text-zinc-400 max-w-sm mx-auto">
-            Nenhuma diretriz cadastrada ainda. Adicione preferências de resposta, estilo ou regras de trabalho.
+            No guidelines registered yet. Add response preferences, style, or workflow rules.
           </p>
         </div>
         <button
@@ -260,7 +268,7 @@
           class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-400 text-white font-medium text-xs shadow-md shadow-pink-500/20 transition-all cursor-pointer"
         >
           <Plus class="w-3.5 h-3.5" />
-          <span>Criar Primeira Diretriz</span>
+          <span>Create First Guideline</span>
         </button>
       </div>
     {:else}
@@ -288,7 +296,7 @@
                     <span
                       class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center gap-1"
                     >
-                      <Pin class="w-2.5 h-2.5 text-amber-400" /> Fixada
+                      <Pin class="w-2.5 h-2.5 text-amber-400" /> Pinned
                     </span>
                   {/if}
                 </div>
@@ -314,7 +322,7 @@
               <button
                 type="button"
                 onclick={() => memoryStore.togglePinned(mem.id)}
-                title={mem.pinned ? "Desafixar" : "Fixar em todas as conversas"}
+                title={mem.pinned ? "Unpin" : "Pin to all conversations"}
                 class="p-1.5 rounded-lg text-zinc-400 hover:text-amber-300 hover:bg-amber-500/10 transition-colors cursor-pointer"
               >
                 {#if mem.pinned}
@@ -329,7 +337,7 @@
                 onclick={() => startEdit(mem)}
                 class="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 text-xs transition-colors cursor-pointer"
               >
-                Editar
+                Edit
               </button>
 
               <button
@@ -339,13 +347,13 @@
                   ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                   : 'bg-white/[0.06] text-zinc-500 border border-white/[0.06]'}"
               >
-                {mem.active ? "Ativa" : "Pausada"}
+                {mem.active ? "Active" : "Paused"}
               </button>
 
               <button
                 type="button"
                 onclick={() => handleDelete(mem.id, mem.title)}
-                aria-label={`Excluir ${mem.title}`}
+                aria-label={`Delete ${mem.title}`}
                 class="text-zinc-500 hover:text-rose-400 p-1.5 rounded-lg hover:bg-rose-500/10 transition-colors cursor-pointer"
               >
                 <Trash2 class="w-4 h-4" />

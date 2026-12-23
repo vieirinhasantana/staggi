@@ -8,8 +8,9 @@ use tauri::{Emitter, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 use commands::ai::{
-    ask_ai, ask_gemini, list_ai_models, list_gemini_models, test_ai_connection,
-    test_gemini_connection, transcribe_audio,
+    ask_ai, ask_gemini, cancel_dual_audio_capture, download_parakeet_models, get_parakeet_status,
+    list_ai_models, list_gemini_models, peek_and_transcribe_live_audio, start_dual_audio_capture, stop_and_transcribe_dual_audio,
+    test_ai_connection, test_gemini_connection, transcribe_audio,
 };
 use commands::mcp::{
     call_mcp_tool, mcp_discover_oauth_endpoints, mcp_exchange_oauth_code,
@@ -19,7 +20,10 @@ use commands::mcp::{
 use commands::report::{
     extract_pdf_text, save_and_open_html_report, save_and_open_pdf_report,
 };
-use commands::window::{hide_window, restart_app, set_content_protected, toggle_window};
+use commands::window::{
+    hide_window, open_automation_result_window, open_spotlight_window, restart_app,
+    set_content_protected, toggle_window,
+};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -29,6 +33,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             hide_window,
+            open_automation_result_window,
             restart_app,
             set_content_protected,
             list_gemini_models,
@@ -38,6 +43,12 @@ pub fn run() {
             test_ai_connection,
             ask_ai,
             transcribe_audio,
+            start_dual_audio_capture,
+            stop_and_transcribe_dual_audio,
+            peek_and_transcribe_live_audio,
+            cancel_dual_audio_capture,
+            get_parakeet_status,
+            download_parakeet_models,
             test_mcp_connection,
             call_mcp_tool,
             mcp_start_oauth_loopback,
@@ -92,7 +103,7 @@ pub fn run() {
                 if let Ok(shortcut) = shortcut_str.parse::<Shortcut>() {
                     let _ = app.global_shortcut().on_shortcut(shortcut, |app, _shortcut, event| {
                         if event.state == ShortcutState::Pressed {
-                            toggle_window(app);
+                            open_spotlight_window(app);
                         }
                     });
                 }

@@ -12,6 +12,12 @@
   import type { SkillDefinition } from "$lib/types";
   import { t } from "$lib/i18n";
 
+  interface Props {
+    onScrollToTop?: () => void;
+  }
+
+  let { onScrollToTop }: Props = $props();
+
   let editingSkillId = $state<string | null>(null);
   let isCreatingSkill = $state(false);
 
@@ -29,6 +35,7 @@
     editDesc = skill.description;
     editMcp = skill.mcpDependency;
     editPrompt = skill.systemPrompt;
+    onScrollToTop?.();
   }
 
   function startCreateSkill() {
@@ -43,6 +50,7 @@ You are Staggi's specialized financial intelligence advisor.
 1. Outline reasoning steps and verified data checkpoints here.
 2. Define formulas, valuation metrics, and fiduciary guardrails.
 3. Structure output in executive markdown tables and summaries.`;
+    onScrollToTop?.();
   }
 
   function handleCancelSkill() {
@@ -112,7 +120,7 @@ You are Staggi's specialized financial intelligence advisor.
     <button
       type="button"
       onclick={startCreateSkill}
-      class="w-full p-3.5 rounded-2xl bg-gradient-to-r from-violet-500/15 via-[#262626] to-[#232323] border border-violet-500/30 hover:border-violet-500/50 flex items-center justify-between text-left transition-all cursor-pointer group shadow-sm"
+      class="w-full p-3.5 rounded-2xl bg-[#121212] hover:bg-white/[0.06] border border-white/25 hover:border-white/45 flex items-center justify-between text-left transition-all cursor-pointer group"
     >
       <div class="flex items-center gap-3">
         <div
@@ -239,7 +247,7 @@ You are Staggi's specialized financial intelligence advisor.
           bind:value={editPrompt}
           rows={6}
           placeholder={t("settings.skills.systemPromptPlaceholder")}
-          class="w-full rounded-xl bg-[#181818] border border-white/[0.12] p-3 text-xs text-zinc-200 focus:outline-none leading-relaxed resize-y"
+          class="w-full rounded-xl bg-[#0d0d0d] border border-white/[0.12] p-3 text-xs text-zinc-200 focus:outline-none leading-relaxed resize-y"
         ></textarea>
       </div>
 
@@ -287,7 +295,7 @@ You are Staggi's specialized financial intelligence advisor.
   <div class="space-y-3.5">
     {#if pluginsStore.skills.length === 0}
       <div
-        class="p-8 text-center space-y-3 rounded-2xl bg-[#212121]/60 border border-white/[0.06]"
+        class="p-8 text-center space-y-3 rounded-2xl bg-[#121212]/60 border border-white/[0.06]"
       >
         <div
           class="h-10 w-10 rounded-xl bg-violet-500/15 text-violet-400 mx-auto flex items-center justify-center border border-violet-500/20"

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
+  import { invoke } from "@tauri-apps/api/core";
   import {
     X,
     Bot,
@@ -41,6 +42,27 @@
 
   let activeTab = $state<"ai" | "gemini" | "mcps" | "skills" | "tasks" | "memory">("ai");
   let viewingResultTask = $state<ScheduledTask | null>(null);
+  let tabScrollEl = $state<HTMLDivElement | null>(null);
+
+  function scrollToTopSmooth() {
+    requestAnimationFrame(() => {
+      tabScrollEl?.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  async function handleViewTaskResult(task: ScheduledTask) {
+    try {
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem("staggi_viewing_task_id", task.id);
+      }
+      await invoke("open_automation_result_window", {
+        taskId: task.id,
+        title: `Staggi — ${task.name}`,
+      });
+    } catch {
+      viewingResultTask = task;
+    }
+  }
 
   $effect(() => {
     const tab = initialTab === "gemini" ? "ai" : initialTab;
@@ -63,7 +85,7 @@
 
 {#if open}
   <div
-    class="win-surface-shadow w-full h-full rounded-[24px] border border-white/[0.14] ring-1 ring-white/[0.05] bg-[#1c1c1c]/98 backdrop-blur-2xl shadow-[0_4px_20px_rgba(0,0,0,0.35),0_16px_40px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_0_rgba(255,255,255,0.08)] overflow-hidden flex flex-col animate-fade-in relative z-30 select-none"
+    class="win-surface-shadow w-full h-full rounded-[24px] border border-white/[0.14] ring-1 ring-white/[0.05] bg-[#0d0d0d]/98 backdrop-blur-2xl shadow-[0_4px_20px_rgba(0,0,0,0.35),0_16px_40px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_0_rgba(255,255,255,0.08)] overflow-hidden flex flex-col animate-fade-in relative z-30 select-none"
   >
     <div
       role="presentation"
@@ -106,22 +128,22 @@
             type="button"
             onclick={() => updaterStore.relaunch()}
             class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs transition-all cursor-pointer shadow-sm"
-            title="Atualização instalada. Clique para reiniciar o Staggi"
+            title="Update installed. Click to restart Staggi"
           >
             <CheckCircle2 class="w-3.5 h-3.5" />
-            <span>Reiniciar Staggi</span>
+            <span>Restart Staggi</span>
           </button>
         {:else if updaterStore.status === "checking"}
           <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs text-zinc-400">
             <RefreshCw class="w-3 h-3 animate-spin text-amber-400" />
-            <span>Verificando...</span>
+            <span>Checking...</span>
           </div>
         {:else}
           <button
             type="button"
             onclick={() => updaterStore.checkForUpdates()}
             class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.16] text-zinc-400 hover:text-zinc-200 text-xs transition-all cursor-pointer group"
-            title="Versão instalada: v{updaterStore.currentVersion}. Clique para verificar atualizações no GitHub."
+            title="Installed version: v{updaterStore.currentVersion}. Click to check for updates on GitHub."
           >
             <RefreshCw class="w-3 h-3 text-zinc-500 group-hover:text-zinc-300 transition-transform group-hover:rotate-45" />
             <span>v{updaterStore.currentVersion}</span>
@@ -208,17 +230,20 @@
       </button>
     </div>
 
-    <div class="flex-1 overflow-y-auto p-6 space-y-4">
+    <div bind:this={tabScrollEl} class="flex-1 overflow-y-auto p-6 space-y-4 scroll-smooth">
       {#if activeTab === "ai" || activeTab === "gemini"}
         <SettingsAiTab />
       {:else if activeTab === "mcps"}
         <SettingsMcpsTab />
       {:else if activeTab === "skills"}
-        <SettingsSkillsTab />
+        <SettingsSkillsTab onScrollToTop={scrollToTopSmooth} />
       {:else if activeTab === "tasks"}
-        <SettingsTasksTab onViewResult={(task: ScheduledTask) => (viewingResultTask = task)} />
+        <SettingsTasksTab
+          onViewResult={handleViewTaskResult}
+          onScrollToTop={scrollToTopSmooth}
+        />
       {:else if activeTab === "memory"}
-        <SettingsMemoryTab />
+        <SettingsMemoryTab onScrollToTop={scrollToTopSmooth} />
       {/if}
     </div>
   </div>
