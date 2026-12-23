@@ -30,16 +30,77 @@
 
   function parseNumeric(raw: string): number | null {
     if (!raw) return null;
-    const match = raw.match(/[-+]?[\d]+(?:[.,]\d+)?/);
-    if (!match) return null;
-    const num = parseFloat(match[0].replace(",", "."));
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed === "-" || trimmed === "—" || trimmed.toLowerCase() === "n/a") {
+      return null;
+    }
+    // Reject dates, account IDs, tickers, or prose sentences containing incidental digits
+    if (/\d{2}[\/\-]\d{2}(?:[\/\-]\d{2,4})?|\d{4}-\d{2}-\d{2}/.test(trimmed)) return null;
+    if (/^[A-Z]{2,}\d+/i.test(trimmed)) return null;
+
+    // Strip currency prefixes, %, x, bps, and whitespace to inspect the numeric core
+    let cleaned = trimmed
+      .replace(/^(R\$|US\$|\$|€|£|BRL|USD|EUR)\s*/i, "")
+      .replace(/\s*(%|bps|p\.p\.|pp|x|a\.a\.|a\.m\.)$/i, "")
+      .trim();
+
+    // Extract optional scale suffix (K, M, MM, Mi, B, Bi)
+    let multiplier = 1;
+    const suffixMatch = cleaned.match(/^([-+]?[\d.,\s]+?)\s*(bi|b|mm|mi|m|k)$/i);
+    if (suffixMatch) {
+      cleaned = suffixMatch[1].trim();
+      const sfx = suffixMatch[2].toLowerCase();
+      if (sfx === "k") multiplier = 1e3;
+      else if (sfx === "m" || sfx === "mm" || sfx === "mi") multiplier = 1e6;
+      else if (sfx === "b" || sfx === "bi") multiplier = 1e9;
+    }
+
+    // Must be purely a formatted number now (no extra prose words)
+    cleaned = cleaned.replace(/\s+/g, "");
+    if (!/^[-+]?\d[\d.,]*$/.test(cleaned)) return null;
+
+    // Normalize BR (1.234,56) vs US (1,234.56) separators
+    const lastComma = cleaned.lastIndexOf(",");
+    const lastDot = cleaned.lastIndexOf(".");
+    let normalized = cleaned;
+    if (lastComma !== -1 && lastDot !== -1) {
+      // Whichever appears last is the decimal separator
+      if (lastComma > lastDot) {
+        normalized = cleaned.replace(/\./g, "").replace(",", ".");
+      } else {
+        normalized = cleaned.replace(/,/g, "");
+      }
+    } else if (lastComma !== -1) {
+      // Single or multiple commas: 3 digits after single comma with leading digits could be thousands, else decimal
+      const parts = cleaned.split(",");
+      if (parts.length > 2 || (parts.length === 2 && parts[1].length === 3 && parts[0].replace(/^[-+]/, "").length >= 1 && parts[0].replace(/^[-+]/, "") !== "0")) {
+        normalized = cleaned.replace(/,/g, "");
+      } else {
+        normalized = cleaned.replace(",", ".");
+      }
+    } else if (lastDot !== -1) {
+      const parts = cleaned.split(".");
+      if (parts.length > 2) {
+        normalized = cleaned.replace(/\./g, "");
+      }
+    }
+
+    const num = parseFloat(normalized) * multiplier;
     return Number.isFinite(num) ? num : null;
+  }
+
+  function detectCellUnit(raw: string): "percent" | "currency" | "multiple" | "number" {
+    const s = (raw || "").trim();
+    if (s.includes("%") || /\b(bps|p\.p\.|pp)\b/i.test(s)) return "percent";
+    if (/R\$|\$|US\$|€|£|\b(BRL|USD|EUR)\b/i.test(s)) return "currency";
+    if (/\dx$/i.test(s)) return "multiple";
+    return "number";
   }
 
   function detectUnit(rows: string[][], colIdx: number): "percent" | "currency" | "number" {
     const sample = rows.map((r) => r[colIdx] || "").join(" ");
     if (sample.includes("%")) return "percent";
-    if (/R\$|\$|US\$|EUR|BRL|USD/.test(sample)) return "currency";
+    if (/R\$|\$|US\$|€|£|BRL|USD|EUR/.test(sample)) return "currency";
     return "number";
   }
 
@@ -56,6 +117,12 @@
       .filter(Boolean);
     if (headers.length < 2) return null;
 
+    // Key-value metric summary tables (Indicator | Value | Reading) mix incompatible units per row — keep as table only
+    const h0 = (headers[0] || "").toLowerCase();
+    if (/^(indicador|indicator|m[eé]trica|metric|par[aâ]metro|parameter|kpi|fator|factor|item)$/.test(h0)) {
+      return null;
+    }
+
     const dataRows: string[][] = [];
     for (let i = 2; i < lines.length; i++) {
       const row = lines[i]
@@ -70,10 +137,21 @@
 
     const numericCols: number[] = [];
     for (let col = 1; col < headers.length; col++) {
-      const count = dataRows.filter((r) => parseNumeric(r[col] || "") !== null).length;
-      if (count >= Math.ceil(dataRows.length * 0.5)) {
-        numericCols.push(col);
+      const colHeader = (headers[col] || "").toLowerCase();
+      if (/(conta|account|data|date|prazo|vencimento|maturity|id|c[oó]digo|ticker)/.test(colHeader)) {
+        continue;
       }
+      const parsedVals = dataRows
+        .map((r) => ({ raw: r[col] || "", val: parseNumeric(r[col] || "") }))
+        .filter((x) => x.val !== null);
+
+      if (parsedVals.length < Math.ceil(dataRows.length * 0.6)) continue;
+
+      // Ensure rows in the same column don't mix incompatible units (e.g. R$ + % + x)
+      const rowUnits = new Set(parsedVals.map((x) => detectCellUnit(x.raw)));
+      if (rowUnits.size > 1) continue;
+
+      numericCols.push(col);
     }
     if (numericCols.length === 0) return null;
 
