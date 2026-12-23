@@ -270,7 +270,7 @@ pub async fn exchange_oauth_code(
     let resp = req
         .send()
         .await
-        .map_err(|e| format!("Failed to send request to {}: {}", token_url, e))?;
+        .map_err(|e| format!("Failed to send request to {}: {} ({:?})", token_url, e, e))?;
 
     let status = resp.status();
     let text = resp
@@ -347,7 +347,7 @@ pub async fn refresh_oauth_token(
     let resp = req
         .send()
         .await
-        .map_err(|e| format!("Failed to send refresh request to {}: {}", token_url, e))?;
+        .map_err(|e| format!("Failed to send refresh request to {}: {} ({:?})", token_url, e, e))?;
 
     let status = resp.status();
     let text = resp
