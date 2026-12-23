@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.2.85] - 2026-12-23
+
+### Fixed
+- **Windows `/browser` Capture & PowerShell Encoding (`browser.rs`, `SpotlightBar.svelte`)**:
+  - Switched Windows PowerShell execution to UTF-16LE `-EncodedCommand` with UTF-8 stdout, added `UIAutomationClient` fallback to direct screen capture, surfaced real backend errors on `/browser`, and removed the unsolicited `Auto-ready` browser chip.
+- **AI Source Vault Persistence (`aiProviderState.svelte.ts`, `SettingsAiTab.svelte`)**:
+  - Fixed `reloadFromStorage()` overwriting encrypted vault credentials when opening Settings.
+- **Chart Number & Unit Parsing (`GenericTableChart.svelte`)**:
+  - Fixed BR/US thousand/decimal parsing, `K`/`M`/`B` suffix scaling, and skipped auto-charting key-value tables with mixed units.
+
+---
+
 ## [0.2.84] - 2026-12-23
 
 ### Changed & Improved

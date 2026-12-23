@@ -300,8 +300,18 @@ fn run_windows_powershell(script: &str) -> Result<String, String> {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
+    let full_script = format!(
+        "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\n{}",
+        script
+    );
+    let utf16_bytes: Vec<u8> = full_script
+        .encode_utf16()
+        .flat_map(|u| u.to_le_bytes())
+        .collect();
+    let encoded = encode_base64(&utf16_bytes);
+
     let output = std::process::Command::new("powershell")
-        .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", script])
+        .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand", &encoded])
         .creation_flags(CREATE_NO_WINDOW)
         .output()
         .map_err(|e| format!("Failed to invoke PowerShell: {}", e))?;
