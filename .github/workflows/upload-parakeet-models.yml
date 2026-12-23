@@ -1,0 +1,33 @@
+name: Publish Parakeet Models
+
+on:
+  push:
+    tags:
+      - 'models-parakeet-v3'
+  workflow_dispatch:
+
+jobs:
+  publish-models:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Parakeet TDT v3 ONNX files
+        run: |
+          mkdir -p models
+          BASE="https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx/resolve/main"
+          curl -fL "$BASE/encoder-model.int8.onnx" -o models/encoder-model.int8.onnx
+          curl -fL "$BASE/decoder_joint-model.int8.onnx" -o models/decoder_joint-model.int8.onnx
+          curl -fL "$BASE/vocab.txt" -o models/vocab.txt
+          ls -lh models/
+
+      - name: Upload to GitHub Release (models-parakeet-v3)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: models-parakeet-v3
+          name: Parakeet TDT v3 ONNX Models
+          body: Mirror of Parakeet TDT 0.6B v3 (int8 ONNX) voice transcription models for Staggi Desktop.
+          files: |
+            models/encoder-model.int8.onnx
+            models/decoder_joint-model.int8.onnx
+            models/vocab.txt
