@@ -6,6 +6,43 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [2.5.0] - 2026-12-23
+
+### Added
+- **MRKT-Inspired Market & Macro Intelligence Workspace**:
+  - Added `/today` Morning Cockpit (`TodayView.svelte`) with live Risk-On / Risk-Off / Mixed macro regime badge, daily playbook, priority clients ranked by NAV, suitability & concentration breaches, open tasks, idle cash, upcoming payouts, and Client Care birthdays with 1-click Email/WhatsApp actions.
+  - Added `MarketsView.svelte` sub-tabs for **Chart & Driver** (including *"Why It Moved"* with book exposure), **Macro Calendar** (FOMC, Copom, CPI, Payroll with forecast ranges, hawkish/dovish playbooks, and exposed clients), and **Strength & COT** (1D/1W/1M Relative Strength Heatmap and CFTC COT institutional positioning).
+- **Local Live Voice Capture with NVIDIA Parakeet TDT**:
+  - Added dual microphone + system audio capture (`capture.rs`, `parakeet.rs`) with local Parakeet TDT transcription and automatic meeting summary/task extraction.
+- **Dynamic Charts & Heatmaps (`GenericTableChart.svelte`)**:
+  - Added automatic rendering for multi-series line charts, grouped vertical column charts, and correlation/confusion/monthly-return **Heatmaps**.
+- **Executive A4 Landscape PDF Reports (`pdfExportService.ts`, `pdfHtmlTemplate.ts`)**:
+  - Added dedicated Page 1 Macro Scenario (rates, FX, charts) before portfolio pages, region/currency breakdowns, monthly returns heatmap, and native quant vector charts.
+
+### Changed & Improved
+- **Simplified Rebalancing Card (`PortfolioDistributionCard.svelte`)**:
+  - Redesigned into a single-view side-by-side layout (compact Donut + 1-line `Current → Target` rows with `Buy` / `Sell` / `Hold` indicators and 1-click **Generate Order Basket** / **Simulate Risk** actions).
+- **Full English UI Standardization**:
+  - Standardized all remaining UI labels, cards, email/WhatsApp templates, tooltips, and update notifications to English.
+- **Removed `/today` Demo Fallback**:
+  - `workflowService.getTodayBrief` now requires live Staggi MCP data and surfaces explicit connection/tool errors with a Retry button instead of falling back to demo data.
+
+### Fixed
+- **Linux Release & CI Builds**:
+  - Updated Linux release runner to `ubuntu-24.04` with `libasound2-dev` for `alsa-sys` and `ort-sys` (glibc 2.38+) compatibility.
+- **OAuth Loopback & AWS Bedrock**:
+  - Improved OAuth 2.1 loopback listener handling and AWS Bedrock connection validation.
+
+---
+
+## [0.1.35] - 2026-12-17
+
+### Fixed
+- **OAuth Loopback Listener**:
+  - Looped loopback listener past empty/favicon browser preconnects and awaited socket bind before opening browser.
+
+---
+
 ## [0.1.30] - 2026-11-29
 
 ### Added
