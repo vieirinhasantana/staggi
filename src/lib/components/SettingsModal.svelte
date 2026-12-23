@@ -11,7 +11,9 @@
     ArrowDownCircle,
     RefreshCw,
     CheckCircle2,
+    Shield,
   } from "@lucide/svelte";
+  import { toastStore } from "$lib/services/toastService.svelte";
   import { aiStore } from "$lib/services/aiProviderState.svelte";
   import { pluginsStore } from "$lib/services/pluginsState.svelte";
   import { tasksStore } from "$lib/services/tasksState.svelte";
@@ -43,6 +45,26 @@
   let activeTab = $state<"ai" | "gemini" | "mcps" | "skills" | "tasks" | "memory">("ai");
   let viewingResultTask = $state<ScheduledTask | null>(null);
   let tabScrollEl = $state<HTMLDivElement | null>(null);
+  let screenPrivacyEnabled = $state(
+    typeof window !== "undefined" && localStorage.getItem("staggi_screen_privacy") === "true"
+  );
+
+  async function toggleScreenPrivacy() {
+    const next = !screenPrivacyEnabled;
+    screenPrivacyEnabled = next;
+    try {
+      localStorage.setItem("staggi_screen_privacy", String(next));
+      await invoke("set_content_protected", { protected: next });
+      toastStore.info(
+        next ? "Screen Privacy Enabled" : "Screen Privacy Disabled",
+        next
+          ? "Staggi is now hidden from screenshots and screen sharing."
+          : "Staggi is now visible in screenshots and screen sharing."
+      );
+    } catch (e: any) {
+      toastStore.error("Privacy Shield Error", String(e?.message || e));
+    }
+  }
 
   function scrollToTopSmooth() {
     requestAnimationFrame(() => {
@@ -108,6 +130,18 @@
         </div>
       </div>
       <div class="flex items-center gap-2">
+        <button
+          type="button"
+          onclick={toggleScreenPrivacy}
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs transition-all cursor-pointer {screenPrivacyEnabled
+            ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+            : 'bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-zinc-400 hover:text-zinc-200'}"
+          title="Screen Privacy Shield: hides Staggi window from screenshots and screen sharing"
+        >
+          <Shield class="w-3.5 h-3.5 {screenPrivacyEnabled ? 'text-emerald-400' : 'text-zinc-500'}" />
+          <span>{screenPrivacyEnabled ? "Privacy On" : "Privacy Off"}</span>
+        </button>
+
         {#if updaterStore.status === "available"}
           <button
             type="button"
@@ -116,7 +150,7 @@
             title="New version available! Click to download now"
           >
             <ArrowDownCircle class="w-3.5 h-3.5 text-emerald-400" />
-            <span>Baixar v{updaterStore.availableVersion}</span>
+            <span>Download v{updaterStore.availableVersion}</span>
           </button>
         {:else if updaterStore.status === "downloading"}
           <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs">

@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { saveSecret, loadAndMigrateSecrets } from "./secureStorage";
 import type {
   DynamicClientRegistrationResult,
   McpAuthType,
@@ -373,14 +374,100 @@ class PluginsStore {
   totalSkillsCount = $derived.by(() => this.skills.length);
   totalMcpsCount = $derived.by(() => this.mcps.length);
 
+  constructor() {
+    if (typeof window !== "undefined") {
+      this.hydrateMcpSecrets();
+    }
+  }
+
+  private async hydrateMcpSecrets() {
+    const keys = this.mcps.map((m) => `staggi_mcp_secret_${m.id}`);
+    if (keys.length === 0) return;
+
+    let hadLegacyInlineSecrets = false;
+    for (const m of this.mcps) {
+      const hasInline =
+        !!m.apiKey ||
+        !!m.oauth2?.accessToken ||
+        !!m.oauth2?.refreshToken ||
+        !!m.oauth2?.clientSecret;
+      if (hasInline) {
+        hadLegacyInlineSecrets = true;
+        await saveSecret(
+          `staggi_mcp_secret_${m.id}`,
+          JSON.stringify({
+            apiKey: m.apiKey || undefined,
+            accessToken: m.oauth2?.accessToken || undefined,
+            refreshToken: m.oauth2?.refreshToken || undefined,
+            clientSecret: m.oauth2?.clientSecret || undefined,
+          })
+        );
+      }
+    }
+
+    const stored = await loadAndMigrateSecrets(keys);
+    this.mcps = this.mcps.map((m) => {
+      const raw = stored[`staggi_mcp_secret_${m.id}`];
+      if (!raw) return m;
+      try {
+        const sec = JSON.parse(raw);
+        return {
+          ...m,
+          apiKey: sec.apiKey ?? m.apiKey,
+          oauth2: m.oauth2
+            ? {
+                ...m.oauth2,
+                accessToken: sec.accessToken ?? m.oauth2.accessToken,
+                refreshToken: sec.refreshToken ?? m.oauth2.refreshToken,
+                clientSecret: sec.clientSecret ?? m.oauth2.clientSecret,
+              }
+            : m.oauth2,
+        };
+      } catch {
+        return m;
+      }
+    });
+
+    if (hadLegacyInlineSecrets) {
+      this.saveMcps();
+    }
+  }
+
   reloadFromStorage() {
     this.mcps = loadStoredMcps();
     this.skills = loadStoredSkills();
+    this.hydrateMcpSecrets();
   }
 
   saveMcps() {
     if (typeof window !== "undefined") {
-      localStorage.setItem(MCPS_STORAGE_KEY, JSON.stringify(this.mcps));
+      const sanitized = this.mcps.map((m) => {
+        const secretPayload = {
+          apiKey: m.apiKey || undefined,
+          accessToken: m.oauth2?.accessToken || undefined,
+          refreshToken: m.oauth2?.refreshToken || undefined,
+          clientSecret: m.oauth2?.clientSecret || undefined,
+        };
+        const hasAny = Object.values(secretPayload).some(Boolean);
+        saveSecret(
+          `staggi_mcp_secret_${m.id}`,
+          hasAny ? JSON.stringify(secretPayload) : ""
+        );
+
+        return {
+          ...m,
+          apiKey: undefined,
+          oauth2: m.oauth2
+            ? {
+                ...m.oauth2,
+                accessToken: undefined,
+                refreshToken: undefined,
+                clientSecret: undefined,
+              }
+            : undefined,
+        };
+      });
+      localStorage.setItem(MCPS_STORAGE_KEY, JSON.stringify(sanitized));
     }
   }
 

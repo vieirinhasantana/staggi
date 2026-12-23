@@ -21,6 +21,9 @@ use commands::mcp::{
 use commands::report::{
     extract_pdf_text, save_and_open_html_report, save_and_open_pdf_report,
 };
+use commands::secrets::{
+    delete_secret, get_secret, get_secrets_batch, store_secret, store_secrets_batch,
+};
 use commands::window::{
     hide_window, open_automation_result_window, open_spotlight_window, restart_app,
     set_content_protected, toggle_window,
@@ -60,6 +63,11 @@ pub fn run() {
             save_and_open_pdf_report,
             save_and_open_html_report,
             extract_pdf_text,
+            store_secret,
+            get_secret,
+            delete_secret,
+            store_secrets_batch,
+            get_secrets_batch,
             peek_active_browser_tab,
             capture_active_browser_context
         ])

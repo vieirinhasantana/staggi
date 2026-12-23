@@ -418,6 +418,10 @@
   }
 
   onMount(() => {
+    if (localStorage.getItem("staggi_screen_privacy") === "true") {
+      invoke("set_content_protected", { protected: true }).catch(() => {});
+    }
+
     tasksStore.startScheduler();
 
     if (updaterStore.autoCheckEnabled) {

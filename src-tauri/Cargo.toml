@@ -1,6 +1,6 @@
 [package]
 name = "staggi"
-version = "0.2.82"
+version = "0.2.83"
 description = "Staggi - AI Wealth Launcher"
 authors = ["you"]
 edition = "2024"
@@ -35,6 +35,7 @@ parakeet-rs = { version = "0.5", features = ["ort", "sortformer"] }
 hound = "3.5"
 cpal = "0.15"
 bytemuck = "1"
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 screencapturekit = { version = "12", features = ["macos_13_0"] }

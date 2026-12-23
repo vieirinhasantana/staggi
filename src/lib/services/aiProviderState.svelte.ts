@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { AIProvider, EnforcementLevel, AIModelOption } from "$lib/types/domain/ai";
+import { saveSecret, loadAndMigrateSecrets } from "./secureStorage";
 
 export interface AIModelPayload {
   id: string;
@@ -195,6 +196,29 @@ export class AIProviderStore {
     getStorage(OLLAMA_VALIDATED_STORAGE, "false") === "true"
   );
 
+  constructor() {
+    if (typeof window !== "undefined") {
+      this.hydrateSecretsFromKeyring();
+    }
+  }
+
+  private async hydrateSecretsFromKeyring() {
+    const secrets = await loadAndMigrateSecrets([
+      GEMINI_KEY_STORAGE,
+      OPENAI_KEY_STORAGE,
+      ANTHROPIC_KEY_STORAGE,
+      BEDROCK_ACCESS_KEY_STORAGE,
+      BEDROCK_SECRET_KEY_STORAGE,
+      BEDROCK_SESSION_TOKEN_STORAGE,
+    ]);
+    if (secrets[GEMINI_KEY_STORAGE]) this.geminiApiKey = secrets[GEMINI_KEY_STORAGE];
+    if (secrets[OPENAI_KEY_STORAGE]) this.openaiApiKey = secrets[OPENAI_KEY_STORAGE];
+    if (secrets[ANTHROPIC_KEY_STORAGE]) this.anthropicApiKey = secrets[ANTHROPIC_KEY_STORAGE];
+    if (secrets[BEDROCK_ACCESS_KEY_STORAGE]) this.bedrockAccessKeyId = secrets[BEDROCK_ACCESS_KEY_STORAGE];
+    if (secrets[BEDROCK_SECRET_KEY_STORAGE]) this.bedrockSecretAccessKey = secrets[BEDROCK_SECRET_KEY_STORAGE];
+    if (secrets[BEDROCK_SESSION_TOKEN_STORAGE]) this.bedrockSessionToken = secrets[BEDROCK_SESSION_TOKEN_STORAGE];
+  }
+
   discoveredModels = $state<Record<AIProvider, AIModelOption[]>>({
     gemini: loadCachedModels("gemini"),
     openai: loadCachedModels("openai"),
@@ -364,10 +388,10 @@ export class AIProviderStore {
     this.bedrockRegion = cleanRegion;
     this.bedrockSessionToken = cleanToken;
 
-    setStorage(BEDROCK_ACCESS_KEY_STORAGE, this.bedrockAccessKeyId);
-    setStorage(BEDROCK_SECRET_KEY_STORAGE, this.bedrockSecretAccessKey);
+    saveSecret(BEDROCK_ACCESS_KEY_STORAGE, this.bedrockAccessKeyId);
+    saveSecret(BEDROCK_SECRET_KEY_STORAGE, this.bedrockSecretAccessKey);
     setStorage(BEDROCK_REGION_STORAGE, this.bedrockRegion);
-    setStorage(BEDROCK_SESSION_TOKEN_STORAGE, this.bedrockSessionToken);
+    saveSecret(BEDROCK_SESSION_TOKEN_STORAGE, this.bedrockSessionToken);
 
     if (changed) {
       this.bedrockValidated = false;
@@ -387,21 +411,21 @@ export class AIProviderStore {
         setStorage(GEMINI_VALIDATED_STORAGE, "false");
       }
       this.geminiApiKey = clean;
-      setStorage(GEMINI_KEY_STORAGE, clean);
+      saveSecret(GEMINI_KEY_STORAGE, clean);
     } else if (p === "openai") {
       if (this.openaiApiKey !== clean) {
         this.openaiValidated = false;
         setStorage(OPENAI_VALIDATED_STORAGE, "false");
       }
       this.openaiApiKey = clean;
-      setStorage(OPENAI_KEY_STORAGE, clean);
+      saveSecret(OPENAI_KEY_STORAGE, clean);
     } else if (p === "anthropic") {
       if (this.anthropicApiKey !== clean) {
         this.anthropicValidated = false;
         setStorage(ANTHROPIC_VALIDATED_STORAGE, "false");
       }
       this.anthropicApiKey = clean;
-      setStorage(ANTHROPIC_KEY_STORAGE, clean);
+      saveSecret(ANTHROPIC_KEY_STORAGE, clean);
     }
 
     if (clean.length > 15) {
@@ -490,15 +514,15 @@ export class AIProviderStore {
 
   save() {
     setStorage(PROVIDER_STORAGE, this.provider);
-    setStorage(GEMINI_KEY_STORAGE, this.geminiApiKey);
-    setStorage(OPENAI_KEY_STORAGE, this.openaiApiKey);
-    setStorage(ANTHROPIC_KEY_STORAGE, this.anthropicApiKey);
+    saveSecret(GEMINI_KEY_STORAGE, this.geminiApiKey);
+    saveSecret(OPENAI_KEY_STORAGE, this.openaiApiKey);
+    saveSecret(ANTHROPIC_KEY_STORAGE, this.anthropicApiKey);
     setStorage(OLLAMA_URL_STORAGE, this.ollamaBaseUrl);
 
-    setStorage(BEDROCK_ACCESS_KEY_STORAGE, this.bedrockAccessKeyId);
-    setStorage(BEDROCK_SECRET_KEY_STORAGE, this.bedrockSecretAccessKey);
+    saveSecret(BEDROCK_ACCESS_KEY_STORAGE, this.bedrockAccessKeyId);
+    saveSecret(BEDROCK_SECRET_KEY_STORAGE, this.bedrockSecretAccessKey);
     setStorage(BEDROCK_REGION_STORAGE, this.bedrockRegion);
-    setStorage(BEDROCK_SESSION_TOKEN_STORAGE, this.bedrockSessionToken);
+    saveSecret(BEDROCK_SESSION_TOKEN_STORAGE, this.bedrockSessionToken);
 
     setStorage(GEMINI_MODEL_STORAGE, this.geminiModel);
     setStorage(OPENAI_MODEL_STORAGE, this.openaiModel);

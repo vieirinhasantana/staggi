@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.2.83] - 2026-12-23
+
+### Added
+- **OS Keyring Secret Storage (`secrets.rs`, `secureStorage.ts`)**:
+  - Migrated AI provider API keys, AWS Bedrock credentials, and MCP OAuth/API secrets out of plaintext `localStorage` into the native OS Keychain / Credential Manager (`keyring`), with automatic one-time migration.
+- **Screen Privacy Shield Toggle (`SettingsModal.svelte`, `+page.svelte`)**:
+  - Added an interactive **Privacy On / Off** toggle in Settings (`set_content_protected`) so Staggi can be hidden cleanly from screenshots and screen sharing on demand.
+
+### Security
+- **Anti-SSRF Guard in `/browser` (`browser.rs`)**:
+  - Added `is_safe_public_url` and redirect validation to `fetch_url_text` to block `localhost`, private/loopback IP ranges, and cloud metadata endpoints (`169.254.169.254`).
+
+---
+
 ## [0.2.82] - 2026-12-23
 
 ### Fixed

@@ -183,12 +183,65 @@ fn strip_html_to_text(html: &str) -> String {
     collapsed.chars().take(12000).collect()
 }
 
+fn is_safe_public_url(url_str: &str) -> bool {
+    let Ok(parsed) = url::Url::parse(url_str) else {
+        return false;
+    };
+    if parsed.scheme() != "http" && parsed.scheme() != "https" {
+        return false;
+    }
+    let Some(host) = parsed.host_str() else {
+        return false;
+    };
+    let host_lower = host.trim_matches(['[', ']']).to_lowercase();
+    if host_lower == "localhost"
+        || host_lower == "169.254.169.254"
+        || host_lower == "fd00:ec2::254"
+        || host_lower == "metadata.google.internal"
+        || host_lower.ends_with(".internal")
+        || host_lower.ends_with(".local")
+    {
+        return false;
+    }
+    if let Ok(ip) = host_lower.parse::<std::net::IpAddr>() {
+        match ip {
+            std::net::IpAddr::V4(v4) => {
+                if v4.is_loopback()
+                    || v4.is_private()
+                    || v4.is_link_local()
+                    || v4.is_unspecified()
+                    || v4.is_broadcast()
+                {
+                    return false;
+                }
+            }
+            std::net::IpAddr::V6(v6) => {
+                if v6.is_loopback()
+                    || v6.is_unspecified()
+                    || v6.is_unique_local()
+                    || v6.is_unicast_link_local()
+                {
+                    return false;
+                }
+            }
+        }
+    }
+    true
+}
+
 async fn fetch_url_text(url: &str) -> Option<String> {
-    if !url.starts_with("http://") && !url.starts_with("https://") {
+    if !is_safe_public_url(url) {
         return None;
     }
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(7))
+        .redirect(reqwest::redirect::Policy::custom(|attempt| {
+            if attempt.previous().len() >= 5 || !is_safe_public_url(attempt.url().as_str()) {
+                attempt.stop()
+            } else {
+                attempt.follow()
+            }
+        }))
         .user_agent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
         .build()
         .ok()?;
