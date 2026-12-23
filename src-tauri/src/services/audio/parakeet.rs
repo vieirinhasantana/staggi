@@ -8,8 +8,11 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
-const PARAKEET_HF_BASE: &str =
-    "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx/resolve/main";
+const PARAKEET_MODEL_BASES: &[&str] = &[
+    "https://github.com/vieirinhasantana/staggi/releases/download/models-parakeet-v3",
+    "https://hf-mirror.com/istupakov/parakeet-tdt-0.6b-v3-onnx/resolve/main",
+    "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx/resolve/main",
+];
 const PARAKEET_REQUIRED_FILES: &[&str] = &[
     "encoder-model.int8.onnx",
     "decoder_joint-model.int8.onnx",
@@ -209,13 +212,42 @@ pub async fn download_parakeet_models() -> Result<ParakeetModelStatus, String> {
         .map_err(|e| format!("Failed to create Parakeet model directory: {}", e))?;
     std::fs::create_dir_all(sortformer_model_dir()).ok();
 
+    let mut base_urls: Vec<String> = Vec::new();
+    if let Ok(custom) = std::env::var("STAGGI_PARAKEET_BASE_URL") {
+        let trimmed = custom.trim().trim_end_matches('/');
+        if !trimmed.is_empty() {
+            base_urls.push(trimmed.to_string());
+        }
+    }
+    for b in PARAKEET_MODEL_BASES {
+        base_urls.push((*b).to_string());
+    }
+
     for file_name in PARAKEET_REQUIRED_FILES {
         let dest = dir.join(file_name);
         if dest.exists() {
             continue;
         }
-        let url = format!("{}/{}", PARAKEET_HF_BASE, file_name);
-        download_file_stream(&url, &dest).await?;
+        let mut last_err = String::new();
+        let mut downloaded = false;
+        for base in &base_urls {
+            let url = format!("{}/{}", base, file_name);
+            match download_file_stream(&url, &dest).await {
+                Ok(()) => {
+                    downloaded = true;
+                    break;
+                }
+                Err(e) => {
+                    last_err = e;
+                }
+            }
+        }
+        if !downloaded {
+            return Err(format!(
+                "Failed to download {} from all mirrors. Last error: {}",
+                file_name, last_err
+            ));
+        }
     }
 
     // Reset cached instance so next call loads cleanly

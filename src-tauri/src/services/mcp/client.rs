@@ -651,7 +651,7 @@ pub async fn call_mcp_tool(
     validate_mcp_url(&target_url)?;
 
     let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(20))
+        .timeout(std::time::Duration::from_secs(90))
         .build()
         .map_err(|e| format!("Client build error: {}", e))?;
 

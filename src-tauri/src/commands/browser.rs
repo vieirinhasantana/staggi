@@ -333,7 +333,7 @@ $targets = @(
 )
 
 foreach ($t in $targets) {
-  $procs = Get-Process -Name $t.Proc -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -ne '' }
+  $procs = Get-Process -Name $t.Proc -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero -and $_.MainWindowTitle -ne '' }
   foreach ($p in $procs) {
     $title = $p.MainWindowTitle.Trim()
     $url = ''
@@ -346,13 +346,20 @@ foreach ($t in $targets) {
         )
         $edits = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
         foreach ($edit in $edits) {
+          $candidate = ''
           $valPat = $null
           if ($edit.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$valPat)) {
             $candidate = $valPat.Current.Value.Trim()
-            if ($candidate -match '^https?://' -or ($candidate -match '^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(/.*)?$' -and $candidate -notmatch '\s')) {
-              $url = $candidate
-              break
+          }
+          if ($candidate -eq '') {
+            $legPat = $null
+            if ($edit.TryGetCurrentPattern([System.Windows.Automation.LegacyIAccessiblePattern]::Pattern, [ref]$legPat)) {
+              $candidate = ($legPat.Current.Value + '').Trim()
             }
+          }
+          if ($candidate -match '^https?://' -or ($candidate -match '^(localhost|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})(:\d+)?(/.*)?$' -and $candidate -notmatch '\s')) {
+            $url = $candidate
+            break
           }
         }
       }
@@ -360,7 +367,7 @@ foreach ($t in $targets) {
     if ($url -ne '' -and $url -notmatch '^https?://') {
       $url = 'https://' + $url
     }
-    if ($url -ne '') {
+    if ($title -ne '') {
       Write-Output ($t.Name + '|||' + $title + '|||' + $url)
       exit 0
     }
@@ -372,8 +379,8 @@ foreach ($t in $targets) {
     let mut parts = raw.splitn(3, "|||");
     let browser = parts.next()?.trim().to_string();
     let title = parts.next()?.trim().to_string();
-    let url = parts.next()?.trim().to_string();
-    if browser.is_empty() || url.is_empty() {
+    let url = parts.next().unwrap_or("").trim().to_string();
+    if browser.is_empty() || title.is_empty() {
         return None;
     }
     Some((browser, title, url))

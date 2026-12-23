@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.2.84] - 2026-12-23
+
+### Changed & Improved
+- **Zero-Prompt Encrypted Local Vault (`secrets.rs`, `Cargo.toml`)**:
+  - Replaced OS `keyring` (which triggered repeated macOS Keychain password prompts on app launch/updates) with a silent, locally encrypted AES-256-GCM vault (`vault.enc` with `0600` permissions).
+- **MCP Tool Timeout & Parakeet Mirrors (`client.rs`, `parakeet.rs`)**:
+  - Increased MCP tool execution timeout from `20s` to `90s` to prevent premature `Invalid response received` errors.
+  - Added multi-mirror fallback (GitHub Releases + `hf-mirror.com` + HuggingFace + `STAGGI_PARAKEET_BASE_URL`) for Parakeet TDT v3 model downloads on restricted networks.
+
+### Fixed
+- **Windows Chrome `/browser` Capture (`browser.rs`)**:
+  - Added `LegacyIAccessiblePattern` URL fallback, `[IntPtr]::Zero` window handle check, and automatic screenshot fallback when Chrome omits the address bar value.
+
+---
+
 ## [0.2.83] - 2026-12-23
 
 ### Added
