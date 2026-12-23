@@ -194,16 +194,78 @@ export interface EconomicEvent {
   importance: "low" | "medium" | "high";
   previous?: number | null;
   consensus?: number | null;
+  forecast_min?: number | null;
+  forecast_max?: number | null;
   actual?: number | null;
   unit?: string | null;
   surprise?: number | null;
+  playbook_hawkish?: string;
+  playbook_dovish?: string;
+  affected_clients?: Array<{
+    client_id: string;
+    client_name: string;
+    account_number?: string;
+    nav?: number;
+    currency?: string;
+    exposure_reason: string;
+    suggested_prompt: string;
+  }>;
   related_symbols: string[];
   related_drivers: string[];
   available_actions: AvailableAction[];
 }
 
+export interface AssetDriverSummary {
+  symbol: string;
+  price?: number | null;
+  change_percent?: number | null;
+  currency: string;
+  driver_headline: string;
+  driver_category: string;
+  rationale: string;
+  affected_clients_count: number;
+  total_client_exposure: number;
+  related_news: NewsStory[];
+  observed_at: string;
+}
+
+export interface RelativeStrengthItem {
+  symbol: string;
+  label: string;
+  group: "sectors" | "fx" | "commodities" | "rates";
+  price: number;
+  change_1d_pct: number;
+  change_1w_pct: number;
+  change_1m_pct: number;
+  strength_score: number;
+}
+
+export interface CotPositioningItem {
+  contract: string;
+  symbol: string;
+  asset_class: string;
+  report_date: string;
+  commercial_net: number;
+  non_commercial_net: number;
+  net_pct_oi: number;
+  weekly_change_net: number;
+  crowding_signal: "crowded_long" | "crowded_short" | "neutral";
+  rationale: string;
+}
+
+export interface MarketStrengthAndCotData {
+  as_of: string;
+  strength_items: RelativeStrengthItem[];
+  cot_items: CotPositioningItem[];
+}
+
 export interface MarketRegimeSummary {
   regime: "risk_on" | "risk_off" | "mixed" | "unavailable";
+  score?: number;
+  vix_level?: number | null;
+  dxy_change_pct?: number | null;
+  us10y_change_pct?: number | null;
+  playbook_summary?: string;
   rationale: string;
   factors: string[];
   observed_at: string;
@@ -388,6 +450,9 @@ export type WorkspaceDestination = "today" | "overview" | "markets" | "portfolio
 export interface AdvisorTodayBrief {
   as_of: string;
   market_regime: string;
+  regime_score?: number;
+  regime_factors?: string[];
+  regime_playbook?: string;
   market_rationale: string;
   key_benchmarks: Array<{
     symbol: string;
@@ -466,6 +531,23 @@ export interface AdvisorTodayBrief {
     country: string;
     scheduled_at: string;
     importance: string;
+    consensus?: number | null;
+    previous?: number | null;
+    forecast_min?: number | null;
+    forecast_max?: number | null;
+    unit?: string | null;
+    playbook_hawkish?: string;
+    playbook_dovish?: string;
+    affected_clients_count?: number;
+    affected_clients?: Array<{
+      client_id: string;
+      client_name: string;
+      account_number?: string;
+      nav?: number;
+      currency?: string;
+      exposure_reason: string;
+      suggested_prompt: string;
+    }>;
   }>;
 }
 

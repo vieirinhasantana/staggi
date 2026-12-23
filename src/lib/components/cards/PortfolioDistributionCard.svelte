@@ -29,17 +29,25 @@
     data: ParsedPortfolioDistribution;
     rawText: string;
     source?: string;
+    onAskPrompt?: (prompt: string) => void;
   }
 
-  let { data, rawText, source }: Props = $props();
+  let { data, rawText, source, onAskPrompt }: Props = $props();
 
-  let activeTab = $state<"overview" | "compare" | "chartOnly" | "tableOnly">("overview");
+  function buildItemActionPrompt(item: ParsedPortfolioDistribution["items"][number], isBuy: boolean): string {
+    const clientCtx = data.clientName ? ` de ${data.clientName}` : "";
+    const moveDesc = item.currentPercentageFormatted
+      ? `de ${item.currentPercentageFormatted} para ${item.percentageFormatted} (${item.deltaFormatted})`
+      : `${item.percentageFormatted} (${item.deltaFormatted || ""})`;
+    if (isBuy) {
+      return `Para o rebalanceamento${clientCtx}, quais ativos específicos devo COMPRAR em ${item.label} para ajustar ${moveDesc}? Liste ticker, valor sugerido e racional.`;
+    }
+    return `Para o rebalanceamento${clientCtx}, quais posições específicas devo VENDER/REDUZIR em ${item.label} para ajustar ${moveDesc}? Considere concentração, P&L e liquidez.`;
+  }
+
+  let activeTab = $state<"overview" | "tableOnly">("overview");
   let hoveredIndex = $state<number | null>(null);
   let isCopied = $state(false);
-
-  const hasCompareData = $derived(
-    data.items.some(it => it.currentPercentage !== undefined && it.targetPercentage !== undefined)
-  );
 
   const totalSum = $derived(
     data.items.reduce((acc, it) => acc + it.percentage, 0) || 100
@@ -179,108 +187,61 @@
   }
 </script>
 
-<div class="w-full rounded-2xl border border-white/[0.12] bg-[#212121]/95 backdrop-blur-2xl shadow-xl p-4.5 space-y-4 select-text">
+<div class="w-full rounded-2xl border border-white/[0.12] bg-[#212121]/95 backdrop-blur-2xl shadow-xl p-3.5 space-y-2.5 select-text">
   <!-- Card Header -->
-  <div class="flex items-center justify-between pb-3 border-b border-white/[0.08] flex-wrap gap-2">
-    <div class="flex items-center gap-3">
-      <div class="h-9 w-9 rounded-xl {data.isRebalancing ? 'bg-amber-500/15 border border-amber-500/30 text-amber-400' : 'bg-emerald-500/15 border border-emerald-500/25 text-emerald-400'} flex items-center justify-center font-bold text-xs shadow-inner">
+  <div class="flex items-center justify-between pb-2 border-b border-white/[0.08] flex-wrap gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="h-8 w-8 rounded-xl shrink-0 {data.isRebalancing ? 'bg-amber-500/15 border border-amber-500/30 text-amber-400' : 'bg-emerald-500/15 border border-emerald-500/25 text-emerald-400'} flex items-center justify-center">
         {#if data.isRebalancing}
           <Target class="w-4 h-4" />
         {:else}
           <PieChart class="w-4 h-4" />
         {/if}
       </div>
-      <div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="text-sm font-semibold text-zinc-100">{data.title}</span>
-          {#if data.isRebalancing}
-            <span class="flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 text-[11px] font-bold border border-amber-500/30">
-              <Scale class="w-3 h-3" />
-              Post-Rebalance
-            </span>
-          {/if}
-          {#if data.clientName}
-            <span class="flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 text-[11px] font-bold border border-emerald-500/30">
-              <UserCheck class="w-3 h-3" />
-              {data.clientName}
-            </span>
-          {/if}
-          <span class="px-2 py-0.5 rounded-md bg-white/[0.06] text-zinc-300 text-[11px] font-medium border border-white/[0.08]">
-            {data.items.length} Positions
-          </span>
-        </div>
-        <div class="text-[11px] text-zinc-400 mt-0.5 flex items-center gap-1.5">
-          <span>{data.intro || "Asset class and percentage distribution"}</span>
-          {#if data.totalValue}
-            <span>•</span>
-            <span class="text-zinc-200 font-medium flex items-center gap-1">
-              <Wallet class="w-3 h-3 text-emerald-400" />
-              Total: <strong class="text-emerald-300">{data.totalValue}</strong>
-            </span>
-          {/if}
+      <div class="min-w-0">
+        <div class="text-sm font-semibold text-zinc-100 truncate">{data.title}</div>
+        <div class="text-[11px] text-zinc-400 truncate">
+          {#if data.clientName}<span class="text-zinc-200 font-medium">{data.clientName}</span> · {/if}
+          {#if data.totalValue}<span class="text-emerald-300 font-medium">{data.totalValue}</span> · {/if}
+          <span>{data.items.length} {data.items.length === 1 ? "posição" : "posições"}</span>
         </div>
       </div>
     </div>
 
-    <!-- View Mode Switcher -->
-    <div class="flex items-center gap-1 p-1 rounded-xl bg-[#141414] border border-white/[0.06] text-xs flex-wrap">
+    <!-- Clean 2-Tab Switcher -->
+    <div class="inline-flex items-center gap-1 p-0.5 rounded-lg bg-[#141414] border border-white/[0.06] text-[11px]">
       <button
         type="button"
         onclick={() => (activeTab = "overview")}
-        class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all cursor-pointer {activeTab === 'overview'
-          ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/35 font-semibold shadow-sm'
+        class="flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-all cursor-pointer {activeTab === 'overview'
+          ? 'bg-white/[0.12] text-white font-semibold'
           : 'text-zinc-400 hover:text-zinc-200'}"
       >
-        <Layers class="w-3.5 h-3.5" />
-        <span>Overview</span>
-      </button>
-
-      {#if hasCompareData}
-        <button
-          type="button"
-          onclick={() => (activeTab = "compare")}
-          class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all cursor-pointer {activeTab === 'compare'
-            ? 'bg-amber-500/20 text-amber-200 border border-amber-500/35 font-semibold shadow-sm'
-            : 'text-zinc-400 hover:text-zinc-200'}"
-        >
-          <BarChart2 class="w-3.5 h-3.5" />
-          <span>Current vs Target</span>
-        </button>
-      {/if}
-
-      <button
-        type="button"
-        onclick={() => (activeTab = "chartOnly")}
-        class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all cursor-pointer {activeTab === 'chartOnly'
-          ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/35 font-semibold shadow-sm'
-          : 'text-zinc-400 hover:text-zinc-200'}"
-      >
-        <PieChart class="w-3.5 h-3.5" />
-        <span>Target Donut</span>
+        <Layers class="w-3 h-3" />
+        <span>Resumo</span>
       </button>
 
       <button
         type="button"
         onclick={() => (activeTab = "tableOnly")}
-        class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all cursor-pointer {activeTab === 'tableOnly'
-          ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/35 font-semibold shadow-sm'
+        class="flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-all cursor-pointer {activeTab === 'tableOnly'
+          ? 'bg-white/[0.12] text-white font-semibold'
           : 'text-zinc-400 hover:text-zinc-200'}"
       >
-        <Table class="w-3.5 h-3.5" />
-        <span>Table</span>
+        <Table class="w-3 h-3" />
+        <span>Tabela</span>
       </button>
     </div>
   </div>
 
-  <!-- Overview View (Donut + Breakdown) -->
-  {#if activeTab === "overview" || activeTab === "chartOnly"}
-    <div class="p-4 rounded-2xl bg-[#181818]/90 border border-white/[0.08] shadow-inner space-y-4">
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-        <!-- Donut Chart SVG -->
-        <div class="md:col-span-5 flex flex-col items-center justify-center relative py-2">
-          <div class="relative w-48 h-48 flex items-center justify-center">
-            <svg viewBox="0 0 180 180" class="w-full h-full filter drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)]">
-              <!-- Background Circle Track -->
+  <!-- Overview View (Single Compact Side-by-Side View, Zero Scroll) -->
+  {#if activeTab === "overview"}
+    <div class="p-3 rounded-2xl bg-[#181818]/90 border border-white/[0.08] space-y-2.5">
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+        <!-- Compact Donut Chart SVG -->
+        <div class="sm:col-span-4 flex flex-col items-center justify-center relative">
+          <div class="relative w-32 h-32 flex items-center justify-center">
+            <svg viewBox="0 0 180 180" class="w-full h-full">
               <circle
                 cx="90"
                 cy="90"
@@ -290,7 +251,6 @@
                 stroke-width="18"
               />
 
-              <!-- Colored Slices -->
               {#each slices as slice}
                 {@const isHovered = hoveredIndex === slice.index}
                 <circle
@@ -303,7 +263,7 @@
                   stroke-dasharray="{slice.dashLength} {circumference - slice.dashLength}"
                   stroke-dashoffset={slice.offset}
                   transform="rotate(-90 90 90)"
-                  class="transition-all duration-200 cursor-pointer {isHovered ? 'opacity-100 filter brightness-125' : hoveredIndex !== null ? 'opacity-40' : 'opacity-90'}"
+                  class="transition-all duration-200 cursor-pointer {isHovered ? 'opacity-100' : hoveredIndex !== null ? 'opacity-35' : 'opacity-90'}"
                   onmouseenter={() => (hoveredIndex = slice.index)}
                   onmouseleave={() => (hoveredIndex = null)}
                   role="graphics-symbol"
@@ -313,251 +273,107 @@
             </svg>
 
             <!-- Center Donut Content -->
-            <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-4">
+            <div class="absolute inset-6 flex flex-col items-center justify-center text-center pointer-events-none leading-tight gap-0.5">
               {#if activeItem}
-                <span class="text-[10px] text-zinc-400 uppercase tracking-wider font-medium truncate max-w-[120px]">
+                <span class="text-[9px] text-zinc-400 font-medium truncate max-w-[74px]">
                   {activeItem.label}
                 </span>
-                <span class="text-lg font-bold text-zinc-100" style="color: {activeItem.color}">
+                <span class="text-sm font-bold tabular-nums" style="color: {activeItem.color}">
                   {activeItem.percentageFormatted}
                 </span>
-                {#if activeItem.value}
-                  <span class="text-[10px] text-zinc-400 font-medium">
-                    {activeItem.value}
-                  </span>
-                {/if}
-                {#if activeItem.deltaFormatted}
-                  <span class="text-[10px] font-semibold {activeItem.deltaPercentage && activeItem.deltaPercentage > 0 ? 'text-emerald-400' : activeItem.deltaPercentage && activeItem.deltaPercentage < 0 ? 'text-rose-400' : 'text-zinc-400'}">
-                    Adjustment: {activeItem.deltaFormatted}
-                  </span>
-                {/if}
               {:else}
-                <span class="text-[10px] text-zinc-400 uppercase tracking-wider font-medium">
-                  {data.isRebalancing ? "Target Structure" : "Total AUM"}
+                <span class="text-[9px] text-zinc-400 uppercase tracking-wider font-medium">
+                  {data.isRebalancing ? "Alvo" : "Total"}
                 </span>
-                <span class="text-sm font-bold text-zinc-100">
+                <span class="text-xs font-bold text-zinc-100 truncate max-w-[78px] tabular-nums">
                   {data.totalValue || "100%"}
-                </span>
-                <span class="text-[10px] text-zinc-400">
-                  {data.items.length} Positions
                 </span>
               {/if}
             </div>
           </div>
-          <span class="text-[10px] text-zinc-400 mt-1">
-            {data.isRebalancing ? "Passe o cursor para auditar a alocação alvo" : "Passe o cursor sobre os segmentos"}
-          </span>
         </div>
 
-        <!-- Allocation Breakdown Legend & Progress Bars -->
-        <div class="md:col-span-7 space-y-2.5">
+        <!-- Compact 1-Line Scannable List -->
+        <div class="sm:col-span-8 divide-y divide-white/[0.06]">
           {#each data.items as item, idx}
             {@const isHovered = hoveredIndex === idx}
+            {@const isPositive = item.deltaPercentage && item.deltaPercentage > 0}
+            {@const isNegative = item.deltaPercentage && item.deltaPercentage < 0}
             <div
-              class="p-2.5 rounded-xl border transition-all cursor-pointer {isHovered
-                ? 'bg-white/[0.08] border-white/[0.2] shadow-md -translate-y-0.5'
-                : 'bg-white/[0.03] border-white/[0.05] hover:bg-white/[0.05]'}"
+              class="py-1.5 px-2 -mx-1 rounded-md transition-colors cursor-pointer {isHovered ? 'bg-white/[0.06]' : 'hover:bg-white/[0.03]'}"
               onmouseenter={() => (hoveredIndex = idx)}
               onmouseleave={() => (hoveredIndex = null)}
               role="button"
               tabindex="0"
             >
-              <div class="flex items-center justify-between text-xs mb-1.5 flex-wrap gap-1">
-                <div class="flex items-center gap-2 truncate pr-2 max-w-[60%]">
-                  <span
-                    class="h-2.5 w-2.5 rounded-full shrink-0 shadow-sm"
-                    style="background-color: {item.color}"
-                  ></span>
-                  <span class="font-medium text-zinc-200 truncate {isHovered ? 'text-zinc-50 font-semibold' : ''}">
-                    {item.label}
-                  </span>
-                  {#if item.category}
-                    <span class="text-[10px] px-1.5 py-0.2 rounded bg-white/[0.06] text-zinc-400 border border-white/[0.04]">
-                      {item.category}
-                    </span>
-                  {/if}
+              <div class="flex items-center justify-between gap-2 text-[11.5px]">
+                <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                  <span class="h-2 w-2 rounded-full shrink-0" style="background-color: {item.color}"></span>
+                  <span class="font-medium text-zinc-100 truncate">{item.label}</span>
                 </div>
 
-                <div class="flex items-center gap-2 shrink-0">
-                  <!-- Current to Target transition display -->
+                <div class="flex items-center gap-2 shrink-0 tabular-nums">
                   {#if item.currentPercentageFormatted && item.targetPercentageFormatted}
-                    <div class="flex items-center gap-1 text-[11px] text-zinc-400">
-                      <span class="text-zinc-500 line-through text-[10px]">{item.currentPercentageFormatted}</span>
-                      <ArrowRight class="w-2.5 h-2.5 text-zinc-500" />
-                    </div>
-                  {/if}
-
-                  {#if item.value}
-                    <span class="text-[11px] text-zinc-400 font-medium">
-                      {item.value}
+                    <span class="text-[10.5px] text-zinc-500">
+                      <span class="line-through">{item.currentPercentageFormatted}</span>
+                      <span class="mx-0.5">→</span>
+                      <span class="font-semibold text-zinc-100">{item.percentageFormatted}</span>
                     </span>
+                  {:else}
+                    <span class="font-semibold text-zinc-100">{item.percentageFormatted}</span>
                   {/if}
 
-                  <span
-                    class="px-2 py-0.5 rounded-md text-[11px] font-bold"
-                    style="background-color: {item.color}25; color: {item.color}; border: 1px solid {item.color}40;"
-                  >
-                    {item.percentageFormatted}
-                  </span>
-
-                  <!-- Delta Badge -->
                   {#if item.deltaFormatted}
-                    {@const isPositive = item.deltaPercentage && item.deltaPercentage > 0}
-                    {@const isNegative = item.deltaPercentage && item.deltaPercentage < 0}
-                    <span class="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold border {isPositive
-                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25'
+                    <span class="min-w-[82px] text-right text-[10px] font-semibold {isPositive
+                      ? 'text-emerald-400'
                       : isNegative
-                      ? 'bg-rose-500/15 text-rose-300 border-rose-500/25'
-                      : 'bg-zinc-500/15 text-zinc-300 border-zinc-500/25'}">
-                      {#if isPositive}
-                        <ArrowUpRight class="w-3 h-3" />
-                      {:else if isNegative}
-                        <ArrowDownRight class="w-3 h-3" />
-                      {:else}
-                        <Minus class="w-3 h-3" />
-                      {/if}
-                      <span>{item.deltaFormatted}</span>
-                      {#if item.action}
-                        <span class="opacity-75 font-normal ml-0.5">({item.action})</span>
-                      {/if}
+                      ? 'text-rose-400'
+                      : 'text-zinc-400'}">
+                      {isPositive ? `Comprar ${item.deltaFormatted}` : isNegative ? `Vender ${item.deltaFormatted}` : "Manter"}
                     </span>
                   {/if}
                 </div>
-              </div>
-
-              <!-- Mini Progress Bar -->
-              <div class="w-full h-1.5 rounded-full bg-white/[0.06] overflow-hidden relative">
-                {#if item.currentPercentage !== undefined}
-                  <!-- Current reference marker -->
-                  <div
-                    class="absolute top-0 bottom-0 bg-white/20 rounded-full"
-                    style="width: {(item.currentPercentage / totalSum) * 100}%;"
-                    title="Alocação Atual: {item.currentPercentageFormatted}"
-                  ></div>
-                {/if}
-                <!-- Target bar -->
-                <div
-                  class="h-full rounded-full transition-all duration-300 relative z-10"
-                  style="width: {(item.percentage / totalSum) * 100}%; background-color: {item.color};"
-                  title="Alocação Alvo: {item.percentageFormatted}"
-                ></div>
               </div>
             </div>
           {/each}
         </div>
       </div>
-    </div>
-  {/if}
 
-  <!-- Comparative Side-by-Side Tab (Atual vs Alvo) -->
-  {#if activeTab === "compare"}
-    <div class="p-4 rounded-2xl bg-[#181818]/90 border border-white/[0.08] shadow-inner space-y-4">
-      <div class="flex items-center justify-between border-b border-white/[0.06] pb-2 text-xs">
-        <span class="font-semibold text-zinc-200 flex items-center gap-1.5">
-          <Scale class="w-4 h-4 text-amber-400" />
-          Movement Audit: Current Allocation vs Target Structure
-        </span>
-        <div class="flex items-center gap-3 text-[11px]">
-          <div class="flex items-center gap-1.5 text-zinc-400">
-            <span class="h-2 w-4 rounded-sm bg-zinc-600 inline-block"></span>
-            <span>Current</span>
-          </div>
-          <div class="flex items-center gap-1.5 text-zinc-200">
-            <span class="h-2 w-4 rounded-sm bg-emerald-500 inline-block"></span>
-            <span>Proposed Target</span>
+      {#if data.isRebalancing && onAskPrompt}
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-2">
+          <span class="text-[10.5px] text-zinc-400">Próximo passo:</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onclick={() =>
+                onAskPrompt(
+                  `Gere a cesta exata de ordens (COMPRA e VENDA) para executar o rebalanceamento${data.clientName ? ` de ${data.clientName}` : ""}, com ticker, quantidade, valor financeiro e impacto líquido em caixa.`
+                )
+              }
+              class="inline-flex items-center gap-1 rounded-lg bg-white/[0.12] px-2.5 py-1 text-[10.5px] font-semibold text-white hover:bg-white/[0.2] transition-colors cursor-pointer"
+            >
+              <span>Gerar Cesta de Ordens →</span>
+            </button>
+            <button
+              type="button"
+              onclick={() =>
+                onAskPrompt(
+                  `Simule o impacto pré-trade no risco, volatilidade e enquadramento de suitability após este rebalanceamento${data.clientName ? ` de ${data.clientName}` : ""}.`
+                )
+              }
+              class="inline-flex items-center gap-1 rounded-lg border border-white/[0.12] bg-white/[0.04] px-2.5 py-1 text-[10.5px] font-medium text-zinc-200 hover:bg-white/[0.08] transition-colors cursor-pointer"
+            >
+              <span>Simular Risco</span>
+            </button>
           </div>
         </div>
-      </div>
-
-      <div class="space-y-3.5">
-        {#each data.items as item}
-          {@const curr = item.currentPercentage ?? 0}
-          {@const target = item.targetPercentage ?? item.percentage}
-          {@const isPositive = item.deltaPercentage && item.deltaPercentage > 0}
-          {@const isNegative = item.deltaPercentage && item.deltaPercentage < 0}
-
-          <div class="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] space-y-2">
-            <div class="flex items-center justify-between text-xs flex-wrap gap-1">
-              <span class="font-semibold text-zinc-100 flex items-center gap-1.5">
-                <span class="h-2.5 w-2.5 rounded-full" style="background-color: {item.color}"></span>
-                {item.label}
-              </span>
-
-              <div class="flex items-center gap-2">
-                {#if item.deltaFormatted}
-                  <span class="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold border {isPositive
-                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                    : isNegative
-                    ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                    : 'bg-zinc-500/15 text-zinc-300 border-zinc-500/30'}">
-                    {#if isPositive}
-                      <ArrowUpRight class="w-3.5 h-3.5" />
-                    {:else if isNegative}
-                      <ArrowDownRight class="w-3.5 h-3.5" />
-                    {:else}
-                      <Minus class="w-3.5 h-3.5" />
-                    {/if}
-                    <span>{item.deltaFormatted}</span>
-                    {#if item.action}
-                      <span class="font-medium">({item.action})</span>
-                    {/if}
-                  </span>
-                {/if}
-
-                {#if item.value}
-                  <span class="text-[11px] text-zinc-400 font-mono">
-                    {item.value}
-                  </span>
-                {/if}
-              </div>
-            </div>
-
-            <!-- Double horizontal bars -->
-            <div class="space-y-1.5 pt-0.5">
-              <!-- Current Bar -->
-              <div class="flex items-center gap-2 text-[11px]">
-                <span class="w-12 text-zinc-500 text-right shrink-0">Current:</span>
-                <div class="flex-1 h-2 rounded-full bg-white/[0.04] overflow-hidden">
-                  <div
-                    class="h-full rounded-full bg-zinc-500 transition-all duration-300"
-                    style="width: {(curr / maxComparePct) * 100}%;"
-                  ></div>
-                </div>
-                <span class="w-12 text-right font-mono text-zinc-400 text-xs">
-                  {item.currentPercentageFormatted || `${curr.toFixed(1)}%`}
-                </span>
-              </div>
-
-              <!-- Target Bar -->
-              <div class="flex items-center gap-2 text-[11px]">
-                <span class="w-12 text-emerald-400 font-medium text-right shrink-0">Target:</span>
-                <div class="flex-1 h-2 rounded-full bg-white/[0.04] overflow-hidden">
-                  <div
-                    class="h-full rounded-full transition-all duration-300"
-                    style="width: {(target / maxComparePct) * 100}%; background-color: {item.color};"
-                  ></div>
-                </div>
-                <span class="w-12 text-right font-mono font-bold text-xs" style="color: {item.color}">
-                  {item.targetPercentageFormatted || item.percentageFormatted}
-                </span>
-              </div>
-            </div>
-          </div>
-        {/each}
-      </div>
+      {/if}
     </div>
   {/if}
 
   <!-- Tabular Detailed Markdown Section -->
-  {#if activeTab === "overview" || activeTab === "tableOnly"}
+  {#if activeTab === "tableOnly"}
     <div class="space-y-2 pt-1">
-      {#if activeTab === "overview"}
-        <div class="flex items-center gap-2 text-xs font-semibold text-zinc-300 px-1 pt-2">
-          <Table class="w-3.5 h-3.5 text-emerald-400" />
-          <span>Analytical Breakdown & Positions</span>
-        </div>
-      {/if}
-
       <div class="w-full text-sm text-zinc-200 leading-relaxed font-normal space-y-2.5 [&_p]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ul]:my-2 [&_li]:my-0.5 [&_li]:text-zinc-200 [&_strong]:text-zinc-100 [&_strong]:font-semibold [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-xs [&_h1]:font-bold [&_h2]:font-bold [&_code]:bg-white/[0.08] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:font-mono [&_code]:text-xs [&_pre]:bg-[#181818] [&_pre]:p-3 [&_pre]:rounded-xl [&_pre]:overflow-x-auto [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1.5 [&_ol]:my-2 [&_ol>li]:my-0.5 [&_ol>li]:text-zinc-200 [&_ol>li]:leading-relaxed [&_table]:w-full [&_table]:my-3.5 [&_table]:border-collapse [&_table]:rounded-xl [&_table]:overflow-hidden [&_th]:bg-white/[0.08] [&_th]:p-2.5 [&_th]:text-left [&_th]:text-xs [&_th]:font-semibold [&_th]:text-zinc-200 [&_th]:border-b [&_th]:border-white/[0.1] [&_td]:p-2.5 [&_td]:text-xs [&_td]:text-zinc-300 [&_td]:border-b [&_td]:border-white/[0.04] [&_tr:hover]:bg-white/[0.03]">
         {@html renderMarkdown(rawText)}
       </div>

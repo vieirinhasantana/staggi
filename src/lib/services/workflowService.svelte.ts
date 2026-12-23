@@ -322,44 +322,30 @@ export class WorkflowService {
 
   async getTodayBrief(limitClients = 5): Promise<StaggiToolResponse<AdvisorTodayBrief>> {
     const mcpId = findMcpWithTool("advisor_get_today_brief");
-    if (mcpId) {
-      try {
-        const raw = await pluginsStore.callTool(mcpId, "advisor_get_today_brief", {
-          limit_clients: limitClients,
-        });
-        const parsed = unwrapMcpPayload<AdvisorTodayBrief>(raw);
-        if (parsed?.data) return parsed;
-      } catch (err) {
-        console.warn("[WorkflowService] MCP advisor_get_today_brief failed:", err);
-      }
+    if (!mcpId) {
+      throw new Error("Staggi MCP server is not connected or tool 'advisor_get_today_brief' is unavailable.");
     }
-
-    const brief: AdvisorTodayBrief = {
-      as_of: new Date().toISOString(),
-      market_regime: DEMO_OVERVIEW.regime.regime,
-      market_rationale: DEMO_OVERVIEW.regime.rationale,
-      key_benchmarks: DEMO_OVERVIEW.ticker_strip.slice(0, 9).map((q) => ({
-        symbol: q.instrument.symbol,
-        price: q.price,
-        currency: q.currency,
-        change_percent: q.change_percent,
-      })),
-      priority_clients: this._reviews.slice(0, limitClients),
-      top_headlines: DEMO_OVERVIEW.top_stories.slice(0, 3).map((s) => ({
-        story_id: s.story_id,
-        headline: s.headline,
-        category: s.category,
-        source_count: s.source_count,
-      })),
-      upcoming_events: DEMO_OVERVIEW.next_events.slice(0, 3).map((e) => ({
-        event_id: e.event_id,
-        title: e.title,
-        country: e.country,
-        scheduled_at: e.scheduled_at,
-        importance: e.importance,
-      })),
-    };
-    return { data: brief, meta: createDemoMeta() };
+    const raw = await pluginsStore.callTool(mcpId, "advisor_get_today_brief", {
+      limit_clients: limitClients,
+    });
+    if (raw && typeof raw === "object" && (raw as Record<string, unknown>).isError) {
+      const content = (raw as { content?: Array<{ text?: string }> }).content;
+      const msg = content?.[0]?.text || "MCP tool 'advisor_get_today_brief' returned an error.";
+      throw new Error(msg);
+    }
+    const parsed = unwrapMcpPayload<AdvisorTodayBrief>(raw);
+    if (!parsed?.data) {
+      const contentText =
+        raw && typeof raw === "object"
+          ? ((raw as { content?: Array<{ text?: string }> }).content?.[0]?.text ?? "")
+          : "";
+      throw new Error(
+        contentText && !contentText.trim().startsWith("{")
+          ? contentText
+          : "Invalid response received from 'advisor_get_today_brief'."
+      );
+    }
+    return parsed;
   }
 }
 

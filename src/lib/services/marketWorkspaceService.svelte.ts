@@ -10,9 +10,11 @@ import {
   DEMO_WATCHLIST,
 } from "$lib/services/demoWorkspaceData";
 import type {
+  AssetDriverSummary,
   EconomicEvent,
   MacroDriver,
   MarketOverviewData,
+  MarketStrengthAndCotData,
   NewsStory,
   NormalizedQuote,
   NormalizedTimeSeries,
@@ -267,6 +269,34 @@ export class MarketWorkspaceService {
       }
     }
     return { data: DEMO_MACRO_DRIVERS, meta: createDemoMeta() };
+  }
+
+  async getAssetDriver(symbol: string): Promise<StaggiToolResponse<AssetDriverSummary | null>> {
+    const mcpId = findStaggiMcpId("market_get_asset_driver");
+    if (mcpId) {
+      try {
+        const raw = await pluginsStore.callTool(mcpId, "market_get_asset_driver", { symbol });
+        const parsed = parseMcpJsonResponse<AssetDriverSummary>(raw);
+        if (parsed?.data) return parsed;
+      } catch (err) {
+        console.warn("[MarketWorkspaceService] MCP market_get_asset_driver failed:", err);
+      }
+    }
+    return { data: null, meta: createDemoMeta() };
+  }
+
+  async getStrengthAndCot(): Promise<StaggiToolResponse<MarketStrengthAndCotData | null>> {
+    const mcpId = findStaggiMcpId("market_get_strength_and_cot");
+    if (mcpId) {
+      try {
+        const raw = await pluginsStore.callTool(mcpId, "market_get_strength_and_cot", {});
+        const parsed = parseMcpJsonResponse<MarketStrengthAndCotData>(raw);
+        if (parsed?.data) return parsed;
+      } catch (err) {
+        console.warn("[MarketWorkspaceService] MCP market_get_strength_and_cot failed:", err);
+      }
+    }
+    return { data: null, meta: createDemoMeta() };
   }
 
   async getPortfolios(): Promise<StaggiToolResponse<PortfolioSummary[]>> {

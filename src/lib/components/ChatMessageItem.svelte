@@ -520,7 +520,12 @@
       <CorporateEventsCard eventsData={corporateEvents} />
 
     {:else if portfolioDistribution}
-      <PortfolioDistributionCard data={portfolioDistribution} rawText={cleanDisplayText} source={auditedSource || undefined} />
+      <PortfolioDistributionCard
+        data={portfolioDistribution}
+        rawText={cleanDisplayText}
+        source={auditedSource || undefined}
+        onAskPrompt={onAskPrompt}
+      />
 
     {:else if assetQuote}
       <AssetQuoteCard quote={assetQuote} />

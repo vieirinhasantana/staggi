@@ -13,14 +13,20 @@
   let brief = $state<AdvisorTodayBrief | null>(null);
   let meta = $state<StaggiDataMeta | null>(null);
   let loading = $state(false);
+  let loadError = $state<string | null>(null);
   let activeTab = $state<"priority" | "breaches" | "tasks" | "cash" | "care">("priority");
 
   async function loadToday() {
     loading = true;
+    loadError = null;
     try {
       const res = await workflowService.getTodayBrief(5);
       brief = res.data;
       meta = res.meta;
+    } catch (err) {
+      brief = null;
+      meta = null;
+      loadError = err instanceof Error ? err.message : "Failed to load Today's Brief from Staggi MCP.";
     } finally {
       loading = false;
     }
@@ -98,16 +104,24 @@
       <div class="flex items-center gap-2">
         <span class="text-[13px] font-semibold text-white">Today's Brief</span>
         {#if brief}
-          <span class="rounded-full bg-white/[0.08] px-2 py-0.5 text-[10px] font-medium capitalize text-white/75">
+          <span
+            class="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide {brief.market_regime === 'risk_on'
+              ? 'bg-[#30D158]/15 text-[#30D158]'
+              : brief.market_regime === 'risk_off'
+                ? 'bg-[#FF453A]/15 text-[#FF453A]'
+                : 'bg-[#FF9F0A]/15 text-[#FF9F0A]'}"
+          >
             {brief.market_regime.replace("_", "-")}
           </span>
         {/if}
-        {#if meta?.is_demo}
-          <span class="text-[10px] text-white/50">DEMO</span>
-        {/if}
       </div>
       {#if brief}
-        <p class="truncate text-[11px] text-white/50">{brief.market_rationale}</p>
+        <p class="truncate text-[11px] text-white/55">{brief.market_rationale}</p>
+        {#if brief.regime_playbook}
+          <p class="mt-0.5 truncate text-[10.5px] text-white/75">
+            <span class="font-medium text-white/90">Playbook:</span> {brief.regime_playbook}
+          </p>
+        {/if}
       {/if}
     </div>
     <button
@@ -129,6 +143,20 @@
           Loading Today's Brief, priority clients & market data...
         </span>
       </div>
+    </div>
+  {:else if loadError && !brief}
+    <div class="flex items-center justify-between gap-3 rounded-2xl border border-[#FF453A]/25 bg-[#FF453A]/[0.07] px-4 py-3">
+      <div class="min-w-0">
+        <div class="text-xs font-semibold text-[#FF453A]">Unable to load live Today's Brief</div>
+        <div class="mt-0.5 text-[11px] text-white/70">{loadError}</div>
+      </div>
+      <button
+        type="button"
+        onclick={loadToday}
+        class="shrink-0 rounded-lg bg-white/[0.1] px-3 py-1.5 text-[11px] font-medium text-white hover:bg-white/[0.18] cursor-pointer"
+      >
+        Retry
+      </button>
     </div>
   {:else if brief}
     {@const totalIdleCash = (brief.idle_cash_clients ?? []).reduce((acc, c) => acc + c.cash_balance, 0)}
@@ -323,16 +351,39 @@
 
           {#if brief.upcoming_events.length > 0}
             <div>
-              <div class="mb-1 text-[11px] font-semibold text-white/50">Calendar</div>
+              <div class="mb-1 text-[11px] font-semibold text-white/50">Macro Calendar & Book Impact</div>
               <div class="divide-y divide-white/[0.06]">
-                {#each brief.upcoming_events.slice(0, 2) as evt (evt.event_id)}
+                {#each brief.upcoming_events.slice(0, 3) as evt (evt.event_id)}
                   <button
                     type="button"
-                    onclick={() => onAskPrompt(`Prepare an executive briefing for ${evt.title} (${evt.country}).`)}
-                    class="flex w-full items-center justify-between gap-2 py-1.5 text-left hover:bg-white/[0.03] rounded px-1 -mx-1 cursor-pointer"
+                    onclick={() =>
+                      onAskPrompt(
+                        `Prepare an executive macro playbook for ${evt.title} (${evt.country}) including consensus (${evt.consensus ?? 'N/A'}${evt.unit ?? ''}) and which clients in my book are most exposed.`
+                      )
+                    }
+                    class="block w-full py-2 text-left hover:bg-white/[0.03] rounded px-1.5 -mx-1.5 cursor-pointer space-y-0.5"
                   >
-                    <span class="truncate text-xs text-white/85">{evt.country} · {evt.title}</span>
-                    <span class="shrink-0 text-[10px] text-white/45">{new Date(evt.scheduled_at).toLocaleDateString()}</span>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="truncate text-xs font-medium text-white/90">{evt.country} · {evt.title}</span>
+                      <span class="shrink-0 text-[10px] text-white/45">{new Date(evt.scheduled_at).toLocaleDateString()}</span>
+                    </div>
+                    {#if evt.consensus != null || (evt.affected_clients_count ?? 0) > 0}
+                      <div class="flex flex-wrap items-center gap-2 text-[10px] text-white/55">
+                        {#if evt.consensus != null}
+                          <span>
+                            Cons: <strong class="text-white/80">{evt.consensus}{evt.unit ?? ""}</strong>
+                            {#if evt.forecast_min != null && evt.forecast_max != null}
+                              ({evt.forecast_min}–{evt.forecast_max}{evt.unit ?? ""})
+                            {/if}
+                          </span>
+                        {/if}
+                        {#if (evt.affected_clients_count ?? 0) > 0}
+                          <span class="rounded bg-amber-500/15 px-1.5 py-0.5 text-amber-300">
+                            {evt.affected_clients_count} clients exposed
+                          </span>
+                        {/if}
+                      </div>
+                    {/if}
                   </button>
                 {/each}
               </div>

@@ -251,10 +251,11 @@
     if (!parsedTable || isTimeSeries || activeSeries.length === 0) return null;
     const rows = parsedTable.dataRows.slice(0, 10);
     const width = 580;
-    const height = 165;
-    const padX = 44;
-    const padTop = 16;
-    const padBottom = 24;
+    const height = 190;
+    const padX = 52;
+    const padTop = 24;
+    const rotateLabels = rows.length > 5;
+    const padBottom = rotateLabels ? 44 : 26;
     const innerW = width - padX * 2;
     const innerH = height - padTop - padBottom;
 
@@ -291,13 +292,13 @@
         return { x, y, w: barW, h, color: s.color, formatted: raw, val };
       });
       return {
-        label: (r[0] || `${rIdx + 1}`).slice(0, 11),
+        label: (r[0] || `${rIdx + 1}`).slice(0, rotateLabels ? 12 : 14),
         centerX: groupCenter,
         bars,
       };
     });
 
-    return { width, height, padX, padTop, padBottom, innerH, zeroY, minVal, maxVal, groups };
+    return { width, height, padX, padTop, padBottom, innerH, zeroY, minVal, maxVal, groups, rotateLabels, groupW };
   });
 </script>
 
@@ -346,17 +347,19 @@
             </button>
           {/each}
         </div>
-      {:else if activeSeries.length > 1}
-        <div class="flex items-center gap-3 flex-wrap text-[11px]">
-          {#each activeSeries as s}
-            <span class="inline-flex items-center gap-1.5 text-zinc-300">
-              <span class="h-2 w-2 rounded-full shrink-0" style="background-color: {s.color};"></span>
-              <span>{s.name}</span>
-            </span>
-          {/each}
-        </div>
       {/if}
     </div>
+
+    {#if !isHeatmapMatrix && !hasDifferentMetrics && activeSeries.length > 1}
+      <div class="flex items-center gap-x-4 gap-y-1.5 flex-wrap text-[11px] px-0.5">
+        {#each activeSeries as s}
+          <span class="inline-flex items-center gap-1.5 text-zinc-300 max-w-[220px]">
+            <span class="h-2 w-2 rounded-full shrink-0" style="background-color: {s.color};"></span>
+            <span class="truncate">{s.name}</span>
+          </span>
+        {/each}
+      </div>
+    {/if}
 
     {#if isHeatmapMatrix && heatmapGrid}
       <!-- Heatmap / Matrix Grid -->
@@ -391,8 +394,8 @@
         </div>
       </div>
     {:else if isTimeSeries && lineChart}
-      <!-- Multi-Series Line Chart (fixed height, zero scroll) -->
-      <svg viewBox="0 0 {lineChart.width} {lineChart.height}" class="w-full h-44 overflow-visible" role="img" aria-label="Line chart">
+      <!-- Multi-Series Line Chart (aspect-preserving, zero overflow) -->
+      <svg viewBox="0 0 {lineChart.width} {lineChart.height}" class="w-full h-auto max-h-52" role="img" aria-label="Line chart">
         {#each [0, 0.5, 1] as frac}
           {@const y = lineChart.padY + (lineChart.height - lineChart.padY * 2) * frac}
           {@const labelVal = lineChart.max - (lineChart.max - lineChart.min) * frac}
@@ -412,7 +415,7 @@
         {#if lineChart.lines[0]}
           {#each lineChart.lines[0].pts as p, idx}
             {#if lineChart.labels.length <= 8 || idx === 0 || idx === lineChart.labels.length - 1 || idx % Math.ceil(lineChart.labels.length / 6) === 0}
-              <text x={p.x} y={lineChart.height - 2} text-anchor="middle" fill="#71717a" font-size="9">
+              <text x={p.x} y={lineChart.height - 4} text-anchor="middle" fill="#71717a" font-size="9">
                 {p.label.slice(0, 10)}
               </text>
             {/if}
@@ -420,8 +423,8 @@
         {/if}
       </svg>
     {:else if columnChart}
-      <!-- Compact Vertical Grouped Column Chart (fixed height, zero scroll) -->
-      <svg viewBox="0 0 {columnChart.width} {columnChart.height}" class="w-full h-44 overflow-visible" role="img" aria-label="Column comparison chart">
+      <!-- Compact Vertical Grouped Column Chart (aspect-preserving, zero overflow) -->
+      <svg viewBox="0 0 {columnChart.width} {columnChart.height}" class="w-full h-auto max-h-56" role="img" aria-label="Column comparison chart">
         {#each [0, 0.5, 1] as frac}
           {@const y = columnChart.padTop + columnChart.innerH * frac}
           {@const labelVal = columnChart.maxVal - (columnChart.maxVal - columnChart.minVal) * frac}
@@ -440,22 +443,35 @@
             <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="2.5" fill={b.color} opacity="0.9">
               <title>{g.label}: {b.formatted}</title>
             </rect>
-            {#if columnChart.groups.length <= 5 && activeSeries.length <= 2}
+            {#if activeSeries.length === 1 && columnChart.groups.length <= 6}
               <text
                 x={b.x + b.w / 2}
-                y={Math.max(10, b.y - 4)}
+                y={Math.max(12, b.y - 5)}
                 text-anchor="middle"
                 fill="#d4d4d8"
                 font-size="8.5"
                 class="tabular-nums"
               >
-                {b.formatted}
+                {b.formatted.slice(0, 12)}
               </text>
             {/if}
           {/each}
-          <text x={g.centerX} y={columnChart.height - 5} text-anchor="middle" fill="#a1a1aa" font-size="9">
-            {g.label}
-          </text>
+          {#if columnChart.rotateLabels}
+            <text
+              x={g.centerX}
+              y={columnChart.height - columnChart.padBottom + 14}
+              text-anchor="end"
+              transform="rotate(-24 {g.centerX} {columnChart.height - columnChart.padBottom + 14})"
+              fill="#a1a1aa"
+              font-size="8.5"
+            >
+              {g.label}
+            </text>
+          {:else}
+            <text x={g.centerX} y={columnChart.height - 8} text-anchor="middle" fill="#a1a1aa" font-size="9">
+              {g.label}
+            </text>
+          {/if}
         {/each}
       </svg>
     {/if}
