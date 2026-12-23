@@ -203,7 +203,7 @@
         <div class="text-[11px] text-zinc-400 truncate">
           {#if data.clientName}<span class="text-zinc-200 font-medium">{data.clientName}</span> · {/if}
           {#if data.totalValue}<span class="text-emerald-300 font-medium">{data.totalValue}</span> · {/if}
-          <span>{data.items.length} {data.items.length === 1 ? "posição" : "posições"}</span>
+          <span>{data.items.length} {data.items.length === 1 ? "position" : "positions"}</span>
         </div>
       </div>
     </div>
@@ -218,7 +218,7 @@
           : 'text-zinc-400 hover:text-zinc-200'}"
       >
         <Layers class="w-3 h-3" />
-        <span>Resumo</span>
+        <span>Summary</span>
       </button>
 
       <button
@@ -229,7 +229,7 @@
           : 'text-zinc-400 hover:text-zinc-200'}"
       >
         <Table class="w-3 h-3" />
-        <span>Tabela</span>
+        <span>Table</span>
       </button>
     </div>
   </div>
@@ -283,7 +283,7 @@
                 </span>
               {:else}
                 <span class="text-[9px] text-zinc-400 uppercase tracking-wider font-medium">
-                  {data.isRebalancing ? "Alvo" : "Total"}
+                  {data.isRebalancing ? "Target" : "Total"}
                 </span>
                 <span class="text-xs font-bold text-zinc-100 truncate max-w-[78px] tabular-nums">
                   {data.totalValue || "100%"}
@@ -329,7 +329,7 @@
                       : isNegative
                       ? 'text-rose-400'
                       : 'text-zinc-400'}">
-                      {isPositive ? `Comprar ${item.deltaFormatted}` : isNegative ? `Vender ${item.deltaFormatted}` : "Manter"}
+                      {isPositive ? `Buy ${item.deltaFormatted}` : isNegative ? `Sell ${item.deltaFormatted}` : "Hold"}
                     </span>
                   {/if}
                 </div>
@@ -341,29 +341,29 @@
 
       {#if data.isRebalancing && onAskPrompt}
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-2">
-          <span class="text-[10.5px] text-zinc-400">Próximo passo:</span>
+          <span class="text-[10.5px] text-zinc-400">Next step:</span>
           <div class="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onclick={() =>
                 onAskPrompt(
-                  `Gere a cesta exata de ordens (COMPRA e VENDA) para executar o rebalanceamento${data.clientName ? ` de ${data.clientName}` : ""}, com ticker, quantidade, valor financeiro e impacto líquido em caixa.`
+                  `Generate the exact buy/sell order basket to execute this rebalance${data.clientName ? ` for ${data.clientName}` : ""}, including ticker, quantity, notional value, and net cash impact.`
                 )
               }
               class="inline-flex items-center gap-1 rounded-lg bg-white/[0.12] px-2.5 py-1 text-[10.5px] font-semibold text-white hover:bg-white/[0.2] transition-colors cursor-pointer"
             >
-              <span>Gerar Cesta de Ordens →</span>
+              <span>Generate Order Basket →</span>
             </button>
             <button
               type="button"
               onclick={() =>
                 onAskPrompt(
-                  `Simule o impacto pré-trade no risco, volatilidade e enquadramento de suitability após este rebalanceamento${data.clientName ? ` de ${data.clientName}` : ""}.`
+                  `Simulate the pre-trade risk, volatility, and suitability impact after this rebalance${data.clientName ? ` for ${data.clientName}` : ""}.`
                 )
               }
               class="inline-flex items-center gap-1 rounded-lg border border-white/[0.12] bg-white/[0.04] px-2.5 py-1 text-[10.5px] font-medium text-zinc-200 hover:bg-white/[0.08] transition-colors cursor-pointer"
             >
-              <span>Simular Risco</span>
+              <span>Simulate Risk</span>
             </button>
           </div>
         </div>

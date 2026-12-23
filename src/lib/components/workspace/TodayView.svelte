@@ -75,12 +75,12 @@
     "^GSPC": "S&P 500",
     "^IXIC": "Nasdaq",
     "^VIX": "VIX",
-    "CL=F": "Petróleo WTI",
-    "BZ=F": "Petróleo Brent",
+    "CL=F": "WTI Oil",
+    "BZ=F": "Brent Oil",
     "^BVSP": "IBOV",
     "BRL=X": "USD/BRL",
     "^TNX": "US 10Y",
-    "GC=F": "Ouro",
+    "GC=F": "Gold",
     "DX-Y.NYB": "DXY",
   };
 
@@ -168,7 +168,7 @@
       {#each brief.key_benchmarks as b}
         <button
           type="button"
-          onclick={() => onAskPrompt(`Resuma o movimento de ${formatBenchmarkLabel(b.symbol)} (${b.symbol}) hoje e possíveis impactos.`)}
+          onclick={() => onAskPrompt(`Summarize today's move in ${formatBenchmarkLabel(b.symbol)} (${b.symbol}) and its portfolio impact.`)}
           class="flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 hover:bg-white/[0.05] cursor-pointer"
         >
           <span class="text-[11px] font-medium text-white/85">{formatBenchmarkLabel(b.symbol)}</span>
@@ -339,7 +339,7 @@
               {#each brief.top_headlines.slice(0, 3) as item (item.story_id)}
                 <button
                   type="button"
-                  onclick={() => onAskPrompt(`Explique o impacto de: "${item.headline}"`)}
+                  onclick={() => onAskPrompt(`Explain the market and portfolio impact of: "${item.headline}"`)}
                   class="block w-full py-1.5 text-left hover:bg-white/[0.03] rounded px-1 -mx-1 cursor-pointer"
                 >
                   <div class="line-clamp-1 text-xs font-medium text-white/90">{item.headline}</div>

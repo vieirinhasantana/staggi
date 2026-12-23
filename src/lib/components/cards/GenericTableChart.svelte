@@ -318,20 +318,20 @@
         </div>
         <span class="text-xs font-semibold text-zinc-200">
           {isHeatmapMatrix
-            ? `${parsedTable.headers[0] || "Matriz"} · Mapa de Calor`
+            ? `${parsedTable.headers[0] || "Matrix"} · Heatmap`
             : hasDifferentMetrics
-              ? (activeSeries[0]?.name || "Métrica")
-              : `${parsedTable.headers[0]} · Comparativo`}
+              ? (activeSeries[0]?.name || "Metric")
+              : `${parsedTable.headers[0]} · Comparison`}
         </span>
       </div>
 
       {#if isHeatmapMatrix && heatmapGrid}
         <div class="flex items-center gap-2 text-[10px] text-zinc-400">
-          <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-[#30D158]/60"></span>{heatmapGrid.isCorrelation ? "Baixa" : "Positivo"}</span>
+          <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-[#30D158]/60"></span>{heatmapGrid.isCorrelation ? "Low" : "Positive"}</span>
           {#if heatmapGrid.isCorrelation}
             <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-[#0A84FF]/60"></span>Hedge (-)</span>
           {/if}
-          <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-[#FF453A]/60"></span>{heatmapGrid.isCorrelation ? "Alta" : "Negativo"}</span>
+          <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-[#FF453A]/60"></span>{heatmapGrid.isCorrelation ? "High" : "Negative"}</span>
         </div>
       {:else if hasDifferentMetrics}
         <div class="flex items-center gap-1 flex-wrap text-[11px]">
