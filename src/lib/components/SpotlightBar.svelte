@@ -62,30 +62,9 @@
     focusSeq = 0
   }: Props = $props();
 
-  let detectedBrowserTab = $state<{ browser_name: string; title: string; url: string } | null>(null);
-  let useBrowserContext = $state(false);
-  let dismissedOrUsedBrowserUrl = $state<string | null>(null);
-
-  async function peekActiveBrowser() {
-    try {
-      const tab = await invoke<{ browser_name: string; title: string; url: string } | null>("peek_active_browser_tab");
-      if (tab && tab.url && tab.url === dismissedOrUsedBrowserUrl) {
-        detectedBrowserTab = null;
-        return;
-      }
-      detectedBrowserTab = tab;
-    } catch {
-      detectedBrowserTab = null;
-    }
-  }
-
   $effect(() => {
-    if (focusSeq >= 0) {
-      if (focusSeq > 0) {
-        setTimeout(() => textareaEl?.focus(), 20);
-      }
-      useBrowserContext = false;
-      peekActiveBrowser();
+    if (focusSeq > 0) {
+      setTimeout(() => textareaEl?.focus(), 20);
     }
   });
 
@@ -467,7 +446,6 @@
 
     const filesToSend = [...attachedFiles];
     const browserSlashMatch = /^\/browser(?:\s+([\s\S]*))?$/i.exec(trimmed);
-    const mentionsPage = /\b(this page|this article|this site|this news|the page|the article|summarize|explain this|essa p[aá]gina|esse site|essa not[ií]cia|esse artigo|esta p[aá]gina|resum[ae]|o que diz|impacto disso|leia|read this)\b/i.test(trimmed);
 
     let outgoingPrompt = trimmed;
     if (browserSlashMatch) {
@@ -478,23 +456,14 @@
         }
         filesToSend.push(captured);
       }
-      if (detectedBrowserTab?.url) {
-        dismissedOrUsedBrowserUrl = detectedBrowserTab.url;
-      }
       outgoingPrompt =
         browserSlashMatch[1]?.trim() ||
         "Summarize the active browser page and highlight key financial, market, or portfolio takeaways.";
-    } else if (detectedBrowserTab && (useBrowserContext || mentionsPage) && !filesToSend.some((f) => f.id.startsWith("browser-"))) {
-      const autoFile = await captureBrowserTab(true);
-      if (autoFile) filesToSend.push(autoFile);
-      dismissedOrUsedBrowserUrl = detectedBrowserTab.url;
     }
 
     onSend(outgoingPrompt, filesToSend.length > 0 ? filesToSend : undefined);
     inputVal = "";
     attachedFiles = [];
-    useBrowserContext = false;
-    detectedBrowserTab = null;
     dismissSlashMenu = false;
     if (textareaEl) {
       textareaEl.style.height = "auto";
@@ -548,41 +517,6 @@
       <UploadCloud class="w-7 h-7 text-white animate-bounce" />
       <span class="text-xs font-bold tracking-tight">Drop files to attach in Spotlight</span>
       <span class="text-[10px] text-zinc-400 font-sans">PDFs, Spreadsheets, Audio (.mp3/.wav), Images or Reports</span>
-    </div>
-  {/if}
-
-  {#if detectedBrowserTab && !attachedFiles.some((f) => f.id.startsWith("browser-"))}
-    <div class="px-5 pt-3 pb-0 flex items-center gap-1.5">
-      <button
-        type="button"
-        onclick={() => (useBrowserContext = !useBrowserContext)}
-        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] transition-all cursor-pointer {useBrowserContext
-          ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
-          : 'border-white/15 bg-white/[0.04] text-zinc-300 hover:border-white/30 hover:text-white'}"
-        title="Click to include this browser tab automatically, or just ask about 'this page' / 'summarize'"
-      >
-        <Globe class="w-3 h-3 {useBrowserContext ? 'text-emerald-400' : 'text-zinc-400'}" />
-        <span class="font-medium truncate max-w-[260px]">
-          {detectedBrowserTab.browser_name} · {detectedBrowserTab.title}
-        </span>
-        <span class="text-[10px] {useBrowserContext ? 'text-emerald-300 font-semibold' : 'text-zinc-500'}">
-          {useBrowserContext ? "Attached" : "Auto-ready"}
-        </span>
-      </button>
-      <button
-        type="button"
-        onclick={() => {
-          if (detectedBrowserTab?.url) {
-            dismissedOrUsedBrowserUrl = detectedBrowserTab.url;
-          }
-          detectedBrowserTab = null;
-          useBrowserContext = false;
-        }}
-        class="text-zinc-500 hover:text-zinc-200 p-1 cursor-pointer"
-        title="Dismiss browser context"
-      >
-        <X class="w-3 h-3" />
-      </button>
     </div>
   {/if}
 
