@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.2.81] - 2026-12-23
+
+### Added
+- **Windows Native `/browser` Tab Capture (`browser.rs`)**:
+  - Implemented native active-browser detection and URL/title extraction on Windows via `UIAutomationClient` across Chrome, Edge, Brave, Arc, Firefox, and Opera.
+  - Added URL text extraction and Windows screen capture fallback (`capture_windows_screenshot_base64`) for logged-in pages.
+
+---
+
 ## [0.2.80] - 2026-12-23
 
 ### Added

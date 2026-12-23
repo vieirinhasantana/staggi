@@ -242,6 +242,126 @@ fn capture_display_screenshot_base64() -> Option<String> {
     Some(encode_base64(&bytes))
 }
 
+#[cfg(target_os = "windows")]
+fn run_windows_powershell(script: &str) -> Result<String, String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+    let output = std::process::Command::new("powershell")
+        .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", script])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .map_err(|e| format!("Failed to invoke PowerShell: {}", e))?;
+
+    if !output.status.success() {
+        let err = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(if err.is_empty() {
+            "PowerShell execution failed".to_string()
+        } else {
+            err
+        });
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
+#[cfg(target_os = "windows")]
+fn read_windows_active_browser_metadata() -> Option<(String, String, String)> {
+    let ps_script = r#"
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
+
+$targets = @(
+  @{ Proc = 'chrome'; Name = 'Google Chrome' },
+  @{ Proc = 'msedge'; Name = 'Microsoft Edge' },
+  @{ Proc = 'brave'; Name = 'Brave Browser' },
+  @{ Proc = 'arc'; Name = 'Arc' },
+  @{ Proc = 'firefox'; Name = 'Firefox' },
+  @{ Proc = 'opera'; Name = 'Opera' }
+)
+
+foreach ($t in $targets) {
+  $procs = Get-Process -Name $t.Proc -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -ne '' }
+  foreach ($p in $procs) {
+    $title = $p.MainWindowTitle.Trim()
+    $url = ''
+    try {
+      $root = [System.Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
+      if ($null -ne $root) {
+        $cond = New-Object System.Windows.Automation.PropertyCondition(
+          [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+          [System.Windows.Automation.ControlType]::Edit
+        )
+        $edits = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+        foreach ($edit in $edits) {
+          $valPat = $null
+          if ($edit.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$valPat)) {
+            $candidate = $valPat.Current.Value.Trim()
+            if ($candidate -match '^https?://' -or ($candidate -match '^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(/.*)?$' -and $candidate -notmatch '\s')) {
+              $url = $candidate
+              break
+            }
+          }
+        }
+      }
+    } catch {}
+    if ($url -ne '' -and $url -notmatch '^https?://') {
+      $url = 'https://' + $url
+    }
+    if ($url -ne '') {
+      Write-Output ($t.Name + '|||' + $title + '|||' + $url)
+      exit 0
+    }
+  }
+}
+"#;
+
+    let raw = run_windows_powershell(ps_script).ok()?;
+    let mut parts = raw.splitn(3, "|||");
+    let browser = parts.next()?.trim().to_string();
+    let title = parts.next()?.trim().to_string();
+    let url = parts.next()?.trim().to_string();
+    if browser.is_empty() || url.is_empty() {
+        return None;
+    }
+    Some((browser, title, url))
+}
+
+#[cfg(target_os = "windows")]
+fn capture_windows_screenshot_base64() -> Option<String> {
+    let tmp_path = std::env::temp_dir().join(format!(
+        "staggi_browser_{}.png",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0)
+    ));
+    let path_str = tmp_path.to_string_lossy().replace('\'', "''");
+    let ps_script = format!(
+        r#"
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+$bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+$bmp = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
+$g = [System.Drawing.Graphics]::FromImage($bmp)
+$g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+$bmp.Save('{path_str}', [System.Drawing.Imaging.ImageFormat]::Png)
+$g.Dispose()
+$bmp.Dispose()
+"#
+    );
+
+    if run_windows_powershell(&ps_script).is_err() {
+        let _ = std::fs::remove_file(&tmp_path);
+        return None;
+    }
+    let bytes = std::fs::read(&tmp_path).ok()?;
+    let _ = std::fs::remove_file(&tmp_path);
+    if bytes.is_empty() {
+        return None;
+    }
+    Some(encode_base64(&bytes))
+}
+
 #[tauri::command]
 pub async fn peek_active_browser_tab() -> Result<Option<BrowserTabPreview>, String> {
     #[cfg(target_os = "macos")]
@@ -262,7 +382,22 @@ pub async fn peek_active_browser_tab() -> Result<Option<BrowserTabPreview>, Stri
         }))
     }
 
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
+    {
+        let Some((browser_name, title, url)) = read_windows_active_browser_metadata() else {
+            return Ok(None);
+        };
+        if !url.starts_with("http://") && !url.starts_with("https://") {
+            return Ok(None);
+        }
+        Ok(Some(BrowserTabPreview {
+            browser_name,
+            title,
+            url,
+        }))
+    }
+
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
         Ok(None)
     }
@@ -323,8 +458,47 @@ pub async fn capture_active_browser_context() -> Result<BrowserContextPayload, S
         ))
     }
 
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
     {
-        Err("Native active-browser capture is currently supported on macOS only.".to_string())
+        let (browser_name, title, url) = read_windows_active_browser_metadata().ok_or_else(|| {
+            "No supported browser tab detected on Windows (Chrome, Edge, Brave, Arc, Firefox, or Opera).".to_string()
+        })?;
+
+        if let Some(fetched_text) = fetch_url_text(&url).await {
+            return Ok(BrowserContextPayload {
+                browser_name,
+                title,
+                url,
+                text: fetched_text,
+                screenshot_base64: None,
+                capture_mode: "fetch".to_string(),
+                warning: None,
+            });
+        }
+
+        if let Some(b64) = capture_windows_screenshot_base64() {
+            return Ok(BrowserContextPayload {
+                browser_name,
+                title,
+                url,
+                text: String::new(),
+                screenshot_base64: Some(b64),
+                capture_mode: "screenshot".to_string(),
+                warning: Some(
+                    "Page requires login or blocked direct text extraction; captured visual screenshot for AI."
+                        .to_string(),
+                ),
+            });
+        }
+
+        Err(format!(
+            "Could not extract text or screenshot from {} ({}).",
+            title, url
+        ))
+    }
+
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        Err("Native active-browser capture is currently supported on macOS and Windows.".to_string())
     }
 }
