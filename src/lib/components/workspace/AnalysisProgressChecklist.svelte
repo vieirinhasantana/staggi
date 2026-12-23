@@ -25,13 +25,20 @@
   function stepLabel(key: string): string {
     return STEP_LABELS[key] ?? key.replace(/_/g, " ");
   }
+
+  let activeStepTitle = $derived.by(() => {
+    const running = run.steps.find((s) => s.status === "running");
+    if (running) return stepLabel(running.step_key);
+    const last = run.steps[run.steps.length - 1];
+    return last ? stepLabel(last.step_key) : "Working on it...";
+  });
 </script>
 
 <div class="rounded-xl bg-white/[0.04] p-4">
   <div class="mb-3 flex items-center justify-between gap-2">
     <div>
       <div class="text-xs font-semibold text-[#F3F4F6]">
-        {run.analysis_type === "live_execution" ? "Processing request" : `Analyzing portfolio · ${run.subject_id}`}
+        {run.analysis_type === "live_execution" ? activeStepTitle : `Analyzing portfolio · ${run.subject_id}`}
       </div>
       <div class="text-[11px] text-[#A6A4B4] tabular-nums">
         {run.completed_steps} of {run.total_steps} steps completed

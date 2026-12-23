@@ -285,15 +285,16 @@
         }));
 
       const onProgress = (statusText: string) => {
-        const isGeneric = /^consulting data sources/i.test(statusText.trim());
-        if (statusText && !isGeneric && realProgressSteps[realProgressSteps.length - 1] !== statusText) {
-          realProgressSteps.push(statusText);
+        const cleanStatus = statusText.trim();
+        const isGeneric = /^(consulting data sources|thinking|planning|connecting)/i.test(cleanStatus);
+        if (cleanStatus && !isGeneric && realProgressSteps[realProgressSteps.length - 1] !== cleanStatus) {
+          realProgressSteps.push(cleanStatus);
         }
         messages = messages.map(m =>
           m.id === pendingBotId
             ? {
                 ...m,
-                text: isGeneric && realProgressSteps.length === 0 ? "Planning analysis steps..." : statusText,
+                text: isGeneric && realProgressSteps.length === 0 ? "Thinking..." : cleanStatus,
                 ...(realProgressSteps.length >= 2 ? { analysisRun: buildLiveRun(realProgressSteps) } : {}),
               }
             : m

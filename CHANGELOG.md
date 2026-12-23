@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [2.5.5] - 2026-12-23
+
+### Changed & Improved
+- **Natural Chat Thinking State (`+page.svelte`, `AnalysisProgressChecklist.svelte`)**:
+  - Replaced generic `"Processing request"` checklist headers on casual messages with a clean inline `Thinking...` indicator, reserving multi-step checklists strictly for real tool/analysis executions and displaying the active step title dynamically.
+
+---
+
 ## [2.5.0] - 2026-12-23
 
 ### Added
