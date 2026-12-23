@@ -114,9 +114,13 @@ class UpdaterService {
       }
     } catch (err: any) {
       console.warn("[Updater] Update check failed:", err);
-      this.errorMessage =
-        err?.message ||
-        "Unable to check for updates right now. Please verify your internet connection.";
+      const rawErr =
+        typeof err === "string"
+          ? err
+          : err?.message || (err ? String(err) : "");
+      this.errorMessage = rawErr.toLowerCase().includes("platform")
+        ? "An update for your operating system is still being published. Please try again in a few minutes."
+        : rawErr || "Unable to check for updates right now. Please verify your internet connection.";
       this.status = silent ? "idle" : "error";
       if (!silent) {
         toastStore.warning(
