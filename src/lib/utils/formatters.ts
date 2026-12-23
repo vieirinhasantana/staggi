@@ -1,15 +1,15 @@
 
 export function formatRelativeTime(isoString?: string): string {
-  if (!isoString) return "Nunca executado";
+  if (!isoString) return "Never run";
   try {
     const date = new Date(isoString);
     const diffMs = Date.now() - date.getTime();
     const diffMinutes = Math.floor(diffMs / 60000);
-    if (diffMinutes < 1) return "Agora mesmo";
-    if (diffMinutes < 60) return `há ${diffMinutes} min`;
+    if (diffMinutes < 1) return "Just now";
+    if (diffMinutes < 60) return `${diffMinutes}m ago`;
     const diffHours = Math.floor(diffMinutes / 60);
-    if (diffHours < 24) return `há ${diffHours} h`;
-    return date.toLocaleDateString("pt-BR", {
+    if (diffHours < 24) return `${diffHours}h ago`;
+    return date.toLocaleDateString("en-US", {
       day: "2-digit",
       month: "2-digit",
       hour: "2-digit",

@@ -76,6 +76,26 @@ export const AI_MODELS: Record<AIProvider, AIModelOption[]> = {
       provider: "bedrock",
       description: "Fast, ultra-affordable multimodal model by AWS"
     }
+  ],
+  ollama: [
+    {
+      id: "llama3.2",
+      name: "Llama 3.2",
+      provider: "ollama",
+      description: "Default local Meta Llama 3.2 model"
+    },
+    {
+      id: "qwen2.5:14b",
+      name: "Qwen 2.5 (14B)",
+      provider: "ollama",
+      description: "Strong local reasoning & multilingual model"
+    },
+    {
+      id: "deepseek-r1:8b",
+      name: "DeepSeek R1 (8B)",
+      provider: "ollama",
+      description: "Local reasoning model"
+    }
   ]
 };
 
@@ -85,6 +105,7 @@ const PROVIDER_STORAGE = "staggi_ai_provider";
 const GEMINI_KEY_STORAGE = "staggi_gemini_api_key";
 const OPENAI_KEY_STORAGE = "staggi_openai_api_key";
 const ANTHROPIC_KEY_STORAGE = "staggi_anthropic_api_key";
+const OLLAMA_URL_STORAGE = "staggi_ollama_base_url";
 
 const BEDROCK_ACCESS_KEY_STORAGE = "staggi_bedrock_access_key";
 const BEDROCK_SECRET_KEY_STORAGE = "staggi_bedrock_secret_key";
@@ -95,12 +116,14 @@ const GEMINI_MODEL_STORAGE = "staggi_gemini_model";
 const OPENAI_MODEL_STORAGE = "staggi_openai_model";
 const ANTHROPIC_MODEL_STORAGE = "staggi_anthropic_model";
 const BEDROCK_MODEL_STORAGE = "staggi_bedrock_model";
+const OLLAMA_MODEL_STORAGE = "staggi_ollama_model";
 const ENFORCEMENT_STORAGE = "staggi_enforcement_level";
 
 const GEMINI_VALIDATED_STORAGE = "staggi_gemini_validated";
 const OPENAI_VALIDATED_STORAGE = "staggi_openai_validated";
 const ANTHROPIC_VALIDATED_STORAGE = "staggi_anthropic_validated";
 const BEDROCK_VALIDATED_STORAGE = "staggi_bedrock_validated";
+const OLLAMA_VALIDATED_STORAGE = "staggi_ollama_validated";
 
 const DYNAMIC_MODELS_STORAGE_PREFIX = "staggi_dynamic_models_";
 
@@ -138,6 +161,7 @@ export class AIProviderStore {
   geminiApiKey = $state<string>(getStorage(GEMINI_KEY_STORAGE, ""));
   openaiApiKey = $state<string>(getStorage(OPENAI_KEY_STORAGE, ""));
   anthropicApiKey = $state<string>(getStorage(ANTHROPIC_KEY_STORAGE, ""));
+  ollamaBaseUrl = $state<string>(getStorage(OLLAMA_URL_STORAGE, ""));
 
   // Amazon Bedrock AWS Credentials
   bedrockAccessKeyId = $state<string>(getStorage(BEDROCK_ACCESS_KEY_STORAGE, ""));
@@ -149,6 +173,7 @@ export class AIProviderStore {
   openaiModel = $state<string>(getStorage(OPENAI_MODEL_STORAGE, "gpt-4o"));
   anthropicModel = $state<string>(getStorage(ANTHROPIC_MODEL_STORAGE, "claude-3-7-sonnet-latest"));
   bedrockModel = $state<string>(getStorage(BEDROCK_MODEL_STORAGE, "us.anthropic.claude-3-5-sonnet-20241022-v2:0"));
+  ollamaModel = $state<string>(getStorage(OLLAMA_MODEL_STORAGE, "llama3.2"));
 
   enforcementLevel = $state<EnforcementLevel>(
     (getStorage(ENFORCEMENT_STORAGE, "medium") as EnforcementLevel) || "medium"
@@ -166,12 +191,16 @@ export class AIProviderStore {
   bedrockValidated = $state<boolean>(
     getStorage(BEDROCK_VALIDATED_STORAGE, "false") === "true"
   );
+  ollamaValidated = $state<boolean>(
+    getStorage(OLLAMA_VALIDATED_STORAGE, "false") === "true"
+  );
 
   discoveredModels = $state<Record<AIProvider, AIModelOption[]>>({
     gemini: loadCachedModels("gemini"),
     openai: loadCachedModels("openai"),
     anthropic: loadCachedModels("anthropic"),
     bedrock: loadCachedModels("bedrock"),
+    ollama: loadCachedModels("ollama"),
   });
 
   isFetchingModels = $state<boolean>(false);
@@ -191,6 +220,7 @@ export class AIProviderStore {
       case "openai": return this.openaiApiKey;
       case "anthropic": return this.anthropicApiKey;
       case "bedrock": return this.packedBedrockCredentials;
+      case "ollama": return this.ollamaBaseUrl;
       default: return this.geminiApiKey;
     }
   });
@@ -200,24 +230,38 @@ export class AIProviderStore {
       case "openai": return this.openaiModel;
       case "anthropic": return this.anthropicModel;
       case "bedrock": return this.bedrockModel;
+      case "ollama": return this.ollamaModel;
       default: return this.geminiModel;
     }
   });
 
-  isConfigured = $derived.by(() => {
-    if (this.provider === "bedrock") {
-      return !!this.bedrockAccessKeyId.trim() && !!this.bedrockSecretAccessKey.trim();
+  isProviderConfigured(p: AIProvider): boolean {
+    switch (p) {
+      case "openai": return !!this.openaiApiKey.trim();
+      case "anthropic": return !!this.anthropicApiKey.trim();
+      case "bedrock": return !!this.bedrockAccessKeyId.trim() && !!this.bedrockSecretAccessKey.trim();
+      case "ollama": return !!this.ollamaBaseUrl.trim();
+      default: return !!this.geminiApiKey.trim();
     }
-    return !!this.apiKey.trim();
+  }
+
+  isProviderValidated(p: AIProvider): boolean {
+    if (!this.isProviderConfigured(p)) return false;
+    switch (p) {
+      case "openai": return this.openaiValidated;
+      case "anthropic": return this.anthropicValidated;
+      case "bedrock": return this.bedrockValidated;
+      case "ollama": return this.ollamaValidated;
+      default: return this.geminiValidated;
+    }
+  }
+
+  isConfigured = $derived.by(() => {
+    return this.isProviderConfigured(this.provider);
   });
 
   isValidated = $derived.by(() => {
-    switch (this.provider) {
-      case "openai": return !!this.openaiApiKey.trim() && this.openaiValidated;
-      case "anthropic": return !!this.anthropicApiKey.trim() && this.anthropicValidated;
-      case "bedrock": return this.isConfigured && this.bedrockValidated;
-      default: return !!this.geminiApiKey.trim() && this.geminiValidated;
-    }
+    return this.isProviderValidated(this.provider);
   });
 
   canSelectModel = $derived(true);
@@ -262,6 +306,10 @@ export class AIProviderStore {
       if (this.isConfigured) {
         this.fetchLiveModels("bedrock");
       }
+    } else if (p === "ollama") {
+      if (this.ollamaBaseUrl.trim()) {
+        this.fetchLiveModels("ollama");
+      }
     } else {
       const key = p === "openai" ? this.openaiApiKey : p === "anthropic" ? this.anthropicApiKey : this.geminiApiKey;
       if (key.trim()) {
@@ -283,7 +331,20 @@ export class AIProviderStore {
     } else if (p === "bedrock") {
       this.bedrockValidated = val;
       setStorage(BEDROCK_VALIDATED_STORAGE, val ? "true" : "false");
+    } else if (p === "ollama") {
+      this.ollamaValidated = val;
+      setStorage(OLLAMA_VALIDATED_STORAGE, val ? "true" : "false");
     }
+  }
+
+  setOllamaBaseUrl(url: string) {
+    const clean = url.trim().replace(/\/+$/, "");
+    if (this.ollamaBaseUrl !== clean) {
+      this.ollamaValidated = false;
+      setStorage(OLLAMA_VALIDATED_STORAGE, "false");
+    }
+    this.ollamaBaseUrl = clean;
+    setStorage(OLLAMA_URL_STORAGE, clean);
   }
 
   setBedrockCredentials(accessKeyId: string, secretAccessKey: string, region: string = "us-east-1", sessionToken: string = "") {
@@ -367,6 +428,9 @@ export class AIProviderStore {
     } else if (p === "bedrock") {
       this.bedrockModel = clean;
       setStorage(BEDROCK_MODEL_STORAGE, clean);
+    } else if (p === "ollama") {
+      this.ollamaModel = clean;
+      setStorage(OLLAMA_MODEL_STORAGE, clean);
     }
   }
 
@@ -387,6 +451,8 @@ export class AIProviderStore {
     else if (prov === "gemini") key = this.geminiApiKey;
     else if (prov === "bedrock") {
       key = this.packedBedrockCredentials;
+    } else if (prov === "ollama") {
+      key = this.ollamaBaseUrl;
     }
 
     if (!key.trim()) {
@@ -427,6 +493,7 @@ export class AIProviderStore {
     setStorage(GEMINI_KEY_STORAGE, this.geminiApiKey);
     setStorage(OPENAI_KEY_STORAGE, this.openaiApiKey);
     setStorage(ANTHROPIC_KEY_STORAGE, this.anthropicApiKey);
+    setStorage(OLLAMA_URL_STORAGE, this.ollamaBaseUrl);
 
     setStorage(BEDROCK_ACCESS_KEY_STORAGE, this.bedrockAccessKeyId);
     setStorage(BEDROCK_SECRET_KEY_STORAGE, this.bedrockSecretAccessKey);
@@ -437,12 +504,14 @@ export class AIProviderStore {
     setStorage(OPENAI_MODEL_STORAGE, this.openaiModel);
     setStorage(ANTHROPIC_MODEL_STORAGE, this.anthropicModel);
     setStorage(BEDROCK_MODEL_STORAGE, this.bedrockModel);
+    setStorage(OLLAMA_MODEL_STORAGE, this.ollamaModel);
 
     setStorage(ENFORCEMENT_STORAGE, this.enforcementLevel);
     setStorage(GEMINI_VALIDATED_STORAGE, this.geminiValidated ? "true" : "false");
     setStorage(OPENAI_VALIDATED_STORAGE, this.openaiValidated ? "true" : "false");
     setStorage(ANTHROPIC_VALIDATED_STORAGE, this.anthropicValidated ? "true" : "false");
     setStorage(BEDROCK_VALIDATED_STORAGE, this.bedrockValidated ? "true" : "false");
+    setStorage(OLLAMA_VALIDATED_STORAGE, this.ollamaValidated ? "true" : "false");
   }
 
   reloadFromStorage() {
@@ -450,6 +519,7 @@ export class AIProviderStore {
     this.geminiApiKey = getStorage(GEMINI_KEY_STORAGE, "");
     this.openaiApiKey = getStorage(OPENAI_KEY_STORAGE, "");
     this.anthropicApiKey = getStorage(ANTHROPIC_KEY_STORAGE, "");
+    this.ollamaBaseUrl = getStorage(OLLAMA_URL_STORAGE, "");
 
     this.bedrockAccessKeyId = getStorage(BEDROCK_ACCESS_KEY_STORAGE, "");
     this.bedrockSecretAccessKey = getStorage(BEDROCK_SECRET_KEY_STORAGE, "");
@@ -460,12 +530,14 @@ export class AIProviderStore {
     this.openaiModel = getStorage(OPENAI_MODEL_STORAGE, "gpt-4o");
     this.anthropicModel = getStorage(ANTHROPIC_MODEL_STORAGE, "claude-3-7-sonnet-latest");
     this.bedrockModel = getStorage(BEDROCK_MODEL_STORAGE, "us.anthropic.claude-3-5-sonnet-20241022-v2:0");
+    this.ollamaModel = getStorage(OLLAMA_MODEL_STORAGE, "llama3.2");
 
     this.enforcementLevel = (getStorage(ENFORCEMENT_STORAGE, "medium") as EnforcementLevel) || "medium";
     this.geminiValidated = getStorage(GEMINI_VALIDATED_STORAGE, "false") === "true" || !!this.geminiApiKey;
     this.openaiValidated = getStorage(OPENAI_VALIDATED_STORAGE, "false") === "true" || !!this.openaiApiKey;
     this.anthropicValidated = getStorage(ANTHROPIC_VALIDATED_STORAGE, "false") === "true" || !!this.anthropicApiKey;
     this.bedrockValidated = getStorage(BEDROCK_VALIDATED_STORAGE, "false") === "true";
+    this.ollamaValidated = getStorage(OLLAMA_VALIDATED_STORAGE, "false") === "true";
   }
 }
 

@@ -50,7 +50,7 @@ export const en: TranslationDictionary = {
     emptyStateTitle: "Wealth Advisory & Market Intelligence",
     emptyStateSubtitle: "Select a quick analysis prompt below or type any ticker, company, or market query.",
     sessionFallbackTitle: "New Conversation",
-    inputPlaceholder: "Pergunte sobre ações, proventos ou digite / para habilidades...",
+    inputPlaceholder: "Ask about stocks, dividends, or type / for skills...",
   },
   spotlight: {
     searchPlaceholder: "Search assets, skills, or enter queries... (Press Esc to close)",

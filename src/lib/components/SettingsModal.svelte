@@ -113,7 +113,7 @@
             type="button"
             onclick={() => updaterStore.startDownloadAndInstall()}
             class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-medium transition-all cursor-pointer shadow-sm animate-pulse"
-            title="Nova versão encontrada! Clique para baixar agora"
+            title="New version available! Click to download now"
           >
             <ArrowDownCircle class="w-3.5 h-3.5 text-emerald-400" />
             <span>Baixar v{updaterStore.availableVersion}</span>
@@ -121,7 +121,7 @@
         {:else if updaterStore.status === "downloading"}
           <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs">
             <RefreshCw class="w-3.5 h-3.5 animate-spin text-sky-400" />
-            <span>Baixando {updaterStore.downloadProgress}%</span>
+            <span>Downloading {updaterStore.downloadProgress}%</span>
           </div>
         {:else if updaterStore.status === "downloaded"}
           <button

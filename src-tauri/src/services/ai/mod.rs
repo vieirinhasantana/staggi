@@ -1,6 +1,7 @@
 pub mod anthropic;
 pub mod bedrock;
 pub mod gemini;
+pub mod ollama;
 pub mod openai;
 pub mod transcription;
 
@@ -22,6 +23,7 @@ pub async fn list_ai_models(
         "openai" => openai::list_openai_models_api(key).await,
         "anthropic" => anthropic::list_anthropic_models_api(key).await,
         "bedrock" => bedrock::list_bedrock_models_api(key).await,
+        "ollama" => ollama::list_ollama_models_api(key).await,
         _ => Err(format!("Unsupported AI provider: {}", provider)),
     }
 }
@@ -42,6 +44,7 @@ pub async fn test_ai_connection(
         "openai" => openai::test_openai_connection(key).await,
         "anthropic" => anthropic::test_anthropic_connection(key, model).await,
         "bedrock" => bedrock::test_bedrock_connection(key, model).await,
+        "ollama" => ollama::test_ollama_connection(key).await,
         _ => gemini::test_gemini_connection(api_key, model).await,
     }
 }
@@ -81,6 +84,17 @@ pub async fn ask_ai(
         }
         "bedrock" => {
             bedrock::ask_bedrock(
+                key,
+                model,
+                &prompt,
+                history,
+                system_instruction,
+                enforcement_level,
+            )
+            .await
+        }
+        "ollama" => {
+            ollama::ask_ollama(
                 key,
                 model,
                 &prompt,

@@ -40,10 +40,10 @@ pub fn resolve_mcp_endpoint_url(base_target: &str, path_or_url: &str) -> String 
 }
 
 pub fn validate_mcp_url(url_str: &str) -> Result<(), String> {
-    let parsed = url::Url::parse(url_str).map_err(|e| format!("URL do servidor MCP inválida: {}", e))?;
+    let parsed = url::Url::parse(url_str).map_err(|e| format!("Invalid MCP server URL: {}", e))?;
     let scheme = parsed.scheme();
     if scheme != "http" && scheme != "https" {
-        return Err("Apenas protocolos HTTP e HTTPS são permitidos para servidores MCP.".to_string());
+        return Err("Only HTTP and HTTPS protocols are allowed for MCP servers.".to_string());
     }
 
     if let Some(host) = parsed.host_str() {
@@ -54,7 +54,7 @@ pub fn validate_mcp_url(url_str: &str) -> Result<(), String> {
             || host_lower == "metadata.google.internal"
             || host_lower.ends_with(".internal")
         {
-            return Err("Acesso a serviços de metadados internos de nuvem é bloqueado por segurança.".to_string());
+            return Err("Access to internal cloud metadata services is blocked for security.".to_string());
         }
     }
 

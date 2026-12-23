@@ -242,10 +242,10 @@ class TasksStore {
         this.saveToStorage();
 
         toastStore.success(
-          "Rotina Executada",
+          "Routine Completed",
           emailStatus === "sent"
-            ? `"${task.name}" finalizada e relatório enviado para ${targetRecipient}.`
-            : `"${task.name}" finalizada com sucesso.`
+            ? `"${task.name}" completed and report sent to ${targetRecipient}.`
+            : `"${task.name}" completed successfully.`
         );
 
         if (this.viewingTaskResult?.id === id && updatedTask) {
@@ -254,12 +254,12 @@ class TasksStore {
 
         return true;
       } else {
-        const errorMsg = result.error || result.text || "Falha na execução da tarefa";
+        const errorMsg = result.error || result.text || "Task execution failed";
         const newLog: TaskExecutionLog = {
           id: String(Date.now()),
           timestamp: nowIso,
           status: "error",
-          summary: "Falha na execução pelo Gemini",
+          summary: "AI execution failed",
           error: errorMsg,
           durationMs
         };
@@ -280,14 +280,14 @@ class TasksStore {
         this.saveToStorage();
 
         toastStore.error(
-          "Falha na Rotina",
-          `Erro ao executar "${task.name}": ${errorMsg}`
+          "Routine Failed",
+          `Error running "${task.name}": ${errorMsg}`
         );
 
         return false;
       }
     } catch (err: any) {
-      const errorMsg = String(err?.message || err || "Erro desconhecido na tarefa");
+      const errorMsg = String(err?.message || err || "Unknown task error");
       const durationMs = Date.now() - startTime;
       const nowIso = new Date().toISOString();
 
@@ -295,7 +295,7 @@ class TasksStore {
         id: String(Date.now()),
         timestamp: nowIso,
         status: "error",
-        summary: "Erro fatal ao invocar o Gemini",
+        summary: "Fatal error invoking AI",
         error: errorMsg,
         durationMs
       };
@@ -316,8 +316,8 @@ class TasksStore {
       this.saveToStorage();
 
       toastStore.error(
-        "Erro na Rotina",
-        `Falha ao processar "${task.name}": ${errorMsg}`
+        "Routine Error",
+        `Failed to process "${task.name}": ${errorMsg}`
       );
 
       return false;

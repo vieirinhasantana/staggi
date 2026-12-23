@@ -416,7 +416,7 @@
     </div>
   {:else}
     {#if message.analysisRun && (message.isLoading || message.analysisRun.status !== "completed")}
-      <div class="w-full" transition:slide={{ duration: 220 }}>
+      <div class="w-full">
         <AnalysisProgressChecklist
           run={message.analysisRun}
           onCancel={(id) => workflowService.cancelRun(id)}

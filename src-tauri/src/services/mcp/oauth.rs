@@ -58,7 +58,7 @@ pub async fn start_oauth_loopback(
     let addr = format!("127.0.0.1:{}", port);
     let listener = TcpListener::bind(&addr)
         .await
-        .map_err(|e| format!("Não foi possível iniciar o listener OAuth na porta {}: {}", port, e))?;
+        .map_err(|e| format!("Could not start OAuth listener on port {}: {}", port, e))?;
 
     let timeout_duration = Duration::from_secs(if timeout_secs == 0 { 120 } else { timeout_secs });
 
@@ -67,7 +67,7 @@ pub async fn start_oauth_loopback(
             let (mut stream, _) = listener
                 .accept()
                 .await
-                .map_err(|e| format!("Falha ao aceitar conexão OAuth: {}", e))?;
+                .map_err(|e| format!("Failed to accept OAuth connection: {}", e))?;
 
             let mut buffer = [0u8; 4096];
             let bytes_read = match stream.read(&mut buffer).await {
@@ -80,7 +80,7 @@ pub async fn start_oauth_loopback(
             let parts: Vec<&str> = first_line.split_whitespace().collect();
 
             if parts.len() < 2 || parts[0] != "GET" {
-                let error_html = "HTTP/1.1 400 Bad Request\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\n\r\n<h1>Requisição inválida</h1>";
+                let error_html = "HTTP/1.1 400 Bad Request\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\n\r\n<h1>Invalid request</h1>";
                 let _ = stream.write_all(error_html.as_bytes()).await;
                 continue;
             }
@@ -115,29 +115,29 @@ pub async fn start_oauth_loopback(
 
             let (title, message, color) = if error.is_some() {
             (
-                "Falha na Autenticação",
+                "Authentication Failed",
                 error_description
                     .as_deref()
-                    .unwrap_or("Ocorreu um erro ao autorizar o acesso."),
+                    .unwrap_or("An error occurred while authorizing access."),
                 "#ef4444",
             )
         } else if code.is_some() {
             (
-                "Autenticação Concluída com Sucesso",
-                "O token OAuth 2.1 foi vinculado ao Staggi com segurança.<br><br>Você já pode fechar esta aba e retornar ao aplicativo.",
+                "Authentication Successful",
+                "The OAuth 2.1 token was securely linked to Staggi.<br><br>You can now close this tab and return to the app.",
                 "#10b981",
             )
         } else {
             (
-                "Callback Incompleto",
-                "Nenhum código de autorização foi encontrado no callback.",
+                "Incomplete Callback",
+                "No authorization code was found in the callback.",
                 "#f59e0b",
             )
         };
 
         let response_html = format!(
             r#"<!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <title>Staggi — {title}</title>
@@ -233,7 +233,7 @@ pub async fn start_oauth_loopback(
 
     match tokio::time::timeout(timeout_duration, accept_future).await {
         Ok(res) => res,
-        Err(_) => Err("Tempo limite para autorização no navegador expirou (timeout).".to_string()),
+        Err(_) => Err("Browser authorization timed out.".to_string()),
     }
 }
 
@@ -270,7 +270,7 @@ pub async fn exchange_oauth_code(
     let resp = req
         .send()
         .await
-        .map_err(|e| format!("Falha ao enviar requisição para {}: {}", token_url, e))?;
+        .map_err(|e| format!("Failed to send request to {}: {}", token_url, e))?;
 
     let status = resp.status();
     let text = resp
@@ -279,7 +279,7 @@ pub async fn exchange_oauth_code(
         .map_err(|e| format!("Falha ao ler corpo da resposta de token: {}", e))?;
 
     let json_val: serde_json::Value = serde_json::from_str(&text)
-        .map_err(|e| format!("Resposta do servidor de token não é um JSON válido: {} (Raw: {})", e, text))?;
+        .map_err(|e| format!("Token server response is not valid JSON: {} (Raw: {})", e, text))?;
 
     if !status.is_success() {
         let err_msg = json_val
@@ -347,7 +347,7 @@ pub async fn refresh_oauth_token(
     let resp = req
         .send()
         .await
-        .map_err(|e| format!("Falha ao enviar requisição de refresh para {}: {}", token_url, e))?;
+        .map_err(|e| format!("Failed to send refresh request to {}: {}", token_url, e))?;
 
     let status = resp.status();
     let text = resp
@@ -356,7 +356,7 @@ pub async fn refresh_oauth_token(
         .map_err(|e| format!("Falha ao ler corpo da resposta de refresh: {}", e))?;
 
     let json_val: serde_json::Value = serde_json::from_str(&text)
-        .map_err(|e| format!("Resposta de refresh não é um JSON válido: {} (Raw: {})", e, text))?;
+        .map_err(|e| format!("Refresh response is not valid JSON: {} (Raw: {})", e, text))?;
 
     if !status.is_success() {
         let err_msg = json_val
@@ -495,7 +495,7 @@ pub async fn discover_oauth_endpoints(issuer_url: String) -> Result<OAuthDiscove
         scopes_supported: None,
         code_challenge_methods_supported: None,
         error: Some(if last_err.is_empty() {
-            "Não foi possível localizar os metadados de descoberta OAuth 2.1.".to_string()
+            "Could not locate OAuth 2.1 discovery metadata.".to_string()
         } else {
             last_err
         }),
@@ -528,7 +528,7 @@ pub async fn register_oauth_client(
         .json(&payload)
         .send()
         .await
-        .map_err(|e| format!("Falha ao contatar endpoint de registro dinâmico: {}", e))?;
+        .map_err(|e| format!("Failed to contact dynamic registration endpoint: {}", e))?;
 
     let status = resp.status();
     let text = resp.text().await.unwrap_or_default();
@@ -552,6 +552,6 @@ pub async fn register_oauth_client(
         success: false,
         client_id: None,
         client_secret: None,
-        error: Some(format!("Registro dinâmico retornou HTTP {}: {}", status.as_u16(), text)),
+        error: Some(format!("Dynamic registration returned HTTP {}: {}", status.as_u16(), text)),
     })
 }

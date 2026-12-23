@@ -200,7 +200,7 @@
     } catch (e: any) {
       toastStore.error(
         "Execution Error",
-        String(e || "Falha ao executar ferramenta"),
+        String(e || "Failed to execute tool"),
       );
     } finally {
       executingToolName = null;
@@ -416,7 +416,7 @@
 
   function handleDisconnectOAuth(mcpId: string) {
     pluginsStore.disconnectOAuth2(mcpId);
-    toastStore.info("Desconectado", "Credenciais OAuth 2.1 removidas.");
+    toastStore.info("Disconnected", "OAuth 2.1 credentials removed.");
   }
 
   function handleAddMcp() {
@@ -847,7 +847,7 @@
                   <input
                     type="text"
                     bind:value={newMcpOAuthRedirectUri}
-                    placeholder="Redirect URI (padrão: loopback 18420)"
+                    placeholder="Redirect URI (default: loopback 18420)"
                     class="rounded-lg bg-[#282828] border border-white/[0.1] px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-sky-400"
                   />
                 </div>
@@ -1232,8 +1232,8 @@
                     <span
                       class="font-semibold text-sky-300 flex items-center gap-1.5"
                     >
-                      <Compass class="w-3 h-3" /> Parâmetros Avançados (opcional
-                      / detecção automática)
+                      <Compass class="w-3 h-3" /> Advanced Parameters (optional
+                      / auto-detected)
                     </span>
                     <button
                       type="button"

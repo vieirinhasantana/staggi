@@ -1,4 +1,4 @@
-export type AIProvider = "gemini" | "openai" | "anthropic" | "bedrock";
+export type AIProvider = "gemini" | "openai" | "anthropic" | "bedrock" | "ollama";
 
 export type EnforcementLevel = "low" | "medium" | "high";
 

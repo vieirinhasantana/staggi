@@ -508,9 +508,7 @@
 
     {#if messages.length > 0 || showHistoryDrawer}
       <div
-        in:fly={{ y: 10, duration: 220, easing: cubicOut }}
-        out:fade={{ duration: 130 }}
-        class="win-surface-shadow w-full flex-1 flex flex-col mt-3.5 rounded-[24px] border border-white/[0.12] ring-1 ring-white/[0.05] bg-[#0d0d0d]/96 backdrop-blur-2xl shadow-[0_4px_14px_rgba(0,0,0,0.42),0_10px_22px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_0_rgba(255,255,255,0.08)] overflow-hidden relative z-10"
+        class="win-surface-shadow w-full flex-1 flex flex-col mt-3.5 rounded-[24px] border border-white/[0.12] ring-1 ring-white/[0.05] bg-[#0e0e11] shadow-[0_4px_14px_rgba(0,0,0,0.42),0_10px_22px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_0_rgba(255,255,255,0.08)] overflow-hidden relative z-10"
       >
       <div
         role="presentation"

@@ -79,7 +79,7 @@ pub async fn list_gemini_model_names(api_key: String) -> Result<Vec<String>, Str
 pub async fn test_gemini_connection(api_key: String, _model: Option<String>) -> Result<String, String> {
     let key = api_key.trim();
     if key.is_empty() {
-        return Err("Chave API do Gemini não fornecida".to_string());
+        return Err("Gemini API key not provided".to_string());
     }
 
     let url = format!(
@@ -92,7 +92,7 @@ pub async fn test_gemini_connection(api_key: String, _model: Option<String>) -> 
         .get(&url)
         .send()
         .await
-        .map_err(|e| format!("Erro de rede ao conectar no Gemini: {}", e))?;
+        .map_err(|e| format!("Network error connecting to Gemini: {}", e))?;
 
     let status = res.status();
     let body = res.text().await.unwrap_or_default();
@@ -102,10 +102,10 @@ pub async fn test_gemini_connection(api_key: String, _model: Option<String>) -> 
     }
 
     if status == reqwest::StatusCode::BAD_REQUEST || status == reqwest::StatusCode::FORBIDDEN {
-        return Err(format!("Chave de API inválida ou sem permissão (Status {}): {}", status, body));
+        return Err(format!("Invalid API key or insufficient permissions (Status {}): {}", status, body));
     }
 
-    Err(format!("Falha na validação da API Gemini (Status {}): {}", status, body))
+    Err(format!("Gemini API validation failed (Status {}): {}", status, body))
 }
 
 pub async fn ask_gemini(
@@ -119,7 +119,7 @@ pub async fn ask_gemini(
 ) -> Result<String, String> {
     let key = api_key.trim();
     if key.is_empty() {
-        return Err("Chave API do Gemini não fornecida".to_string());
+        return Err("Gemini API key not provided".to_string());
     }
 
     let raw_model = model.unwrap_or_else(|| "gemini-2.0-flash".to_string());

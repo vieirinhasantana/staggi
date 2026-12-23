@@ -65,13 +65,13 @@ pub fn run() {
         ])
         .setup(|app| {
             let show_i = MenuItem::with_id(app, "toggle", "Exibir / Ocultar Staggi", true, None::<&str>)?;
-            let check_updates_i = MenuItem::with_id(app, "check_updates", "Verificar e Baixar Atualização...", true, None::<&str>)?;
+            let check_updates_i = MenuItem::with_id(app, "check_updates", "Check for Updates...", true, None::<&str>)?;
             let quit_i = MenuItem::with_id(app, "quit", "Sair do Staggi", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show_i, &check_updates_i, &quit_i])?;
 
             let _tray = TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("Staggi — AI Wealth Launcher (Ctrl+Espaço)")
+                .tooltip("Staggi — AI Wealth Launcher (Ctrl+Space)")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {

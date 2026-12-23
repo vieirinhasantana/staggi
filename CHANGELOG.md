@@ -6,6 +6,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.2.80] - 2026-12-23
+
+### Added
+- **Local Ollama AI Provider (`ollama.rs`, `aiProviderState.svelte.ts`, `SettingsAiTab.svelte`)**:
+  - Added full support for local Ollama instances with configurable Server URL, `/api/tags` model discovery, connection verification, and `/api/chat` completions.
+- **Monochrome Provider Brand Icons (`AiProviderIcon.svelte`)**:
+  - Added clean monochrome SVG brand marks for Gemini, OpenAI, Anthropic, AWS Bedrock, and Ollama.
+
+### Changed & Improved
+- **AI Source Settings Redesign (`SettingsAiTab.svelte`)**:
+  - Rebuilt AI Source settings with a clean sidebar + detail pane layout inspired by macOS System Settings.
+  - Model and Reasoning Depth parameters now appear only after the provider connection is verified.
+- **Complete English Localization**:
+  - Translated remaining Portuguese alerts, toasts, OAuth 2.1 callback pages, tray menu items, relative time labels, and backend error messages across `SpotlightBar.svelte`, `tasksState.svelte.ts`, `SettingsMcpsTab.svelte`, `SettingsModal.svelte`, `en.ts`, `formatters.ts`, `lib.rs`, `oauth.rs`, `client.rs`, and `gemini.rs`.
+
+### Fixed
+- **Bedrock Configured Status**: Fixed AWS Bedrock falsely displaying as configured when another AI provider was active (`isProviderConfigured` / `isProviderValidated`).
+- **Ollama Connection Button**: Fixed `Test Connection` remaining enabled when the Ollama Server URL was empty.
+- **Sticky `/browser` Auto-ready Pill (`SpotlightBar.svelte`)**: Cleared `detectedBrowserTab` on send and tracked dismissed/used URLs so the browser pill does not remain stuck after use.
+- **WKWebView Chat Transparency**: Fixed intermittent transparent/disappearing chat container rendering in `+page.svelte`, `SpotlightBar.svelte`, and `ChatMessageItem.svelte`.
+
+---
+
 ## [0.2.65] - 2026-12-23
 
 ### Added

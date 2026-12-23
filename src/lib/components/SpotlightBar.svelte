@@ -64,10 +64,15 @@
 
   let detectedBrowserTab = $state<{ browser_name: string; title: string; url: string } | null>(null);
   let useBrowserContext = $state(false);
+  let dismissedOrUsedBrowserUrl = $state<string | null>(null);
 
   async function peekActiveBrowser() {
     try {
       const tab = await invoke<{ browser_name: string; title: string; url: string } | null>("peek_active_browser_tab");
+      if (tab && tab.url && tab.url === dismissedOrUsedBrowserUrl) {
+        detectedBrowserTab = null;
+        return;
+      }
       detectedBrowserTab = tab;
     } catch {
       detectedBrowserTab = null;
@@ -162,11 +167,11 @@
         const modelStatus = await getParakeetModelStatus();
         if (!modelStatus.parakeet_ready) {
           toastStore.info(
-            "Baixando Parakeet TDT v3",
-            "Preparando modelo local de transcrição (~640 MB) em ~/.staggi/models/..."
+            "Downloading Parakeet TDT v3",
+            "Preparing local transcription model (~640 MB) in ~/.staggi/models/..."
           );
           await downloadParakeetModels();
-          toastStore.success("Parakeet TDT v3 Pronto", "Modelo local instalado. Iniciando captura...");
+          toastStore.success("Parakeet TDT v3 Ready", "Local model installed. Starting capture...");
         }
 
         const captureInfo = await startLiveVoiceRecording(
@@ -313,7 +318,7 @@
       // If an audio recording was attached/dropped, immediately auto-trigger analysis
       if (containsAudioMeeting && !disabled) {
         if (!inputVal.trim()) {
-          inputVal = "/reuniao Analisar gravação de conversa com o cliente e extrair ata fiduciária completa";
+          inputVal = "/meeting Analyze client conversation recording and extract complete fiduciary minutes";
         }
         setTimeout(() => {
           handleSend();
@@ -474,18 +479,23 @@
         }
         filesToSend.push(captured);
       }
+      if (detectedBrowserTab?.url) {
+        dismissedOrUsedBrowserUrl = detectedBrowserTab.url;
+      }
       outgoingPrompt =
         browserSlashMatch[1]?.trim() ||
         "Summarize the active browser page and highlight key financial, market, or portfolio takeaways.";
     } else if (detectedBrowserTab && (useBrowserContext || mentionsPage) && !filesToSend.some((f) => f.id.startsWith("browser-"))) {
       const autoFile = await captureBrowserTab(true);
       if (autoFile) filesToSend.push(autoFile);
+      dismissedOrUsedBrowserUrl = detectedBrowserTab.url;
     }
 
     onSend(outgoingPrompt, filesToSend.length > 0 ? filesToSend : undefined);
     inputVal = "";
     attachedFiles = [];
     useBrowserContext = false;
+    detectedBrowserTab = null;
     dismissSlashMenu = false;
     if (textareaEl) {
       textareaEl.style.height = "auto";
@@ -532,7 +542,7 @@
   ondragenter={(e) => { e.preventDefault(); isDraggingOver = true; }}
   ondragleave={(e) => { e.preventDefault(); isDraggingOver = false; }}
   ondrop={handleDrop}
-  class="win-surface-shadow relative z-30 w-full rounded-[28px] border transition-[box-shadow,border-color,background-color] duration-200 select-none cursor-grab active:cursor-grabbing {isDraggingOver ? 'border-white ring-2 ring-white/30 bg-[#141414]/98' : 'border-white/[0.14] ring-1 ring-white/[0.06] bg-[#121212]/98'} shadow-[0_4px_14px_rgba(0,0,0,0.42),0_10px_22px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_0_rgba(255,255,255,0.1)] backdrop-blur-2xl"
+  class="win-surface-shadow relative z-30 w-full rounded-[28px] border transition-[box-shadow,border-color,background-color] duration-200 select-none cursor-grab active:cursor-grabbing {isDraggingOver ? 'border-white ring-2 ring-white/30 bg-[#141414]' : 'border-white/[0.14] ring-1 ring-white/[0.06] bg-[#121215]'} shadow-[0_4px_14px_rgba(0,0,0,0.42),0_10px_22px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_0_rgba(255,255,255,0.1)]"
 >
   {#if isDraggingOver}
     <div class="absolute inset-0 z-40 rounded-[28px] bg-[#0d0d0d]/95 border-2 border-dashed border-white/60 backdrop-blur-xl flex flex-col items-center justify-center gap-1.5 text-white pointer-events-none animate-fade-in">
@@ -563,6 +573,9 @@
       <button
         type="button"
         onclick={() => {
+          if (detectedBrowserTab?.url) {
+            dismissedOrUsedBrowserUrl = detectedBrowserTab.url;
+          }
           detectedBrowserTab = null;
           useBrowserContext = false;
         }}

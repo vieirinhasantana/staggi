@@ -124,7 +124,7 @@
     const name = task ? task.name : "Rotina";
     toastStore.info(
       "Executando Rotina",
-      `Iniciando "${name}" em segundo plano...`
+      `Starting "${name}" in the background...`
     );
     await tasksStore.runTaskNow(id);
     const updated = tasksStore.tasks.find((t) => t.id === id);
