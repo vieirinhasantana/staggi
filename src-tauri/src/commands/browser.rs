@@ -403,7 +403,8 @@ fn extract_url_via_uia(hwnd: windows::Win32::Foundation::HWND) -> String {
 
 #[cfg(target_os = "windows")]
 fn read_windows_active_browser_metadata() -> Option<(String, String, String)> {
-    use windows::Win32::Foundation::{BOOL, HWND, LPARAM};
+    use windows::core::BOOL;
+    use windows::Win32::Foundation::{HWND, LPARAM};
     use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowTextW, IsWindowVisible};
 
     struct SearchState {
@@ -461,11 +462,11 @@ fn capture_windows_screenshot_base64() -> Result<String, String> {
         GetDIBits, ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS,
         SRCCOPY,
     };
-    use windows::Win32::UI::HiDpi::SetProcessDPIAware;
+    use windows::Win32::UI::HiDpi::{SetProcessDpiAwareness, PROCESS_PER_MONITOR_DPI_AWARE};
     use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSCREEN, SM_CYSCREEN};
 
     unsafe {
-        let _ = SetProcessDPIAware();
+        let _ = SetProcessDpiAwareness(PROCESS_PER_MONITOR_DPI_AWARE);
         let width = GetSystemMetrics(SM_CXSCREEN);
         let height = GetSystemMetrics(SM_CYSCREEN);
         if width <= 0 || height <= 0 {
