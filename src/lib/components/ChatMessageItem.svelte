@@ -27,8 +27,9 @@
     getAlternatingPhrases,
     type ContextualCta,
   } from "$lib/services/messageActions";
-  import { detectConversationLanguage } from "$lib/services/languageDetect";
+  import { resolveCommunicationLanguage } from "$lib/services/languageDetect";
   import { formatMarkdownForMessaging } from "$lib/services/plainTextEmailFormatter";
+  import { buildInstitutionalEmailHtml, copyRichEmailToClipboard } from "$lib/services/institutionalEmailHtml";
   import type { AvailableAction, DrawerContext, MarketOverviewData, StaggiDataMeta } from "$lib/types";
   import { 
     parseAssetQuote, 
@@ -225,9 +226,15 @@
   }
 
   function handleSendEmail() {
+    const lang = resolveCommunicationLanguage({ contextText: cleanDisplayText });
     sendClientEmail({
-      subject: "Executive Advisory Report • Staggi Wealth",
-      summary: message.text
+      subject:
+        lang === "pt"
+          ? "Relatório Fiduciário • Staggi Wealth"
+          : lang === "es"
+            ? "Informe Fiduciario • Staggi Wealth"
+            : "Executive Advisory Report • Staggi Wealth",
+      summary: cleanDisplayText
     });
   }
 
@@ -357,7 +364,7 @@
       const emailMatch = cleanDisplayText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
       const toEmail = emailMatch ? emailMatch[0] : "";
       const accountMatch = cleanDisplayText.match(/\bSTG\d{5,}\b/i) || cta.prompt.match(/\bSTG\d{5,}\b/i);
-      const lang = detectConversationLanguage(cleanDisplayText);
+      const lang = resolveCommunicationLanguage({ contextText: cleanDisplayText });
       const { subject, body } = buildLocalizedEmailTemplate(lang, {
         accountCode: accountMatch?.[0],
         summary: formatCleanEmailBody(cleanDisplayText),
@@ -395,13 +402,26 @@
     }
 
     const isTableRowClick = Boolean(rowEl && rowEl.tagName === "TR");
+    const rowCells = isTableRowClick
+      ? Array.from(rowEl!.querySelectorAll("td")).map((td) =>
+          (td.textContent || "").replace(/\s+/g, " ").trim()
+        )
+      : [];
+    const rowPreferredLang = rowCells.find((c) =>
+      /^(pt|pt-br|en|en-us|es|portugu[eê]s|english|ingl[eê]s|espa[nñ]ol)$/i.test(c)
+    );
+    const rowPhone = rowCells.find((c) => /^\+\d{1,3}[\s\d-]+$/.test(c));
     const rowContext = formatMarkdownForMessaging(
       (rowEl?.textContent || "").replace(/\s+/g, " ").trim(),
       320
     );
     const summarySnippet = formatMarkdownForMessaging(cleanDisplayText, 700);
 
-    const lang = detectConversationLanguage(cleanDisplayText);
+    const lang = resolveCommunicationLanguage({
+      preferredLanguage: rowPreferredLang,
+      contextText: isTableRowClick ? (rowContext || cleanDisplayText) : cleanDisplayText,
+      phone: rowPhone || (contactType === "whatsapp" ? `+${contactValue.replace(/\D/g, "")}` : undefined),
+    });
     let url = "";
     if (contactType === "email") {
       const emailSummary = isTableRowClick
@@ -416,6 +436,18 @@
         opportunity: opportunityText || undefined,
         summary: emailSummary,
       });
+      const richHtml = buildInstitutionalEmailHtml({
+        lang,
+        title: subject,
+        clientName: clientLabel ? clientLabel.split("(")[0].trim() : undefined,
+        markdownBody: [
+          opportunityText ? `### ${lang === "pt" ? "Oportunidade Identificada" : lang === "es" ? "Oportunidad Identificada" : "Identified Opportunity"}\n- ${opportunityText}` : "",
+          emailSummary,
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+      });
+      await copyRichEmailToClipboard(richHtml, body);
       url = `mailto:${contactValue}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     } else if (contactType === "whatsapp") {
       const firstName = clientLabel ? clientLabel.split("(")[0].trim().split(" ")[0] : "";

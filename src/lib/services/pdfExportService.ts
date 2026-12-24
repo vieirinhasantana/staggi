@@ -1,7 +1,8 @@
 import { marked } from "marked";
 import { toastStore } from "./toastService.svelte";
-import { detectConversationLanguage } from "./languageDetect";
+import { resolveCommunicationLanguage } from "./languageDetect";
 import { formatMarkdownForMessaging } from "./plainTextEmailFormatter";
+import { buildInstitutionalEmailHtml, copyRichEmailToClipboard } from "./institutionalEmailHtml";
 import { parsePortfolioDistribution } from "./parsers/portfolioDistributionParser";
 import { parseLookthroughExposure } from "./parsers/lookthroughParser";
 import { parseEfficientFrontier } from "./parsers/efficientFrontierParser";
@@ -1769,7 +1770,7 @@ export async function downloadExecutiveReportHtml(options: ExecutiveReportOption
  * Prepares and opens client email via native mailto / opener.
  */
 export async function sendClientEmail(options: ClientEmailOptions): Promise<void> {
-  const lang = detectConversationLanguage(`${options.subject || ""} ${options.summary || ""}`);
+  const lang = resolveCommunicationLanguage({ contextText: `${options.subject || ""} ${options.summary || ""}` });
   const clientName =
     options.clientName || (lang === "pt" ? "Cliente" : lang === "es" ? "Cliente" : "Client");
   const title = options.ticker
@@ -1846,20 +1847,25 @@ export async function sendClientEmail(options: ClientEmailOptions): Promise<void
   const fullEmailBody = buildBody(fullSummary);
   const mailtoEmailBody = buildBody(mailtoSummary);
 
+  const htmlEmail = buildInstitutionalEmailHtml({
+    lang,
+    title,
+    clientName,
+    markdownBody: `${metricsText ? `${metricsText}\n` : ""}${options.summary || ""}`,
+  });
+
   const subject = `[Staggi Wealth] ${title}`;
   const recipient = options.clientEmail || "";
   const mailtoUrl = `mailto:${encodeURIComponent(recipient)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(mailtoEmailBody)}`;
 
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(fullEmailBody).catch(() => {});
-  }
+  await copyRichEmailToClipboard(htmlEmail, fullEmailBody);
 
   try {
     const { openUrl } = await import("@tauri-apps/plugin-opener");
     await openUrl(mailtoUrl);
-    toastStore.showToast("Opening email client (full text copied!)", "success");
+    toastStore.showToast("Email client opened — HTML template copied (Cmd+V / Ctrl+V)", "success");
   } catch {
     window.open(mailtoUrl, "_blank");
-    toastStore.showToast("Executive summary copied to clipboard!", "success");
+    toastStore.showToast("Institutional HTML email copied to clipboard!", "success");
   }
 }

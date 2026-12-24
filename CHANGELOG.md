@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.2.88] - 2026-12-24
+
+### Added
+- **Institutional HTML Email Clipboard & Builder (`institutionalEmailHtml.ts`, `pdfExportService.ts`, `ChatMessageItem.svelte`)**:
+  - Added `buildInstitutionalEmailHtml()` and `copyRichEmailToClipboard()` so clicking Email copies both rich `text/html` (Trade Ideas institutional template) and `text/plain` to the clipboard alongside opening `mailto:`.
+- **Client `preferred_language` Resolution (`languageDetect.ts`, `ChatMessageItem.svelte`, `geminiService.ts`)**:
+  - Added `resolveCommunicationLanguage()` prioritizing client `preferred_language` from DB/table, Second Brain language preferences, chat language, and phone country code for both Email and WhatsApp.
+
+### Changed & Improved
+- **Automatic MCP JSON-to-Markdown Formatting (`markdownRenderer.ts`, `geminiService.ts`)**:
+  - Added `formatJsonValueToMarkdown()` so raw ` ```json ` / ` ```JSON ` blocks or JSON dumps returned by any AI model are automatically formatted into clean Markdown tables and executive bullet lists.
+  - Reinforced MCP tool output formatting rules in `geminiService.ts` to prevent raw JSON echoes across all model providers.
+
+---
+
 ## [0.2.87] - 2026-12-24
 
 ### Changed & Improved

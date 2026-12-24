@@ -42,6 +42,77 @@ export function sanitizeHtml(html: string): string {
 const RENDER_CACHE_MAX = 100;
 const renderCache = new Map<string, string>();
 
+function humanizeJsonKey(key: string): string {
+  return key
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function formatScalarCell(val: unknown): string {
+  if (val === null || val === undefined) return "—";
+  if (typeof val === "boolean") return val ? "Yes" : "No";
+  if (typeof val === "number") {
+    return Number.isInteger(val) ? val.toLocaleString("en-US") : val.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  }
+  if (Array.isArray(val)) {
+    return val.map((x) => (typeof x === "object" ? JSON.stringify(x) : String(x))).join(", ");
+  }
+  if (typeof val === "object") {
+    return Object.entries(val as Record<string, unknown>)
+      .slice(0, 3)
+      .map(([k, v]) => `${humanizeJsonKey(k)}: ${formatScalarCell(v)}`)
+      .join("; ");
+  }
+  return String(val).replace(/\|/g, "/").replace(/\n+/g, " ").trim();
+}
+
+function formatJsonValueToMarkdown(parsed: unknown, depth = 0): string {
+  if (parsed === null || parsed === undefined) return "";
+
+  if (Array.isArray(parsed)) {
+    if (parsed.length === 0) return "_No records found._";
+    const objItems = parsed.filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object" && !Array.isArray(x)));
+    if (objItems.length === parsed.length && objItems.length > 0) {
+      const allKeys = Array.from(new Set(objItems.flatMap((o) => Object.keys(o)))).filter(
+        (k) => !/^(id|client_id|html_content|raw_.*|metadata)$/i.test(k)
+      );
+      const cols = (allKeys.length > 0 ? allKeys : Object.keys(objItems[0])).slice(0, 6);
+      const header = `| ${cols.map(humanizeJsonKey).join(" | ")} |`;
+      const sep = `| ${cols.map(() => "---").join(" | ")} |`;
+      const rows = objItems.slice(0, 30).map(
+        (item) => `| ${cols.map((c) => formatScalarCell(item[c])).join(" | ")} |`
+      );
+      return [header, sep, ...rows].join("\n");
+    }
+    return parsed.map((item) => `- ${formatScalarCell(item)}`).join("\n");
+  }
+
+  if (typeof parsed === "object") {
+    const entries = Object.entries(parsed as Record<string, unknown>).filter(
+      ([k]) => !/^(html_content|raw_.*|embedding)$/i.test(k)
+    );
+    if (entries.length === 0) return "";
+    const parts: string[] = [];
+    const scalarEntries = entries.filter(([, v]) => v === null || typeof v !== "object" || (Array.isArray(v) && v.every((x) => typeof x !== "object")));
+    const nestedEntries = entries.filter(([, v]) => v !== null && typeof v === "object" && !(Array.isArray(v) && v.every((x) => typeof x !== "object")));
+
+    if (scalarEntries.length > 0) {
+      parts.push(scalarEntries.map(([k, v]) => `- **${humanizeJsonKey(k)}:** ${formatScalarCell(v)}`).join("\n"));
+    }
+    if (depth < 2) {
+      for (const [k, v] of nestedEntries.slice(0, 4)) {
+        const sub = formatJsonValueToMarkdown(v, depth + 1);
+        if (sub) {
+          parts.push(`\n### ${humanizeJsonKey(k)}\n${sub}`);
+        }
+      }
+    }
+    return parts.join("\n\n");
+  }
+
+  return String(parsed);
+}
+
 /**
  * Preprocesses markdown text (cleaning LLM metadata banners, fixing malformed markdown tables)
  * and renders it safely to sanitized HTML with LRU caching.
@@ -146,13 +217,15 @@ export function renderMarkdown(content: string): string {
     }
     processed = fixedLines.join("\n");
 
-    // Format fenced ```json / ```JSON blocks (including missing newlines like ```JSON{...}```) and bare JSON dumps
+    // Convert fenced ```json / ```JSON blocks and bare JSON dumps (common in smaller/local models) into readable Markdown
     processed = processed.replace(
       /```json\s*([\s\S]*?)```/gi,
       (_match, inner: string) => {
         const trimmedInner = inner.trim();
         try {
           const parsed = JSON.parse(trimmedInner);
+          const md = formatJsonValueToMarkdown(parsed);
+          if (md) return `\n\n${md}\n\n`;
           return `\n\`\`\`json\n${JSON.stringify(parsed, null, 2)}\n\`\`\`\n`;
         } catch {
           return `\n\`\`\`json\n${trimmedInner}\n\`\`\`\n`;
@@ -163,14 +236,16 @@ export function renderMarkdown(content: string): string {
     if (processed.trim().startsWith("{") && processed.trim().endsWith("}") && !processed.includes("```")) {
       try {
         const parsed = JSON.parse(processed.trim());
-        processed = "```json\n" + JSON.stringify(parsed, null, 2) + "\n```";
+        const md = formatJsonValueToMarkdown(parsed);
+        if (md) processed = md;
       } catch {
         // Not pure JSON, keep as is
       }
     } else if (processed.trim().startsWith("[") && processed.trim().endsWith("]") && !processed.includes("```")) {
       try {
         const parsed = JSON.parse(processed.trim());
-        processed = "```json\n" + JSON.stringify(parsed, null, 2) + "\n```";
+        const md = formatJsonValueToMarkdown(parsed);
+        if (md) processed = md;
       } catch {
         // Not pure JSON array, keep as is
       }

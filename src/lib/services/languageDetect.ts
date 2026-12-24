@@ -31,3 +31,48 @@ export function detectConversationLanguage(text: string): ConversationLanguage {
   if (/[ãõçáéíóúâêô]/i.test(sample)) return "pt";
   return "en";
 }
+
+export function normalizeLanguageCode(raw?: string | null): ConversationLanguage | null {
+  const clean = (raw || "").trim().toLowerCase();
+  if (!clean) return null;
+  if (/^(en|en-us|en-gb|english|ingl[eê]s|ingl[eé]s)$/.test(clean)) return "en";
+  if (/^(es|es-es|es-mx|spanish|espanhol|espa[nñ]ol)$/.test(clean)) return "es";
+  if (/^(pt|pt-br|pt-pt|portuguese|portugu[eê]s)$/.test(clean)) return "pt";
+  return null;
+}
+
+/**
+ * Resolves the communication language for Email & WhatsApp with priority:
+ * 1. Explicit client `preferred_language` (from DB / table)
+ * 2. Language preference stated in Second Brain / message metadata
+ * 3. Conversation language detected in the chat
+ * 4. Phone country code (+55 -> pt, +1 -> en, +34/+52/+54/+56/+57 -> es)
+ */
+export function resolveCommunicationLanguage(opts: {
+  preferredLanguage?: string | null;
+  contextText?: string | null;
+  phone?: string | null;
+}): ConversationLanguage {
+  const explicit = normalizeLanguageCode(opts.preferredLanguage);
+  if (explicit) return explicit;
+
+  const ctx = opts.contextText || "";
+  const explicitInCtx = ctx.match(
+    /(?:preferred_language|idioma(?:\s+preferido)?|language)\s*[:=]\s*["']?([a-zA-ZÀ-ÿ-]+)["']?/i
+  );
+  if (explicitInCtx?.[1]) {
+    const parsed = normalizeLanguageCode(explicitInCtx[1]);
+    if (parsed) return parsed;
+  }
+
+  if (ctx.trim()) {
+    return detectConversationLanguage(ctx);
+  }
+
+  const cleanPhone = (opts.phone || "").trim();
+  if (cleanPhone.startsWith("+1")) return "en";
+  if (/^\+(34|52|54|56|57)/.test(cleanPhone)) return "es";
+  if (cleanPhone.startsWith("+55")) return "pt";
+
+  return "pt";
+}

@@ -551,7 +551,7 @@ UNIVERSAL CALLING RULES:
           // Intelligent payload compacting: trim large outputs, strip redundant whitespace
           let cleanContent = contentStr.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
           const trimmed = cleanContent.length > 16000 ? cleanContent.slice(0, 16000) + "\n...[dados extensos truncados para economia de tokens]" : cleanContent;
-          results.push(`\n\n[DADOS AUDITADOS RETORNADOS DO MCP LOCAL: ${c.mcpName} • FERRAMENTA: ${c.toolName} • ARGS: ${JSON.stringify(c.args)}]:\n${trimmed}\nATENÇÃO: Utilize com rigor fiduciário esses dados factuais reais retornados pelo servidor MCP para responder à consulta do usuário.`);
+          results.push(`\n\n[DADOS AUDITADOS RETORNADOS DO MCP LOCAL: ${c.mcpName} • FERRAMENTA: ${c.toolName} • ARGS: ${JSON.stringify(c.args)}]:\n${trimmed}\nATENÇÃO: Utilize com rigor fiduciário esses dados factuais reais retornados pelo servidor MCP para responder à consulta do usuário. PROIBIDO retornar JSON bruto ou blocos \`\`\`json na resposta — converta tudo em texto executivo, listas ou tabelas Markdown limpas.`);
         } catch (e: any) {
           console.warn(`[MCP] Failed to call ${c.toolName}:`, e);
         }
@@ -629,8 +629,10 @@ UNIVERSAL CALLING RULES:
     - Use "kind": "action" para ações concretas baseadas nos dados reais (ex: se o cliente estiver overweight em uma classe acima do perfil, sugira rotacionar essa classe usando Trade Ideas compatíveis com o Second Brain dele, redigir/enviar proposta por e-mail ou salvar preferência/veto no Second Brain).
     - Use "kind": "question" para sugerir próximas perguntas inteligentes que o assessor pode fazer sobre o tema conversado.
 
-14. IDIOMA DA CONVERSA & REDAÇÃO DE E-MAILS DE PROPOSTA (REGRA OBRIGATÓRIA):
-    - Responda, redija e-mails, propostas e CTAs (\`staggi-actions\`) SEMPRE no mesmo idioma em que o usuário está conversando no chat (se o usuário escreve em português, escreva 100% em português; se escreve em inglês, em inglês; se em espanhol, em espanhol).
+14. IDIOMA DA CONVERSA & REDAÇÃO DE E-MAILS / WHATSAPP (REGRA OBRIGATÓRIA):
+    - Para respostas gerais no chat, responda sempre no mesmo idioma do usuário.
+    - Para redigir **e-mails** ou mensagens de **WhatsApp** para um cliente: priorize o idioma preferido do cliente no cadastro (\`preferred_language\`, ex.: \`pt\`, \`en\`, \`es\`) ou no Second Brain dele; se não houver idioma definido para o cliente, use o mesmo idioma da conversa no chat.
+    - Quando chamar ferramentas MCP de envio de e-mail (\`send_portfolio_proposal_email\`), o servidor já respeita \`preferred_language\` do cliente (ou passe \`language\` explicitamente se o assessor pedir outro idioma).
     - Quando o usuário pedir para gerar, escrever ou redigir um e-mail de proposta (ex: "gere um email sobre a proposta", "draft a proposal email"), entregue um e-mail pronto para copiar/enviar ao cliente no idioma da conversa, seguindo **exatamente o padrão institucional de Trade Ideas do Staggi**:
       1) **Assunto** claro e personalizado com o nome do cliente/conta.
       2) **Saudação** formal ("Prezado(a) <Nome> (Conta: <STG...>)" / "Dear <Name>" / "Estimado/a <Nombre>").
