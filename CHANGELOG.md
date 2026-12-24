@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.2.86] - 2026-12-24
+
+### Changed & Improved
+- **Tray-Only Launcher Mode (`lib.rs`, `tauri.conf.json`)**:
+  - Set `ActivationPolicy::Accessory` on macOS so Staggi runs strictly as a menu bar icon near the clock without appearing in the Dock.
+  - Enabled `"skipTaskbar": true` on the `main` window so it stays hidden from the Windows/Linux taskbar and lives only in the system tray.
+
+### Fixed
+- **Global `Ctrl+Space` Spotlight Toggle (`lib.rs`, `window.rs`)**:
+  - Updated the `Control+Space` / `CommandOrControl+Space` global shortcut to call `toggle_window(app)` instead of `open_spotlight_window(app)`, so pressing `Ctrl+Space` both opens and closes Spotlight.
+
+---
+
 ## [0.2.85] - 2026-12-23
 
 ### Fixed

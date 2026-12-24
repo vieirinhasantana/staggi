@@ -1,6 +1,6 @@
 [package]
 name = "staggi"
-version = "0.2.85"
+version = "0.2.86"
 description = "Staggi - AI Wealth Launcher"
 authors = ["you"]
 edition = "2024"

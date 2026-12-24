@@ -25,7 +25,7 @@ use commands::secrets::{
     delete_secret, get_secret, get_secrets_batch, store_secret, store_secrets_batch,
 };
 use commands::window::{
-    hide_window, open_automation_result_window, open_spotlight_window, restart_app,
+    hide_window, open_automation_result_window, restart_app,
     set_content_protected, toggle_window,
 };
 
@@ -72,6 +72,9 @@ pub fn run() {
             capture_active_browser_context
         ])
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+
             let show_i = MenuItem::with_id(app, "toggle", "Exibir / Ocultar Staggi", true, None::<&str>)?;
             let check_updates_i = MenuItem::with_id(app, "check_updates", "Check for Updates...", true, None::<&str>)?;
             let quit_i = MenuItem::with_id(app, "quit", "Sair do Staggi", true, None::<&str>)?;
@@ -114,7 +117,7 @@ pub fn run() {
                 if let Ok(shortcut) = shortcut_str.parse::<Shortcut>() {
                     let _ = app.global_shortcut().on_shortcut(shortcut, |app, _shortcut, event| {
                         if event.state == ShortcutState::Pressed {
-                            open_spotlight_window(app);
+                            toggle_window(app);
                         }
                     });
                 }
