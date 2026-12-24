@@ -311,7 +311,7 @@ fn run_windows_powershell(script: &str) -> Result<String, String> {
     let encoded = encode_base64(&utf16_bytes);
 
     let output = std::process::Command::new("powershell")
-        .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand", &encoded])
+        .args(["-NoProfile", "-NonInteractive", "-STA", "-WindowStyle", "Hidden", "-EncodedCommand", &encoded])
         .creation_flags(CREATE_NO_WINDOW)
         .output()
         .map_err(|e| format!("Failed to invoke PowerShell: {}", e))?;
@@ -399,7 +399,7 @@ foreach ($t in $targets) {
 }
 
 #[cfg(target_os = "windows")]
-fn capture_windows_screenshot_base64() -> Option<String> {
+fn capture_windows_screenshot_base64() -> Result<String, String> {
     let tmp_path = std::env::temp_dir().join(format!(
         "staggi_browser_{}.png",
         std::time::SystemTime::now()
@@ -410,28 +410,55 @@ fn capture_windows_screenshot_base64() -> Option<String> {
     let path_str = tmp_path.to_string_lossy().replace('\'', "''");
     let ps_script = format!(
         r#"
+$ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
-$bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-$bmp = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
+try {{
+  Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public class StaggiDpi {{ [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern int GetSystemMetrics(int nIndex); }}' -ErrorAction SilentlyContinue
+  [void][StaggiDpi]::SetProcessDPIAware()
+}} catch {{}}
+
+$bounds = $null
+try {{
+  if ($null -ne [System.Windows.Forms.Screen]::PrimaryScreen) {{
+    $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+  }}
+}} catch {{}}
+
+$w = if ($null -ne $bounds -and $bounds.Width -gt 0) {{ $bounds.Width }} else {{ [StaggiDpi]::GetSystemMetrics(0) }}
+$h = if ($null -ne $bounds -and $bounds.Height -gt 0) {{ $bounds.Height }} else {{ [StaggiDpi]::GetSystemMetrics(1) }}
+$x = if ($null -ne $bounds) {{ $bounds.X }} else {{ 0 }}
+$y = if ($null -ne $bounds) {{ $bounds.Y }} else {{ 0 }}
+
+if ($w -le 0 -or $h -le 0) {{
+  throw "Invalid screen dimensions: ${{w}}x${{h}}"
+}}
+
+$bmp = New-Object System.Drawing.Bitmap($w, $h)
 $g = [System.Drawing.Graphics]::FromImage($bmp)
-$g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-$bmp.Save('{path_str}', [System.Drawing.Imaging.ImageFormat]::Png)
-$g.Dispose()
-$bmp.Dispose()
+try {{
+  $g.CopyFromScreen($x, $y, 0, 0, (New-Object System.Drawing.Size($w, $h)))
+  $bmp.Save('{path_str}', [System.Drawing.Imaging.ImageFormat]::Png)
+}} finally {{
+  $g.Dispose()
+  $bmp.Dispose()
+}}
 "#
     );
 
-    if run_windows_powershell(&ps_script).is_err() {
+    if let Err(e) = run_windows_powershell(&ps_script) {
         let _ = std::fs::remove_file(&tmp_path);
-        return None;
+        return Err(e);
     }
-    let bytes = std::fs::read(&tmp_path).ok()?;
+    let bytes = std::fs::read(&tmp_path).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp_path);
+        format!("Screenshot file unreadable: {}", e)
+    })?;
     let _ = std::fs::remove_file(&tmp_path);
     if bytes.is_empty() {
-        return None;
+        return Err("Screenshot file was empty".to_string());
     }
-    Some(encode_base64(&bytes))
+    Ok(encode_base64(&bytes))
 }
 
 #[tauri::command]
@@ -545,29 +572,32 @@ pub async fn capture_active_browser_context() -> Result<BrowserContextPayload, S
                 });
             }
 
-            if let Some(b64) = capture_windows_screenshot_base64() {
-                return Ok(BrowserContextPayload {
-                    browser_name,
-                    title,
-                    url,
-                    text: String::new(),
-                    screenshot_base64: Some(b64),
-                    capture_mode: "screenshot".to_string(),
-                    warning: Some(
-                        "Page requires login or blocked direct text extraction; captured visual screenshot for AI."
-                            .to_string(),
-                    ),
-                });
+            match capture_windows_screenshot_base64() {
+                Ok(b64) => {
+                    return Ok(BrowserContextPayload {
+                        browser_name,
+                        title,
+                        url,
+                        text: String::new(),
+                        screenshot_base64: Some(b64),
+                        capture_mode: "screenshot".to_string(),
+                        warning: Some(
+                            "Page requires login or blocked direct text extraction; captured visual screenshot for AI."
+                                .to_string(),
+                        ),
+                    });
+                }
+                Err(screen_err) => {
+                    return Err(format!(
+                        "Could not extract text or screenshot from {} ({}): {}",
+                        title, url, screen_err
+                    ));
+                }
             }
-
-            return Err(format!(
-                "Could not extract text or screenshot from {} ({}).",
-                title, url
-            ));
         }
 
-        if let Some(b64) = capture_windows_screenshot_base64() {
-            return Ok(BrowserContextPayload {
+        match capture_windows_screenshot_base64() {
+            Ok(b64) => Ok(BrowserContextPayload {
                 browser_name: "Browser".to_string(),
                 title: "Active Screen".to_string(),
                 url: String::new(),
@@ -578,10 +608,12 @@ pub async fn capture_active_browser_context() -> Result<BrowserContextPayload, S
                     "Browser metadata unavailable; captured active screen visually for AI."
                         .to_string(),
                 ),
-            });
+            }),
+            Err(screen_err) => Err(format!(
+                "No supported browser tab detected on Windows and screen capture failed: {}",
+                screen_err
+            )),
         }
-
-        Err("No supported browser tab detected on Windows (Chrome, Edge, Brave, Arc, Firefox, or Opera).".to_string())
     }
 
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]

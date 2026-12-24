@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.2.89] - 2026-12-24
+
+### Fixed
+- **Windows `/browser` Screenshot Fallback (`browser.rs`)**:
+  - Enabled `-STA` mode in `run_windows_powershell()` so `System.Windows.Forms` / `UIAutomationClient` / `CopyFromScreen` execute reliably in headless PowerShell.
+  - Added `SetProcessDPIAware()` and Win32 `GetSystemMetrics` fallback in `capture_windows_screenshot_base64()`, and surfaced real PowerShell/filesystem errors when screen capture fails.
+
+---
+
 ## [0.2.88] - 2026-12-24
 
 ### Added
