@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.2.90] - 2026-12-24
+
+### Changed & Improved
+- **Pure Native Rust Win32 `/browser` Capture (`browser.rs`, `Cargo.toml`)**:
+  - Replaced Windows PowerShell (`Add-Type`) browser detection, URL extraction, and screenshot fallback with native Win32 / COM APIs (`EnumWindows`, `QueryFullProcessImageNameW`, `IUIAutomation`, `BitBlt`, `GetDIBits`, and `png` encoder).
+  - Works seamlessly on restricted corporate Windows machines running PowerShell in `ConstrainedLanguage` mode without requiring administrator privileges.
+
+---
+
 ## [0.2.89] - 2026-12-24
 
 ### Fixed

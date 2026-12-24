@@ -296,169 +296,255 @@ fn capture_display_screenshot_base64() -> Option<String> {
 }
 
 #[cfg(target_os = "windows")]
-fn run_windows_powershell(script: &str) -> Result<String, String> {
-    use std::os::windows::process::CommandExt;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+fn read_windows_process_name(hwnd: windows::Win32::Foundation::HWND) -> Option<String> {
+    use windows::core::PWSTR;
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Threading::{
+        OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
+        PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
 
-    let full_script = format!(
-        "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\n{}",
-        script
-    );
-    let utf16_bytes: Vec<u8> = full_script
-        .encode_utf16()
-        .flat_map(|u| u.to_le_bytes())
-        .collect();
-    let encoded = encode_base64(&utf16_bytes);
-
-    let output = std::process::Command::new("powershell")
-        .args(["-NoProfile", "-NonInteractive", "-STA", "-WindowStyle", "Hidden", "-EncodedCommand", &encoded])
-        .creation_flags(CREATE_NO_WINDOW)
-        .output()
-        .map_err(|e| format!("Failed to invoke PowerShell: {}", e))?;
-
-    if !output.status.success() {
-        let err = String::from_utf8_lossy(&output.stderr).trim().to_string();
-        return Err(if err.is_empty() {
-            "PowerShell execution failed".to_string()
-        } else {
-            err
-        });
+    unsafe {
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        if pid == 0 {
+            return None;
+        }
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let mut buf = vec![0u16; 512];
+        let mut len = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(handle, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len).is_ok();
+        let _ = CloseHandle(handle);
+        if !ok || len == 0 {
+            return None;
+        }
+        let path = String::from_utf16_lossy(&buf[..len as usize]);
+        let exe = path.rsplit('\\').next()?.to_ascii_lowercase();
+        let stem = exe.strip_suffix(".exe").unwrap_or(&exe);
+        Some(stem.to_string())
     }
-    Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
+#[cfg(target_os = "windows")]
+fn is_likely_url(candidate: &str) -> bool {
+    let trimmed = candidate.trim();
+    if trimmed.is_empty() || trimmed.contains(char::is_whitespace) {
+        return false;
+    }
+    if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
+        return true;
+    }
+    let host_part = trimmed.split('/').next().unwrap_or("");
+    let host_no_port = host_part.split(':').next().unwrap_or("");
+    host_no_port == "localhost"
+        || (host_no_port.contains('.')
+            && host_no_port.split('.').last().map(|tld| tld.len() >= 2 && tld.chars().all(|c| c.is_ascii_alphabetic())).unwrap_or(false))
+}
+
+#[cfg(target_os = "windows")]
+fn extract_url_via_uia(hwnd: windows::Win32::Foundation::HWND) -> String {
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_APARTMENTTHREADED,
+    };
+    use windows::Win32::System::Variant::VARIANT;
+    use windows::Win32::UI::Accessibility::{
+        CUIAutomation, IUIAutomation, IUIAutomationLegacyIAccessiblePattern,
+        IUIAutomationValuePattern, TreeScope_Descendants, UIA_ControlTypePropertyId,
+        UIA_EditControlTypeId, UIA_LegacyIAccessiblePatternId, UIA_ValuePatternId,
+    };
+
+    unsafe {
+        let hr = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let should_uninit = hr.is_ok();
+
+        let mut found_url = String::new();
+        if let Ok(automation) = CoCreateInstance::<_, IUIAutomation>(&CUIAutomation, None, CLSCTX_ALL) {
+            if let Ok(root) = automation.ElementFromHandle(hwnd) {
+                let variant = VARIANT::from(UIA_EditControlTypeId.0);
+                if let Ok(cond) = automation.CreatePropertyCondition(UIA_ControlTypePropertyId, &variant) {
+                    if let Ok(edits) = root.FindAll(TreeScope_Descendants, &cond) {
+                        let count = edits.Length().unwrap_or(0).min(40);
+                        for i in 0..count {
+                            let Ok(edit) = edits.GetElement(i) else { continue };
+                            let mut candidate = String::new();
+                            if let Ok(vp) = edit.GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId) {
+                                if let Ok(bstr) = vp.CurrentValue() {
+                                    candidate = bstr.to_string().trim().to_string();
+                                }
+                            }
+                            if candidate.is_empty() {
+                                if let Ok(lp) = edit.GetCurrentPatternAs::<IUIAutomationLegacyIAccessiblePattern>(UIA_LegacyIAccessiblePatternId) {
+                                    if let Ok(bstr) = lp.CurrentValue() {
+                                        candidate = bstr.to_string().trim().to_string();
+                                    }
+                                }
+                            }
+                            if is_likely_url(&candidate) {
+                                found_url = if candidate.starts_with("http://") || candidate.starts_with("https://") {
+                                    candidate
+                                } else {
+                                    format!("https://{}", candidate)
+                                };
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if should_uninit {
+            CoUninitialize();
+        }
+        found_url
+    }
 }
 
 #[cfg(target_os = "windows")]
 fn read_windows_active_browser_metadata() -> Option<(String, String, String)> {
-    let ps_script = r#"
-try {
-  Add-Type -AssemblyName UIAutomationClient -ErrorAction SilentlyContinue
-  Add-Type -AssemblyName UIAutomationTypes -ErrorAction SilentlyContinue
-} catch {}
+    use windows::Win32::Foundation::{BOOL, HWND, LPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowTextW, IsWindowVisible};
 
-$targets = @(
-  @{ Proc = 'chrome'; Name = 'Google Chrome' },
-  @{ Proc = 'msedge'; Name = 'Microsoft Edge' },
-  @{ Proc = 'brave'; Name = 'Brave Browser' },
-  @{ Proc = 'arc'; Name = 'Arc' },
-  @{ Proc = 'firefox'; Name = 'Firefox' },
-  @{ Proc = 'opera'; Name = 'Opera' }
-)
+    struct SearchState {
+        candidates: Vec<(HWND, String, String)>,
+    }
 
-foreach ($t in $targets) {
-  $procs = Get-Process -Name $t.Proc -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero -and $_.MainWindowTitle -ne '' }
-  foreach ($p in $procs) {
-    $title = $p.MainWindowTitle.Trim()
-    $url = ''
-    try {
-      $root = [System.Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
-      if ($null -ne $root) {
-        $cond = New-Object System.Windows.Automation.PropertyCondition(
-          [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
-          [System.Windows.Automation.ControlType]::Edit
-        )
-        $edits = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
-        foreach ($edit in $edits) {
-          $candidate = ''
-          $valPat = $null
-          if ($edit.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$valPat)) {
-            $candidate = $valPat.Current.Value.Trim()
-          }
-          if ($candidate -eq '') {
-            $legPat = $null
-            if ($edit.TryGetCurrentPattern([System.Windows.Automation.LegacyIAccessiblePattern]::Pattern, [ref]$legPat)) {
-              $candidate = ($legPat.Current.Value + '').Trim()
+    unsafe extern "system" fn enum_cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
+        unsafe {
+            if !IsWindowVisible(hwnd).as_bool() {
+                return BOOL(1);
             }
-          }
-          if ($candidate -match '^https?://' -or ($candidate -match '^(localhost|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})(:\d+)?(/.*)?$' -and $candidate -notmatch '\s')) {
-            $url = $candidate
-            break
-          }
+            let mut title_buf = [0u16; 512];
+            let len = GetWindowTextW(hwnd, &mut title_buf);
+            if len <= 0 {
+                return BOOL(1);
+            }
+            let title = String::from_utf16_lossy(&title_buf[..len as usize]).trim().to_string();
+            if title.is_empty() {
+                return BOOL(1);
+            }
+            if let Some(proc_name) = read_windows_process_name(hwnd) {
+                let browser_label = match proc_name.as_str() {
+                    "chrome" => Some("Google Chrome"),
+                    "msedge" => Some("Microsoft Edge"),
+                    "brave" => Some("Brave Browser"),
+                    "arc" => Some("Arc"),
+                    "firefox" => Some("Firefox"),
+                    "opera" => Some("Opera"),
+                    _ => None,
+                };
+                if let Some(label) = browser_label {
+                    let state = &mut *(lparam.0 as *mut SearchState);
+                    state.candidates.push((hwnd, label.to_string(), title));
+                }
+            }
+            BOOL(1)
         }
-      }
-    } catch {}
-    if ($url -ne '' -and $url -notmatch '^https?://') {
-      $url = 'https://' + $url
     }
-    if ($title -ne '') {
-      Write-Output ($t.Name + '|||' + $title + '|||' + $url)
-      exit 0
-    }
-  }
-}
-"#;
 
-    let raw = run_windows_powershell(ps_script).ok()?;
-    let mut parts = raw.splitn(3, "|||");
-    let browser = parts.next()?.trim().to_string();
-    let title = parts.next()?.trim().to_string();
-    let url = parts.next().unwrap_or("").trim().to_string();
-    if browser.is_empty() || title.is_empty() {
-        return None;
+    let mut state = SearchState { candidates: Vec::new() };
+    unsafe {
+        let _ = EnumWindows(Some(enum_cb), LPARAM(&mut state as *mut SearchState as isize));
     }
-    Some((browser, title, url))
+
+    // EnumWindows yields top-most z-order windows first; pick the first matching browser window
+    let (hwnd, browser_name, title) = state.candidates.into_iter().next()?;
+    let url = extract_url_via_uia(hwnd);
+    Some((browser_name, title, url))
 }
 
 #[cfg(target_os = "windows")]
 fn capture_windows_screenshot_base64() -> Result<String, String> {
-    let tmp_path = std::env::temp_dir().join(format!(
-        "staggi_browser_{}.png",
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_millis())
-            .unwrap_or(0)
-    ));
-    let path_str = tmp_path.to_string_lossy().replace('\'', "''");
-    let ps_script = format!(
-        r#"
-$ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Windows.Forms
-Add-Type -AssemblyName System.Drawing
-try {{
-  Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public class StaggiDpi {{ [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern int GetSystemMetrics(int nIndex); }}' -ErrorAction SilentlyContinue
-  [void][StaggiDpi]::SetProcessDPIAware()
-}} catch {{}}
+    use windows::Win32::Graphics::Gdi::{
+        BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC,
+        GetDIBits, ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS,
+        SRCCOPY,
+    };
+    use windows::Win32::UI::HiDpi::SetProcessDPIAware;
+    use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSCREEN, SM_CYSCREEN};
 
-$bounds = $null
-try {{
-  if ($null -ne [System.Windows.Forms.Screen]::PrimaryScreen) {{
-    $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-  }}
-}} catch {{}}
+    unsafe {
+        let _ = SetProcessDPIAware();
+        let width = GetSystemMetrics(SM_CXSCREEN);
+        let height = GetSystemMetrics(SM_CYSCREEN);
+        if width <= 0 || height <= 0 {
+            return Err(format!("Invalid Win32 screen dimensions: {}x{}", width, height));
+        }
 
-$w = if ($null -ne $bounds -and $bounds.Width -gt 0) {{ $bounds.Width }} else {{ [StaggiDpi]::GetSystemMetrics(0) }}
-$h = if ($null -ne $bounds -and $bounds.Height -gt 0) {{ $bounds.Height }} else {{ [StaggiDpi]::GetSystemMetrics(1) }}
-$x = if ($null -ne $bounds) {{ $bounds.X }} else {{ 0 }}
-$y = if ($null -ne $bounds) {{ $bounds.Y }} else {{ 0 }}
+        let hdc_screen = GetDC(None);
+        if hdc_screen.is_invalid() {
+            return Err("Win32 GetDC failed".to_string());
+        }
+        let hdc_mem = CreateCompatibleDC(Some(hdc_screen));
+        if hdc_mem.is_invalid() {
+            ReleaseDC(None, hdc_screen);
+            return Err("Win32 CreateCompatibleDC failed".to_string());
+        }
+        let hbm = CreateCompatibleBitmap(hdc_screen, width, height);
+        if hbm.is_invalid() {
+            let _ = DeleteDC(hdc_mem);
+            ReleaseDC(None, hdc_screen);
+            return Err("Win32 CreateCompatibleBitmap failed".to_string());
+        }
 
-if ($w -le 0 -or $h -le 0) {{
-  throw "Invalid screen dimensions: ${{w}}x${{h}}"
-}}
+        let old_obj = SelectObject(hdc_mem, hbm.into());
+        let blt_res = BitBlt(hdc_mem, 0, 0, width, height, Some(hdc_screen), 0, 0, SRCCOPY);
 
-$bmp = New-Object System.Drawing.Bitmap($w, $h)
-$g = [System.Drawing.Graphics]::FromImage($bmp)
-try {{
-  $g.CopyFromScreen($x, $y, 0, 0, (New-Object System.Drawing.Size($w, $h)))
-  $bmp.Save('{path_str}', [System.Drawing.Imaging.ImageFormat]::Png)
-}} finally {{
-  $g.Dispose()
-  $bmp.Dispose()
-}}
-"#
-    );
+        let mut rgba = vec![0u8; (width as usize) * (height as usize) * 4];
+        let mut bmi = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: width,
+                biHeight: -height, // top-down DIB
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB.0,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
 
-    if let Err(e) = run_windows_powershell(&ps_script) {
-        let _ = std::fs::remove_file(&tmp_path);
-        return Err(e);
+        let lines = if blt_res.is_ok() {
+            GetDIBits(
+                hdc_mem,
+                hbm,
+                0,
+                height as u32,
+                Some(rgba.as_mut_ptr() as *mut core::ffi::c_void),
+                &mut bmi,
+                DIB_RGB_COLORS,
+            )
+        } else {
+            0
+        };
+
+        SelectObject(hdc_mem, old_obj);
+        let _ = DeleteObject(hbm.into());
+        let _ = DeleteDC(hdc_mem);
+        ReleaseDC(None, hdc_screen);
+
+        if blt_res.is_err() || lines == 0 {
+            return Err("Win32 BitBlt/GetDIBits failed".to_string());
+        }
+
+        // Convert BGRA -> RGBA
+        for px in rgba.chunks_exact_mut(4) {
+            px.swap(0, 2);
+            px[3] = 255;
+        }
+
+        let mut png_bytes = Vec::new();
+        {
+            let mut encoder = png::Encoder::new(&mut png_bytes, width as u32, height as u32);
+            encoder.set_color(png::ColorType::Rgba);
+            encoder.set_depth(png::BitDepth::Eight);
+            let mut writer = encoder.write_header().map_err(|e| format!("PNG header error: {}", e))?;
+            writer.write_image_data(&rgba).map_err(|e| format!("PNG encode error: {}", e))?;
+        }
+
+        Ok(encode_base64(&png_bytes))
     }
-    let bytes = std::fs::read(&tmp_path).map_err(|e| {
-        let _ = std::fs::remove_file(&tmp_path);
-        format!("Screenshot file unreadable: {}", e)
-    })?;
-    let _ = std::fs::remove_file(&tmp_path);
-    if bytes.is_empty() {
-        return Err("Screenshot file was empty".to_string());
-    }
-    Ok(encode_base64(&bytes))
 }
 
 #[tauri::command]

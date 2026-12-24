@@ -4799,7 +4799,7 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
 name = "staggi"
-version = "0.2.89"
+version = "0.2.90"
 dependencies = [
  "aes-gcm",
  "bytemuck",
@@ -4809,6 +4809,7 @@ dependencies = [
  "hmac",
  "hound",
  "parakeet-rs",
+ "png",
  "reqwest 0.12.28",
  "screencapturekit",
  "serde",
@@ -4821,6 +4822,7 @@ dependencies = [
  "tauri-plugin-updater",
  "tokio",
  "url",
+ "windows 0.62.2",
 ]
 
 [[package]]
