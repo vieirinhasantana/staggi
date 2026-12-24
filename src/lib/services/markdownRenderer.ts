@@ -146,7 +146,20 @@ export function renderMarkdown(content: string): string {
     }
     processed = fixedLines.join("\n");
 
-    // Format raw JSON code blocks or bare JSON dumps returned directly by tools/MCP
+    // Format fenced ```json / ```JSON blocks (including missing newlines like ```JSON{...}```) and bare JSON dumps
+    processed = processed.replace(
+      /```json\s*([\s\S]*?)```/gi,
+      (_match, inner: string) => {
+        const trimmedInner = inner.trim();
+        try {
+          const parsed = JSON.parse(trimmedInner);
+          return `\n\`\`\`json\n${JSON.stringify(parsed, null, 2)}\n\`\`\`\n`;
+        } catch {
+          return `\n\`\`\`json\n${trimmedInner}\n\`\`\`\n`;
+        }
+      }
+    );
+
     if (processed.trim().startsWith("{") && processed.trim().endsWith("}") && !processed.includes("```")) {
       try {
         const parsed = JSON.parse(processed.trim());

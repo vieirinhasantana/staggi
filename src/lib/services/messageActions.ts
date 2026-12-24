@@ -1,3 +1,5 @@
+import { detectConversationLanguage } from "./languageDetect";
+
 export interface ContextualCta {
   label: string;
   kind: "action" | "question";
@@ -54,6 +56,7 @@ export function extractStaggiActionsBlock(raw: string): { items: ContextualCta[]
     stripped: raw
       .replace(/```staggi-actions[\s\S]*?```/gi, "")
       .replace(/```staggi-actions[\s\S]*$/gi, "")
+      .replace(/```json\s*\[\s*\{[\s\S]*?"label"[\s\S]*?"prompt"[\s\S]*?\}\s*\]\s*```/gi, "")
       .replace(/\[\s*\{[\s\S]*?"label"[\s\S]*?"prompt"[\s\S]*?\}\s*\]/gi, "")
       .trim(),
   };
@@ -61,7 +64,28 @@ export function extractStaggiActionsBlock(raw: string): { items: ContextualCta[]
 
 export function buildFallbackCtas(cleanDisplayText: string): ContextualCta[] {
   const lower = cleanDisplayText.toLowerCase();
+  const lang = detectConversationLanguage(cleanDisplayText);
+
   if (/\b(overweight|desenquadrad[oa]|acima do perfil|excesso de exposi[cç][aã]o|concentra[cç][aã]o|sair de|reduzir)\b/.test(lower)) {
+    if (lang === "pt") {
+      return [
+        {
+          label: "Rotacionar Excesso -> Trade Ideas",
+          kind: "action",
+          prompt: "Recomende Trade Ideas específicas alinhadas ao Second Brain e ao perfil deste cliente para substituir a classe acima do alvo.",
+        },
+        {
+          label: "Redigir E-mail da Proposta",
+          kind: "action",
+          prompt: "Redija um e-mail claro, executivo e pronto para enviar ao cliente com esta proposta de rotação, em português.",
+        },
+        {
+          label: "Qual o impacto fiscal?",
+          kind: "question",
+          prompt: "Qual seria o impacto tributário e de custos ao rotacionar essa posição acima do alvo?",
+        },
+      ];
+    }
     return [
       {
         label: "Rotate Overweight -> Trade Ideas",
@@ -69,9 +93,9 @@ export function buildFallbackCtas(cleanDisplayText: string): ContextualCta[] {
         prompt: "Recommend specific Trade Ideas aligned with this client's Second Brain and suitability to replace the overweight asset class.",
       },
       {
-        label: "Propose Basket to Client",
+        label: "Draft Proposal Email",
         kind: "action",
-        prompt: "Prepare and propose a rotation trade basket to move the client back within suitability bands.",
+        prompt: "Draft a concise, client-ready rotation proposal email based on this analysis in the same language as our conversation.",
       },
       {
         label: "What is the tax impact?",
@@ -81,6 +105,25 @@ export function buildFallbackCtas(cleanDisplayText: string): ContextualCta[] {
     ];
   }
   if (/\b(portfolio|carteira|rebalance|rebalanceamento|aloca[cç][aã]o|allocation|look-?through|enquadramento)\b/.test(lower)) {
+    if (lang === "pt") {
+      return [
+        {
+          label: "Gerar Trade Ideas",
+          kind: "action",
+          prompt: "Gere Trade Ideas concretas alinhadas ao Second Brain e ao perfil deste cliente com base nesta análise.",
+        },
+        {
+          label: "Simular Rebalanceamento",
+          kind: "action",
+          prompt: "Simule uma proposta concreta de rebalanceamento com pesos-alvo e ordens com base nesta análise.",
+        },
+        {
+          label: "Redigir E-mail da Proposta",
+          kind: "action",
+          prompt: "Redija um e-mail claro, executivo e pronto para enviar ao cliente com esta proposta de rebalanceamento, em português.",
+        },
+      ];
+    }
     return [
       {
         label: "Generate Trade Ideas",
@@ -95,7 +138,7 @@ export function buildFallbackCtas(cleanDisplayText: string): ContextualCta[] {
       {
         label: "Draft Proposal Email",
         kind: "action",
-        prompt: "Draft a concise, client-ready portfolio rebalance proposal email based on this analysis.",
+        prompt: "Draft a concise, client-ready portfolio rebalance proposal email based on this analysis in the same language as our conversation.",
       },
     ];
   }

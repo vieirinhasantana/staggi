@@ -384,7 +384,7 @@ ${matchedSkill.systemPrompt}`;
   );
 
   if (!isPureGreeting && availableToolCatalog.length > 0) {
-    const explicitOutboundIntent = /\b(envi(?:ar|e)|dispar(?:ar|e)|mand(?:ar|e)|registr(?:ar|e)\s+decis[aã]o|propo(?:r|nha)\s+trade|index(?:ar|e)|inici(?:ar|e)\s+escuta|inici(?:ar|e)\s+grava[cç][aã]o|par(?:ar|e)\s+escuta|par(?:ar|e)\s+grava[cç][aã]o|encerr(?:ar|e)\s+escuta|encerr(?:ar|e)\s+grava[cç][aã]o|grav(?:ar|e)\s+reuni[aã]o|escut(?:ar|e)\s+reuni[aã]o|transcrev(?:er|a))\b/i.test(cleanPrompt);
+    const explicitOutboundIntent = /\b(envi(?:ar|e)|dispar(?:ar|e)|mand(?:ar|e)|send\s+(?:the\s+|an?\s+)?(?:email|proposal|report)|dispatch\s+(?:the\s+|an?\s+)?(?:email|proposal|report)|registr(?:ar|e)\s+decis[aã]o|propo(?:r|nha)\s+trade|index(?:ar|e)|inici(?:ar|e)\s+escuta|inici(?:ar|e)\s+grava[cç][aã]o|par(?:ar|e)\s+escuta|par(?:ar|e)\s+grava[cç][aã]o|encerr(?:ar|e)\s+escuta|encerr(?:ar|e)\s+grava[cç][aã]o|grav(?:ar|e)\s+reuni[aã]o|escut(?:ar|e)\s+reuni[aã]o|transcrev(?:er|a))\b/i.test(cleanPrompt);
     const mutationToolNames = new Set([
       "send_portfolio_proposal_email",
       "send_portfolio_position_report_email",
@@ -626,8 +626,19 @@ UNIVERSAL CALLING RULES:
 
 13. CALL-TO-ACTIONS & SUGESTÕES CONTEXTUAIS (staggi-actions):
     - Ao final de análises, revisões de carteira, diagnósticos de desenquadramento/overweight, consultas de clientes ou conversas consultivas (exceto saudações simples), inclua opcionalmente ao final da resposta um bloco cercado EXATAMENTE por \`\`\`staggi-actions ... \`\`\` (NUNCA como JSON solto sem crases ou com \`\`\`json) contendo 2 a 3 itens no formato [{"label":"...","kind":"action"|"question","prompt":"..."}].
-    - Use "kind": "action" para ações concretas baseadas nos dados reais (ex: se o cliente estiver overweight em uma classe acima do perfil, sugira rotacionar essa classe usando Trade Ideas compatíveis com o Second Brain dele, disparar proposta por e-mail ou salvar preferência/veto no Second Brain).
-    - Use "kind": "question" para sugerir próximas perguntas inteligentes que o assessor pode fazer sobre o tema conversado.`;
+    - Use "kind": "action" para ações concretas baseadas nos dados reais (ex: se o cliente estiver overweight em uma classe acima do perfil, sugira rotacionar essa classe usando Trade Ideas compatíveis com o Second Brain dele, redigir/enviar proposta por e-mail ou salvar preferência/veto no Second Brain).
+    - Use "kind": "question" para sugerir próximas perguntas inteligentes que o assessor pode fazer sobre o tema conversado.
+
+14. IDIOMA DA CONVERSA & REDAÇÃO DE E-MAILS DE PROPOSTA (REGRA OBRIGATÓRIA):
+    - Responda, redija e-mails, propostas e CTAs (\`staggi-actions\`) SEMPRE no mesmo idioma em que o usuário está conversando no chat (se o usuário escreve em português, escreva 100% em português; se escreve em inglês, em inglês; se em espanhol, em espanhol).
+    - Quando o usuário pedir para gerar, escrever ou redigir um e-mail de proposta (ex: "gere um email sobre a proposta", "draft a proposal email"), entregue um e-mail pronto para copiar/enviar ao cliente no idioma da conversa, seguindo **exatamente o padrão institucional de Trade Ideas do Staggi**:
+      1) **Assunto** claro e personalizado com o nome do cliente/conta.
+      2) **Saudação** formal ("Prezado(a) <Nome> (Conta: <STG...>)" / "Dear <Name>" / "Estimado/a <Nombre>").
+      3) **Resumo Executivo / Métricas** (Volume de Compras, Volume de Vendas, Impacto Líquido de Caixa e Perfil de Suitability).
+      4) **Ordens Propostas & Métricas de Execução** em tabela compacta: "Ativo / Ticker | Operação | Preço Ref. | Retorno Alvo | Volume Proposto" (ou colunas equivalentes disponíveis nos dados reais).
+      5) **Racional Estratégico & Teses de Investimento** + **Alinhamento aos Objetivos / Second Brain** (sem jargões internos ou rodapés de "Fonte Auditada" dentro do corpo do e-mail).
+      6) **Fechamento & Assinatura** ("Staggi Wealth Advisory").
+    - Quando o usuário pedir para gerar uma **mensagem de WhatsApp** sobre uma proposta, escreva no mesmo idioma da conversa usando formatação nativa do WhatsApp (*negrito* com um asterisco só e bullets): saudação curta, **breve descrição** (1–2 frases com o objetivo e alinhamento ao perfil), lista compacta das ordens (*Operação Ativo*: Volume | Retorno alvo) e convite objetivo para alinhar e aprovar.`;
 
   let enforcementDirective = "";
   if (aiStore.enforcementLevel === "low") {

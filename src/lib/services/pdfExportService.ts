@@ -1,5 +1,7 @@
 import { marked } from "marked";
 import { toastStore } from "./toastService.svelte";
+import { detectConversationLanguage } from "./languageDetect";
+import { formatMarkdownForMessaging } from "./plainTextEmailFormatter";
 import { parsePortfolioDistribution } from "./parsers/portfolioDistributionParser";
 import { parseLookthroughExposure } from "./parsers/lookthroughParser";
 import { parseEfficientFrontier } from "./parsers/efficientFrontierParser";
@@ -1767,48 +1769,95 @@ export async function downloadExecutiveReportHtml(options: ExecutiveReportOption
  * Prepares and opens client email via native mailto / opener.
  */
 export async function sendClientEmail(options: ClientEmailOptions): Promise<void> {
-  const clientName = options.clientName || "Client";
-  const title = options.ticker ? `Executive Analysis • ${options.ticker}` : options.subject || "Fiduciary Wealth Advisory Report";
-  const dateStr = new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+  const lang = detectConversationLanguage(`${options.subject || ""} ${options.summary || ""}`);
+  const clientName =
+    options.clientName || (lang === "pt" ? "Cliente" : lang === "es" ? "Cliente" : "Client");
+  const title = options.ticker
+    ? `${lang === "pt" ? "Análise Executiva" : lang === "es" ? "Análisis Ejecutivo" : "Executive Analysis"} • ${options.ticker}`
+    : options.subject ||
+      (lang === "pt"
+        ? "Relatório Fiduciário de Portfólio"
+        : lang === "es"
+          ? "Informe Fiduciario de Portafolio"
+          : "Fiduciary Wealth Advisory Report");
+
+  const locale = lang === "pt" ? "pt-BR" : lang === "es" ? "es-ES" : "en-US";
+  const dateStr = new Date().toLocaleDateString(locale, { month: "short", day: "2-digit", year: "numeric" });
 
   let metricsText = "";
   if (options.metrics && options.metrics.length > 0) {
-    metricsText = "\nKEY INDICATORS:\n" + options.metrics.map(m => `• ${m.label}: ${m.value}`).join("\n") + "\n";
+    const metricsHeader =
+      lang === "pt" ? "INDICADORES-CHAVE:" : lang === "es" ? "INDICADORES CLAVE:" : "KEY INDICATORS:";
+    metricsText = `\n${metricsHeader}\n` + options.metrics.map(m => `• ${m.label}: ${m.value}`).join("\n") + "\n";
   }
 
-  const plainSummary = options.summary
-    ? options.summary
-        .replace(/[*_#`]/g, "")
-        .replace(/\n{3,}/g, "\n\n")
-        .slice(0, 1400)
-    : "";
+  const fullSummary = options.summary ? formatMarkdownForMessaging(options.summary) : "";
+  const mailtoSummary = options.summary ? formatMarkdownForMessaging(options.summary, 1650) : "";
 
-  const emailBody = `Dear ${clientName},
+  const buildBody = (summaryContent: string) => {
+    if (lang === "pt") {
+      return [
+        `Prezado(a) ${clientName},`,
+        "",
+        `Segue abaixo a análise executiva referente a ${options.ticker || "sua carteira"}:${metricsText}`,
+        summaryContent,
+        "",
+        `Relatório gerado via Staggi Wealth Intelligence em ${dateStr}.`,
+        "Permanecemos à disposição para alinhar os próximos passos.",
+        "",
+        "Atenciosamente,",
+        "Staggi Wealth Advisory",
+      ]
+        .filter((line, idx, arr) => !(line === "" && arr[idx - 1] === ""))
+        .join("\n");
+    }
+    if (lang === "es") {
+      return [
+        `Estimado/a ${clientName},`,
+        "",
+        `A continuación, compartimos el análisis ejecutivo sobre ${options.ticker || "su portafolio"}:${metricsText}`,
+        summaryContent,
+        "",
+        `Informe generado vía Staggi Wealth Intelligence el ${dateStr}.`,
+        "Quedamos a su disposición para revisar los próximos pasos.",
+        "",
+        "Atentamente,",
+        "Staggi Wealth Advisory",
+      ]
+        .filter((line, idx, arr) => !(line === "" && arr[idx - 1] === ""))
+        .join("\n");
+    }
+    return [
+      `Dear ${clientName},`,
+      "",
+      `Please find below the executive summary regarding ${options.ticker || "your portfolio"}:${metricsText}`,
+      summaryContent,
+      "",
+      `Generated via Staggi Wealth Intelligence on ${dateStr}.`,
+      "We remain at your disposal for any clarifications or portfolio adjustments.",
+      "",
+      "Sincerely,",
+      "Staggi Wealth Advisory",
+    ]
+      .filter((line, idx, arr) => !(line === "" && arr[idx - 1] === ""))
+      .join("\n");
+  };
 
-Please find below the executive summary and updated financial telemetry regarding ${options.ticker || 'your portfolio'}:
-${metricsText}
-ANALYTICAL SUMMARY:
-${plainSummary}
-
-This report was generated via the Staggi Wealth Intelligence terminal on ${dateStr}.
-We remain at your disposal for any clarifications or portfolio allocation adjustments.
-
-Sincerely,
-Staggi Wealth Advisory
-advisory@staggi.com`;
+  const fullEmailBody = buildBody(fullSummary);
+  const mailtoEmailBody = buildBody(mailtoSummary);
 
   const subject = `[Staggi Wealth] ${title}`;
   const recipient = options.clientEmail || "";
-  const mailtoUrl = `mailto:${encodeURIComponent(recipient)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailBody)}`;
+  const mailtoUrl = `mailto:${encodeURIComponent(recipient)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(mailtoEmailBody)}`;
 
   if (navigator.clipboard) {
-    navigator.clipboard.writeText(emailBody).catch(() => {});
+    navigator.clipboard.writeText(fullEmailBody).catch(() => {});
   }
 
   try {
     const { openUrl } = await import("@tauri-apps/plugin-opener");
     await openUrl(mailtoUrl);
-    toastStore.showToast("Opening email client (summary copied!)", "success");
+    toastStore.showToast("Opening email client (full text copied!)", "success");
   } catch {
     window.open(mailtoUrl, "_blank");
     toastStore.showToast("Executive summary copied to clipboard!", "success");

@@ -27,6 +27,8 @@
     getAlternatingPhrases,
     type ContextualCta,
   } from "$lib/services/messageActions";
+  import { detectConversationLanguage } from "$lib/services/languageDetect";
+  import { formatMarkdownForMessaging } from "$lib/services/plainTextEmailFormatter";
   import type { AvailableAction, DrawerContext, MarketOverviewData, StaggiDataMeta } from "$lib/types";
   import { 
     parseAssetQuote, 
@@ -273,37 +275,93 @@
   }
 
   function formatCleanEmailBody(rawMarkdown: string): string {
-    return rawMarkdown
-      .replace(/^#{1,3}\s+/gm, "")
-      .replace(/\*\*/g, "")
-      .replace(/^>\s*/gm, "")
-      .replace(/\|/g, "  ")
-      .replace(/\n{3,}/g, "\n\n")
-      .trim()
-      .slice(0, 1400);
+    return formatMarkdownForMessaging(rawMarkdown, 1800);
+  }
+
+  function buildLocalizedEmailTemplate(
+    lang: "pt" | "en" | "es",
+    opts: { clientName?: string; accountCode?: string; opportunity?: string; summary: string }
+  ): { subject: string; body: string } {
+    const cleanName = opts.clientName ? opts.clientName.split("(")[0].trim() : "";
+    const acct = opts.accountCode ? ` (${opts.accountCode.toUpperCase()})` : "";
+
+    if (lang === "pt") {
+      const subject = opts.clientName
+        ? `Staggi Advisory — ${cleanName}${opts.opportunity ? `: ${opts.opportunity.slice(0, 50)}` : ""}`
+        : `Staggi Advisory — Proposta de Portfólio${acct}`;
+      const body = [
+        `Prezado(a)${cleanName ? ` ${cleanName}` : ""},`,
+        "",
+        opts.opportunity
+          ? `Durante a revisão da sua carteira, identificamos a seguinte oportunidade / ponto de atenção:\n• ${opts.opportunity}`
+          : "Segue abaixo a proposta estruturada para a sua carteira:",
+        "",
+        opts.summary,
+        "",
+        "Fico à disposição para conversarmos e alinharmos os próximos passos.",
+        "",
+        "Atenciosamente,",
+        "Staggi Wealth Advisory",
+      ].join("\n");
+      return { subject, body };
+    }
+
+    if (lang === "es") {
+      const subject = opts.clientName
+        ? `Staggi Advisory — ${cleanName}${opts.opportunity ? `: ${opts.opportunity.slice(0, 50)}` : ""}`
+        : `Staggi Advisory — Propuesta de Portafolio${acct}`;
+      const body = [
+        `Estimado/a${cleanName ? ` ${cleanName}` : ""},`,
+        "",
+        opts.opportunity
+          ? `Durante la revisión de su portafolio, identificamos la siguiente oportunidad:\n• ${opts.opportunity}`
+          : "A continuación, compartimos la propuesta estructurada para su portafolio:",
+        "",
+        opts.summary,
+        "",
+        "Quedo a su disposición para revisar los próximos pasos.",
+        "",
+        "Atentamente,",
+        "Staggi Wealth Advisory",
+      ].join("\n");
+      return { subject, body };
+    }
+
+    const subject = opts.clientName
+      ? `Staggi Advisory — ${cleanName}${opts.opportunity ? `: ${opts.opportunity.slice(0, 50)}` : ""}`
+      : `Staggi Advisory — Portfolio Proposal${acct}`;
+    const body = [
+      `Hello${cleanName ? ` ${cleanName}` : ""},`,
+      "",
+      opts.opportunity
+        ? `During our portfolio review, we identified the following opportunity / action item:\n• ${opts.opportunity}`
+        : "Please find the structured proposal for your portfolio below:",
+      "",
+      opts.summary,
+      "",
+      "Please let me know if you would like to review the next steps together.",
+      "",
+      "Best regards,",
+      "Staggi Wealth Advisory",
+    ].join("\n");
+    return { subject, body };
   }
 
   async function handleCtaClick(cta: ContextualCta) {
     const combined = `${cta.label} ${cta.prompt}`;
-    if (cta.kind === "action" && /\b(e-?mail|disparar.*e-?mail|draft.*email|enviar.*e-?mail)\b/i.test(combined)) {
+    const isDirectMailtoLaunch =
+      cta.kind === "action" &&
+      /\b(abrir.*e-?mail|open.*mail|mailto:)\b/i.test(combined);
+
+    if (isDirectMailtoLaunch) {
       const emailMatch = cleanDisplayText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
       const toEmail = emailMatch ? emailMatch[0] : "";
       const accountMatch = cleanDisplayText.match(/\bSTG\d{5,}\b/i) || cta.prompt.match(/\bSTG\d{5,}\b/i);
-      const subject = accountMatch
-        ? `Staggi Advisory — Portfolio Proposal (${accountMatch[0].toUpperCase()})`
-        : "Staggi Advisory — Allocation & Rebalance Proposal";
-      const body = [
-        "Hello,",
-        "",
-        "Please find the structured proposal for your portfolio below:",
-        "",
-        formatCleanEmailBody(cleanDisplayText),
-        "",
-        "Please let me know if you would like to review the next steps together.",
-        "",
-        "Best regards,",
-        "Staggi Wealth Advisory",
-      ].join("\n");
+      const lang = detectConversationLanguage(cleanDisplayText);
+      const { subject, body } = buildLocalizedEmailTemplate(lang, {
+        accountCode: accountMatch?.[0],
+        summary: formatCleanEmailBody(cleanDisplayText),
+      });
 
       await openExternalUrl(`mailto:${toEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);
       return;
@@ -336,47 +394,62 @@
       opportunityText = nonContactCells[nonContactCells.length - 1] || nonContactCells[0] || "";
     }
 
-    const rowContext = (rowEl?.textContent || "").replace(/\s+/g, " ").trim().slice(0, 260);
-    const summarySnippet = cleanDisplayText
-      .replace(/^#+\s+/gm, "")
-      .replace(/\|/g, " ")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 500);
+    const isTableRowClick = Boolean(rowEl && rowEl.tagName === "TR");
+    const rowContext = formatMarkdownForMessaging(
+      (rowEl?.textContent || "").replace(/\s+/g, " ").trim(),
+      320
+    );
+    const summarySnippet = formatMarkdownForMessaging(cleanDisplayText, 700);
 
+    const lang = detectConversationLanguage(cleanDisplayText);
     let url = "";
     if (contactType === "email") {
-      const subject = clientLabel
-        ? `Staggi Advisory — ${clientLabel}${opportunityText ? `: ${opportunityText.slice(0, 50)}` : ""}`
-        : "Staggi Advisory — Portfolio Review & Recommendation";
-      const body = [
-        `Hello${clientLabel ? ` ${clientLabel.split("(")[0].trim()}` : ""},`,
-        "",
-        opportunityText
-          ? `During our portfolio review, we identified the following opportunity / action item:\n• ${opportunityText}`
-          : "During our portfolio review, I would like to align on the next steps for your allocation:",
-        "",
-        rowContext ? `Reference: ${rowContext}` : summarySnippet,
-        "",
-        "Would you have a few minutes to review the recommended adjustments?",
-        "",
-        "Best regards,",
-        "Staggi Wealth Advisory",
-      ]
-        .filter((line, idx, arr) => !(line === "" && arr[idx - 1] === ""))
-        .join("\n");
+      const emailSummary = isTableRowClick
+        ? (rowContext
+            ? `${lang === "pt" ? "Referência" : lang === "es" ? "Referencia" : "Reference"}: ${rowContext}`
+            : "")
+        : (rowContext
+            ? `${lang === "pt" ? "Referência" : lang === "es" ? "Referencia" : "Reference"}: ${rowContext}`
+            : summarySnippet);
+      const { subject, body } = buildLocalizedEmailTemplate(lang, {
+        clientName: clientLabel || undefined,
+        opportunity: opportunityText || undefined,
+        summary: emailSummary,
+      });
       url = `mailto:${contactValue}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     } else if (contactType === "whatsapp") {
       const firstName = clientLabel ? clientLabel.split("(")[0].trim().split(" ")[0] : "";
-      const waText = [
-        `Hi${firstName ? ` ${firstName}` : ""}! How are you?`,
-        opportunityText
-          ? `I was reviewing your portfolio and noticed this item: ${opportunityText}.`
-          : rowContext
-            ? `I was reviewing your portfolio (${rowContext.slice(0, 120)}).`
-            : "I was reviewing your portfolio.",
-        "Do you have a quick moment to talk today?",
-      ].join(" ");
+      const briefSummary = isTableRowClick ? "" : formatMarkdownForMessaging(cleanDisplayText, 240);
+      const contextLine = opportunityText
+        ? (briefSummary && !briefSummary.includes(opportunityText)
+            ? `${opportunityText}\n\n${briefSummary}`
+            : opportunityText)
+        : (rowContext || briefSummary);
+
+      const waText =
+        lang === "pt"
+          ? [
+              `Olá${firstName ? ` ${firstName}` : ""}! Tudo bem?`,
+              contextLine
+                ? `Estava revisando sua carteira e preparei um breve resumo:\n${contextLine}`
+                : "Estava revisando sua carteira e gostaria de compartilhar uma breve atualização.",
+              "Teria alguns minutos hoje para conversarmos?",
+            ].join("\n\n")
+          : lang === "es"
+            ? [
+                `¡Hola${firstName ? ` ${firstName}` : ""}! ¿Cómo estás?`,
+                contextLine
+                  ? `Estaba revisando su portafolio y preparé un breve resumen:\n${contextLine}`
+                  : "Estaba revisando su portafolio y me gustaría compartir una breve actualización.",
+                "¿Tendría unos minutos hoy para conversar?",
+              ].join("\n\n")
+            : [
+                `Hi${firstName ? ` ${firstName}` : ""}! How are you?`,
+                contextLine
+                  ? `I was reviewing your portfolio and prepared a brief summary:\n${contextLine}`
+                  : "I was reviewing your portfolio and wanted to share a brief update.",
+                "Do you have a quick moment to talk today?",
+              ].join("\n\n");
       url = `https://wa.me/${contactValue}?text=${encodeURIComponent(waText)}`;
     }
 
@@ -536,7 +609,7 @@
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
           onclick={handleMarkdownClick}
-          class="text-[13.5px] text-zinc-200/95 leading-[1.65] font-normal space-y-2.5 break-words min-w-0 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ul]:my-2.5 [&_li]:my-0.5 [&_li]:text-zinc-200/95 [&_strong]:text-white [&_strong]:font-semibold [&_h1]:text-[15px] [&_h1]:font-semibold [&_h1]:tracking-[-0.015em] [&_h1]:text-white [&_h1]:mt-4 [&_h1]:mb-1.5 [&_h1:first-child]:mt-0 [&_h2]:text-[13.5px] [&_h2]:font-semibold [&_h2]:tracking-[-0.01em] [&_h2]:text-white/95 [&_h2]:mt-3.5 [&_h2]:mb-1.5 [&_h2:first-child]:mt-0 [&_h3]:text-[11px] [&_h3]:font-semibold [&_h3]:uppercase [&_h3]:tracking-wider [&_h3]:text-zinc-400 [&_h3]:mt-3.5 [&_h3]:mb-1 [&_blockquote]:border-l-2 [&_blockquote]:border-white/30 [&_blockquote]:bg-white/[0.03] [&_blockquote]:rounded-r-xl [&_blockquote]:px-3.5 [&_blockquote]:py-2.5 [&_blockquote]:my-3 [&_blockquote]:text-[13px] [&_blockquote]:text-zinc-300 [&_hr]:border-white/[0.06] [&_hr]:my-4 [&_code]:bg-white/[0.08] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded-md [&_code]:font-mono [&_code]:text-[12px] [&_code]:text-zinc-100 [&_pre]:bg-[#0a0a0a] [&_pre]:border [&_pre]:border-white/[0.06] [&_pre]:p-3.5 [&_pre]:rounded-xl [&_pre]:overflow-x-auto [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1.5 [&_ol]:my-2.5 [&_ol>li]:my-0.5 [&_ol>li]:text-zinc-200/95 [&_ol>li]:leading-[1.6] [&_table]:w-full [&_table]:table-auto [&_table]:my-3 [&_table]:border-collapse [&_table]:tabular-nums [&_th]:py-1.5 [&_th]:px-2 [&_th]:text-left [&_th]:text-[10px] [&_th]:font-medium [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-zinc-400 [&_th]:border-b [&_th]:border-white/[0.1] [&_th]:break-words [&_td]:py-1.5 [&_td]:px-2 [&_td]:text-[11.5px] [&_td]:text-zinc-200 [&_td]:border-b [&_td]:border-white/[0.05] [&_td]:break-words [&_tr:last-child_td]:border-b-0 [&_tr:hover]:bg-white/[0.025]"
+          class="text-[13.5px] text-zinc-200/95 leading-[1.65] font-normal space-y-2.5 break-words min-w-0 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ul]:my-2.5 [&_li]:my-0.5 [&_li]:text-zinc-200/95 [&_strong]:text-white [&_strong]:font-semibold [&_h1]:text-[15px] [&_h1]:font-semibold [&_h1]:tracking-[-0.015em] [&_h1]:text-white [&_h1]:mt-4 [&_h1]:mb-1.5 [&_h1:first-child]:mt-0 [&_h2]:text-[13.5px] [&_h2]:font-semibold [&_h2]:tracking-[-0.01em] [&_h2]:text-white/95 [&_h2]:mt-3.5 [&_h2]:mb-1.5 [&_h2:first-child]:mt-0 [&_h3]:text-[11px] [&_h3]:font-semibold [&_h3]:uppercase [&_h3]:tracking-wider [&_h3]:text-zinc-400 [&_h3]:mt-3.5 [&_h3]:mb-1 [&_blockquote]:border-l-2 [&_blockquote]:border-white/30 [&_blockquote]:bg-white/[0.03] [&_blockquote]:rounded-r-xl [&_blockquote]:px-3.5 [&_blockquote]:py-2.5 [&_blockquote]:my-3 [&_blockquote]:text-[13px] [&_blockquote]:text-zinc-300 [&_hr]:border-white/[0.06] [&_hr]:my-4 [&_code]:bg-white/[0.08] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded-md [&_code]:font-mono [&_code]:text-[12px] [&_code]:text-zinc-100 [&_pre]:bg-[#0a0a0a] [&_pre]:border [&_pre]:border-white/[0.06] [&_pre]:p-3.5 [&_pre]:my-3 [&_pre]:rounded-xl [&_pre]:overflow-x-auto [&_pre]:text-[12px] [&_pre]:leading-relaxed [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:rounded-none [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1.5 [&_ol]:my-2.5 [&_ol>li]:my-0.5 [&_ol>li]:text-zinc-200/95 [&_ol>li]:leading-[1.6] [&_table]:w-full [&_table]:table-auto [&_table]:my-3 [&_table]:border-collapse [&_table]:tabular-nums [&_th]:py-1.5 [&_th]:px-2 [&_th]:text-left [&_th]:text-[10px] [&_th]:font-medium [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-zinc-400 [&_th]:border-b [&_th]:border-white/[0.1] [&_th]:break-words [&_td]:py-1.5 [&_td]:px-2 [&_td]:text-[11.5px] [&_td]:text-zinc-200 [&_td]:border-b [&_td]:border-white/[0.05] [&_td]:break-words [&_tr:last-child_td]:border-b-0 [&_tr:hover]:bg-white/[0.025]"
         >
           {@html enhanceContactLinks(renderMarkdown(cleanDisplayText))}
           {#if message.isStreaming}

@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.2.87] - 2026-12-24
+
+### Changed & Improved
+- **Language-Matched Email & WhatsApp Drafting (`geminiService.ts`, `messageActions.ts`, `languageDetect.ts`)**:
+  - Added automatic conversation language detection (`pt`, `en`, `es`) so drafted proposal emails, contextual CTAs, `mailto:` links, and WhatsApp messages strictly match the chat language.
+  - Aligned proposal email drafting with Staggi's institutional Trade Ideas standard (`Ordens Propostas & Métricas de Execução`, `Racional Estratégico`, `Alinhamento aos Objetivos`) and WhatsApp drafting with brief descriptions and native bold formatting.
+- **Premium Plain-Text Formatter (`plainTextEmailFormatter.ts`, `ChatMessageItem.svelte`, `pdfExportService.ts`)**:
+  - Stripped internal `staggi-*` / `json` blocks and audit banners from `mailto:` and `wa.me` outputs, converted Markdown tables into clean executive bullet lines, and eliminated mid-word truncation.
+  - Scoped table-row `mailto:` and WhatsApp click actions strictly to the clicked client row so multi-client tables never leak context from other clients.
+
+### Fixed
+- **Fenced ` ```JSON ` Block Rendering (`markdownRenderer.ts`, `messageActions.ts`, `ChatMessageItem.svelte`)**:
+  - Normalized fenced ` ```json ` / ` ```JSON ` blocks (including missing newlines) and pretty-printed JSON with clean `<pre><code>` styling.
+
+---
+
 ## [0.2.86] - 2026-12-24
 
 ### Changed & Improved
