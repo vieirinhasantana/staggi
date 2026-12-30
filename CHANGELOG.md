@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.2.96] - 2026-12-30
+
+### Fixed
+- **Telegram Pairing & MCP Response Unwrapping (`SettingsNotificationsTab.svelte`)**:
+  - Unwrapped the JSON-RPC `result` envelope returned by `pluginsStore.callTool(...)` before reading `structuredContent` / `content` in **Settings → Alerts**, fixing false "Bot Not Configured" errors during 1-click Telegram pairing.
+
+---
+
 ## [0.2.95] - 2026-12-30
 
 ### Added
