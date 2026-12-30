@@ -45,6 +45,15 @@
   }: Props = $props();
 
   let activeTab = $state<"ai" | "gemini" | "mcps" | "skills" | "tasks" | "memory" | "notifications">("ai");
+  let hasAlertsMcp = $derived(
+    pluginsStore.activeMcps.some((m) =>
+      m.tools?.some(
+        (t) =>
+          t.name === "get_notification_preferences" ||
+          t.name === "list_pending_notifications"
+      )
+    )
+  );
   let viewingResultTask = $state<ScheduledTask | null>(null);
   let tabScrollEl = $state<HTMLDivElement | null>(null);
   let screenPrivacyEnabled = $state(
@@ -87,6 +96,12 @@
       viewingResultTask = task;
     }
   }
+
+  $effect(() => {
+    if (!hasAlertsMcp && activeTab === "notifications") {
+      activeTab = "ai";
+    }
+  });
 
   $effect(() => {
     const tab = initialTab === "gemini" ? "ai" : initialTab;
@@ -265,17 +280,19 @@
         <span>{t("settings.tabs.memory")} ({memoryStore.activeCount})</span>
       </button>
 
-      <button
-        type="button"
-        onclick={() => (activeTab = "notifications")}
-        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 {activeTab ===
-        'notifications'
-          ? 'bg-rose-500/20 text-rose-200 border border-rose-500/30 shadow-sm'
-          : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'}"
-      >
-        <Bell class="w-3.5 h-3.5 text-rose-400" />
-        <span>Alerts</span>
-      </button>
+      {#if hasAlertsMcp}
+        <button
+          type="button"
+          onclick={() => (activeTab = "notifications")}
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 {activeTab ===
+          'notifications'
+            ? 'bg-rose-500/20 text-rose-200 border border-rose-500/30 shadow-sm'
+            : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'}"
+        >
+          <Bell class="w-3.5 h-3.5 text-rose-400" />
+          <span>Alerts</span>
+        </button>
+      {/if}
     </div>
 
     <div bind:this={tabScrollEl} class="flex-1 overflow-y-auto p-6 space-y-4 scroll-smooth">
@@ -292,7 +309,7 @@
         />
       {:else if activeTab === "memory"}
         <SettingsMemoryTab onScrollToTop={scrollToTopSmooth} />
-      {:else if activeTab === "notifications"}
+      {:else if activeTab === "notifications" && hasAlertsMcp}
         <SettingsNotificationsTab />
       {/if}
     </div>

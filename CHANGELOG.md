@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.2.97] - 2026-12-30
+
+### Changed & Improved
+- **Scoped Alerts Tab Visibility (`SettingsModal.svelte`)**:
+  - Displayed the **Alerts** settings tab only when an active MCP server exposes Staggi's alert tools (`get_notification_preferences` or `list_pending_notifications`), keeping it hidden when using unrelated MCPs (e.g. Monday.com, GitHub).
+- **Voice Task Routing for External MCPs (`geminiService.ts`)**:
+  - Updated `[VOICE_TRANSCRIPT]` routing so spoken dev/productivity tasks targeting connected external MCPs (Monday, Linear, Jira, GitHub) execute directly without requesting a financial client or account, while preserving full financial focus elsewhere.
+
+---
+
 ## [0.2.96] - 2026-12-30
 
 ### Fixed
