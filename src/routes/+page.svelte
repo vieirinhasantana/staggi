@@ -622,6 +622,9 @@
   });
   let spotlightWrapEl = $state<HTMLDivElement | null>(null);
   let isSlashMenuOpen = $state(false);
+  const isMacOs =
+    typeof navigator !== "undefined" &&
+    /Mac|iPod|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
 
   $effect(() => {
     const expanded = isSettingsOpen || messages.length > 0 || showHistoryDrawer;
@@ -639,7 +642,9 @@
   onmousedown={(e) => {
     if (e.target === e.currentTarget) startThresholdWindowDrag(e);
   }}
-  class="relative w-full h-screen flex flex-col items-stretch justify-start rounded-[24px] border border-white/[0.16] bg-[#0e0e11]/35 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.14)] p-0 m-0 overflow-hidden select-none"
+  class="relative w-full h-screen flex flex-col items-stretch justify-start rounded-[24px] border border-white/[0.16] {isMacOs
+    ? 'bg-[#0e0e11]/35'
+    : 'bg-[#101014]/[0.96]'} shadow-[inset_0_1px_0_0_rgba(255,255,255,0.14)] p-0 m-0 overflow-hidden select-none"
 >
   {#if isSettingsOpen}
     <SettingsModal open={isSettingsOpen} initialTab={settingsInitialTab} onClose={() => isSettingsOpen = false} />
