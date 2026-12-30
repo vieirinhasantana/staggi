@@ -26,7 +26,7 @@ use commands::secrets::{
 };
 use commands::window::{
     hide_window, open_automation_result_window, restart_app,
-    set_content_protected, toggle_window,
+    send_os_notification, send_telegram_alert, set_content_protected, toggle_window,
 };
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -40,6 +40,8 @@ pub fn run() {
             hide_window,
             open_automation_result_window,
             restart_app,
+            send_os_notification,
+            send_telegram_alert,
             set_content_protected,
             list_gemini_models,
             list_ai_models,

@@ -104,3 +104,76 @@ pub fn set_content_protected(window: tauri::WebviewWindow, protected: bool) -> R
 pub fn restart_app(app: tauri::AppHandle) {
     app.restart();
 }
+
+#[tauri::command]
+pub fn send_os_notification(title: String, body: String) -> Result<bool, String> {
+    #[cfg(target_os = "macos")]
+    {
+        // Only use osascript fallback when running unbundled (e.g. `tauri dev`),
+        // because packaged `.app` bundles get native Staggi icon & attribution via tauri-plugin-notification.
+        let is_bundled_app = std::env::current_exe()
+            .ok()
+            .and_then(|p| p.to_str().map(|s| s.contains(".app/Contents/MacOS/")))
+            .unwrap_or(false);
+
+        if !is_bundled_app {
+            std::process::Command::new("osascript")
+                .arg("-e")
+                .arg("on run argv\ndisplay notification (item 2 of argv) with title (item 1 of argv) sound name \"Glass\"\nend run")
+                .arg(&title)
+                .arg(&body)
+                .spawn()
+                .map_err(|e| e.to_string())?;
+            return Ok(true);
+        }
+        return Ok(false);
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (title, body);
+        Ok(false)
+    }
+}
+
+#[tauri::command]
+pub async fn send_telegram_alert(
+    bot_token: String,
+    chat_id: String,
+    title: String,
+    body: String,
+) -> Result<(), String> {
+    let token = bot_token.trim();
+    let chat = chat_id.trim();
+    if token.is_empty() || chat.is_empty() {
+        return Err("Telegram Bot Token and Chat ID are required.".to_string());
+    }
+
+    let url = format!("https://api.telegram.org/bot{}/sendMessage", token);
+    let text = format!("🔔 {}\n\n{}", title, body);
+    let payload = serde_json::json!({
+        "chat_id": chat,
+        "text": text,
+        "disable_web_page_preview": true
+    });
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let resp = client
+        .post(&url)
+        .json(&payload)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to reach Telegram API: {}", e))?;
+
+    if !resp.status().is_success() {
+        let status = resp.status();
+        let err_body = resp.text().await.unwrap_or_default();
+        return Err(format!("Telegram API error ({}): {}", status, err_body));
+    }
+
+    Ok(())
+}

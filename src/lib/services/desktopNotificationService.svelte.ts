@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import {
   isPermissionGranted,
   requestPermission,
@@ -7,8 +8,50 @@ import { pluginsStore } from "$lib/services/pluginsState.svelte";
 import { findMcpWithTool } from "$lib/services/mcpBridge";
 
 const SEEN_STORAGE_KEY = "staggi_os_notified_alert_ids";
+const TELEGRAM_CONFIG_KEY = "staggi_telegram_alert_config";
+const TELEGRAM_TOKEN_SECRET_KEY = "staggi_telegram_bot_token";
 const MAX_STORED_IDS = 500;
 const POLL_INTERVAL_MS = 60_000;
+
+export async function sendTelegramNotification(
+  title: string,
+  body: string,
+  overrideToken?: string,
+  overrideChatId?: string
+): Promise<{ sent: boolean; error?: string }> {
+  try {
+    let enabled = false;
+    let chatId = (overrideChatId || "").trim();
+    if (!chatId) {
+      const rawCfg = localStorage.getItem(TELEGRAM_CONFIG_KEY);
+      if (rawCfg) {
+        const cfg = JSON.parse(rawCfg);
+        enabled = Boolean(cfg.enabled);
+        chatId = String(cfg.chatId || "").trim();
+      }
+    } else {
+      enabled = true;
+    }
+
+    if (!enabled || !chatId) return { sent: false };
+
+    let botToken = (overrideToken || "").trim();
+    if (!botToken) {
+      botToken = (await invoke<string | null>("get_secret", { key: TELEGRAM_TOKEN_SECRET_KEY })) || "";
+    }
+    if (!botToken.trim()) return { sent: false, error: "Telegram Bot Token not configured." };
+
+    await invoke("send_telegram_alert", {
+      botToken: botToken.trim(),
+      chatId,
+      title,
+      body,
+    });
+    return { sent: true };
+  } catch (err: any) {
+    return { sent: false, error: String(err?.message || err) };
+  }
+}
 
 interface PendingAlertItem {
   id: string;
@@ -86,6 +129,14 @@ async function ensureOsPermission(): Promise<boolean> {
 }
 
 export async function sendDesktopNotification(title: string, body: string): Promise<boolean> {
+  // On macOS (especially unbundled `tauri dev`), `osascript` reliably delivers banners to Notification Center
+  try {
+    const handled = await invoke<boolean>("send_os_notification", { title, body });
+    if (handled) return true;
+  } catch {
+    // Fall through to Tauri plugin / Web Notification API
+  }
+
   const granted = await ensureOsPermission();
   if (!granted) return false;
 
@@ -163,13 +214,14 @@ class DesktopNotificationWatcher {
         const prefix = item.client_label ? `${item.client_label}${accountSuffix}: ` : "";
         const body = `${prefix}${item.message || "Review recommended in Staggi."}`;
         await sendDesktopNotification(title, body);
+        await sendTelegramNotification(title, body);
       }
 
       if (unseen.length > 3) {
-        await sendDesktopNotification(
-          `Staggi Alerts (+${unseen.length - 3} more)`,
-          `${unseen.length} total account action alerts are waiting in Settings -> Alerts.`
-        );
+        const summaryTitle = `Staggi Alerts (+${unseen.length - 3} more)`;
+        const summaryBody = `${unseen.length} total account action alerts were detected by the scanner.`;
+        await sendDesktopNotification(summaryTitle, summaryBody);
+        await sendTelegramNotification(summaryTitle, summaryBody);
       }
 
       for (const item of unseen) {
