@@ -58,7 +58,11 @@
     if (typeof raw === "string") {
       try { return JSON.parse(raw); } catch { return null; }
     }
-    const obj = raw as Record<string, unknown>;
+    const outer = raw as Record<string, unknown>;
+    const obj =
+      outer.result && typeof outer.result === "object"
+        ? (outer.result as Record<string, unknown>)
+        : outer;
     if (obj.structuredContent && typeof obj.structuredContent === "object") {
       return obj.structuredContent;
     }
