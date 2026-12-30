@@ -6,6 +6,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.2.95] - 2026-12-30
+
+### Added
+- **Native OS Notifications (`desktopNotificationService.svelte.ts`, `tauri-plugin-notification`, `window.rs`)**:
+  - Background `desktopNotificationWatcher` polls unread account action alerts and dispatches native OS notifications (macOS Notification Center, Windows, Linux) with deduplicated ID tracking.
+  - Added **Test OS Notification** button in **Settings → Alerts**.
+- **1-Click Official Telegram Bot Integration (`SettingsNotificationsTab.svelte`)**:
+  - Added 1-click pairing (`Connect Telegram`) via `@staggi_bot` deep links, automatic status polling, **Disconnect**, and **Test Telegram** alert dispatch.
+- **Skill Authorized MCPs Autocomplete (`SettingsSkillsTab.svelte`)**:
+  - Added a searchable multi-select dropdown powered by `pluginsStore.mcps` with keyboard navigation (`ArrowUp`/`ArrowDown`/`Enter`/`Escape`) when creating or editing skills.
+- **List Search, Filtering & Pagination (`ListFilterToolbar.svelte`, `ListPaginationBar.svelte`)**:
+  - Added unified search, filter pills, and pagination across MCPs, Skills, Automations, Second Brain, and Alerts tabs.
+
+### Changed & Improved
+- **Dynamic MCP Tool Routing (`geminiService.ts`)**:
+  - Removed rigid regex/allowlist filtering on outbound/mutation MCP tools so the planner LLM always sees all active tools and decides dynamically from context.
+- **English UI & Empty Create Forms**:
+  - Standardized remaining hardcoded Portuguese UI strings, tooltips, placeholders, error messages, and tray menu labels to English.
+  - Ensured create forms in MCPs, Skills, and Automations start empty instead of pre-filling sample data.
+  - Marked built-in Instant View skills (`/today`, `/overview`, `/markets`, `/portfolios`, `/research`) as non-editable.
+
+---
+
 ## [0.2.90] - 2026-12-24
 
 ### Changed & Improved
