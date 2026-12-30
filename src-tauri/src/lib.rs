@@ -127,6 +127,11 @@ pub fn run() {
             }
 
             if let Some(window) = app.get_webview_window("main") {
+                #[cfg(target_os = "windows")]
+                {
+                    // Prevent Windows DWM from drawing a rectangular shadow/border around the rounded frameless window
+                    let _ = window.set_shadow(false);
+                }
                 #[cfg(target_os = "macos")]
                 {
                     let _ = window.set_content_protected(true);
