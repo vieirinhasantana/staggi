@@ -47,6 +47,7 @@
   } from "$lib/services/formatMessage";
   import { exportReportAsPdf, sendClientEmail } from "$lib/services/pdfExportService";
   import { toastStore } from "$lib/services/toastService.svelte";
+  import { memoryStore } from "$lib/services/memoryState.svelte";
   import { 
     Bot, 
     Sparkles, 
@@ -60,7 +61,12 @@
     User,
     Zap,
     ArrowUpRight,
-    Loader2
+    Loader2,
+    Pencil,
+    X,
+    RotateCcw,
+    ThumbsUp,
+    ThumbsDown
   } from "@lucide/svelte";
   import { t } from "$lib/i18n";
 
@@ -68,9 +74,72 @@
     message: ChatMessage;
     onAskPrompt?: (prompt: string) => void;
     onExecuteAction?: (action: AvailableAction, label?: string) => void;
+    onEditAndRerun?: (messageId: string, newText: string) => void;
+    onFeedback?: (messageId: string, rating: "up" | "down" | null, reason?: string) => void;
   }
 
-  let { message, onAskPrompt = () => {}, onExecuteAction = () => {} }: Props = $props();
+  let { message, onAskPrompt = () => {}, onExecuteAction = () => {}, onEditAndRerun, onFeedback }: Props = $props();
+
+  let isEditingUserMsg = $state(false);
+  let editDraft = $state("");
+  let showFeedbackPrompt = $state(false);
+  let feedbackReasonDraft = $state("");
+
+  let currentFeedback = $derived(
+    (message.metadata?.feedback as "up" | "down" | undefined) ?? null
+  );
+
+  function handleThumbUp() {
+    if (!onFeedback) return;
+    const next = currentFeedback === "up" ? null : "up";
+    showFeedbackPrompt = false;
+    onFeedback(message.id, next);
+  }
+
+  function handleThumbDown() {
+    if (!onFeedback) return;
+    if (currentFeedback === "down") {
+      showFeedbackPrompt = false;
+      onFeedback(message.id, null);
+    } else {
+      showFeedbackPrompt = true;
+      feedbackReasonDraft = "";
+      onFeedback(message.id, "down");
+    }
+  }
+
+  function saveFeedbackRule(reasonText: string) {
+    const clean = reasonText.trim();
+    if (!clean) {
+      showFeedbackPrompt = false;
+      return;
+    }
+    memoryStore.addMemory({
+      title: `Response feedback: ${clean.slice(0, 36)}`,
+      content: `Avoid this in future responses: ${clean}`,
+      category: "formatting",
+      tags: ["feedback"],
+      pinned: false,
+      active: true,
+      source: "user",
+    });
+    onFeedback?.(message.id, "down", clean);
+    showFeedbackPrompt = false;
+    feedbackReasonDraft = "";
+    toastStore.success("Saved to Second Brain", "Future responses will apply this preference.");
+  }
+
+  function startEditUserMsg() {
+    editDraft = message.text;
+    isEditingUserMsg = true;
+  }
+
+  function submitEditUserMsg() {
+    const trimmed = editDraft.trim();
+    if (!trimmed || !onEditAndRerun) return;
+    isEditingUserMsg = false;
+    onEditAndRerun(message.id, trimmed);
+  }
 
   let inlineOverview = $state<MarketOverviewData | null>(null);
   let inlineMeta = $state<StaggiDataMeta | null>(null);
@@ -490,7 +559,7 @@
   }
 </script>
 
-<div class="flex flex-col gap-1.5 {message.sender === 'user' ? 'items-end' : 'items-start'} animate-smooth-enter">
+<div class="group flex flex-col gap-1.5 {message.sender === 'user' ? 'items-end' : 'items-start'} animate-smooth-enter">
   <div class="flex items-center gap-1.5 px-2 text-[11px] text-zinc-400">
     {#if message.sender === 'user'}
       <span class="flex items-center gap-1 text-zinc-300 font-medium">
@@ -502,23 +571,141 @@
       </span>
     {/if}
     <span>• {message.time}</span>
+    {#if message.sender === 'user' && onEditAndRerun && !isEditingUserMsg}
+      <button
+        type="button"
+        onclick={startEditUserMsg}
+        title="Edit message and rerun"
+        class="opacity-0 group-hover:opacity-100 focus:opacity-100 ml-1 p-1 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-all cursor-pointer"
+      >
+        <Pencil class="w-3 h-3" />
+      </button>
+    {:else if message.sender !== 'user' && !message.isLoading && !message.isStreaming && message.text.trim().length > 0}
+      <button
+        type="button"
+        onclick={handleCopyText}
+        title={isCopied ? "Copied!" : "Copy response"}
+        class="{isCopied ? 'opacity-100 text-emerald-400' : 'opacity-0 group-hover:opacity-100 focus:opacity-100 text-zinc-400 hover:text-white'} ml-1 p-1 rounded-md hover:bg-white/[0.08] transition-all cursor-pointer"
+      >
+        {#if isCopied}
+          <Check class="w-3 h-3" />
+        {:else}
+          <Copy class="w-3 h-3" />
+        {/if}
+      </button>
+      {#if onFeedback}
+        <button
+          type="button"
+          onclick={handleThumbUp}
+          title="Helpful response"
+          class="{currentFeedback === 'up' ? 'opacity-100 text-emerald-400' : 'opacity-0 group-hover:opacity-100 focus:opacity-100 text-zinc-400 hover:text-white'} p-1 rounded-md hover:bg-white/[0.08] transition-all cursor-pointer"
+        >
+          <ThumbsUp class="w-3 h-3" />
+        </button>
+        <button
+          type="button"
+          onclick={handleThumbDown}
+          title="Needs improvement"
+          class="{currentFeedback === 'down' ? 'opacity-100 text-rose-400' : 'opacity-0 group-hover:opacity-100 focus:opacity-100 text-zinc-400 hover:text-white'} p-1 rounded-md hover:bg-white/[0.08] transition-all cursor-pointer"
+        >
+          <ThumbsDown class="w-3 h-3" />
+        </button>
+      {/if}
+    {/if}
   </div>
 
-  {#if message.sender === 'user'}
-    <div class="max-w-[85%] rounded-2xl rounded-tr-sm bg-white/[0.08] border border-white/[0.12] shadow-[0_2px_10px_rgba(0,0,0,0.25),inset_0_1px_0_0_rgba(255,255,255,0.08)] text-zinc-100 px-4 py-2.5 text-sm backdrop-blur-xl leading-relaxed select-text space-y-2">
-      <div>{message.text}</div>
-      {#if message.attachments && message.attachments.length > 0}
-        <div class="flex items-center gap-1.5 flex-wrap pt-1.5 border-t border-white/[0.08]">
-          {#each message.attachments as att (att.id)}
-            <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/[0.08] border border-white/[0.1] text-[11px] text-zinc-300">
-              <Paperclip class="w-3 h-3 text-white shrink-0" />
-              <span class="font-medium truncate max-w-[140px]">{att.name}</span>
-              <span class="text-[9px] text-zinc-400 font-sans">({att.sizeFormatted})</span>
-            </div>
-          {/each}
-        </div>
+  {#if showFeedbackPrompt && message.sender !== 'user'}
+    <div class="w-full flex flex-wrap items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#16161b] px-3 py-2 text-[11px]">
+      <span class="text-zinc-400 mr-1">Save preference to Second Brain:</span>
+      {#each ["Too verbose", "Missing table", "Wrong numbers"] as quickReason}
+        <button
+          type="button"
+          onclick={() => saveFeedbackRule(quickReason)}
+          class="px-2 py-0.5 rounded-md bg-white/[0.05] hover:bg-white/[0.12] border border-white/[0.08] text-zinc-200 transition-colors cursor-pointer"
+        >
+          {quickReason}
+        </button>
+      {/each}
+      <input
+        type="text"
+        bind:value={feedbackReasonDraft}
+        placeholder="Or type custom rule..."
+        onkeydown={(e) => {
+          if (e.key === "Enter" && feedbackReasonDraft.trim()) saveFeedbackRule(feedbackReasonDraft);
+          else if (e.key === "Escape") showFeedbackPrompt = false;
+        }}
+        class="flex-1 min-w-[140px] bg-black/40 border border-white/[0.1] rounded-md px-2 py-0.5 text-[11px] text-white placeholder:text-zinc-500 focus:outline-none focus:border-white/25"
+      />
+      {#if feedbackReasonDraft.trim()}
+        <button
+          type="button"
+          onclick={() => saveFeedbackRule(feedbackReasonDraft)}
+          class="px-2 py-0.5 rounded-md bg-white text-black font-semibold hover:bg-zinc-200 cursor-pointer"
+        >
+          Save
+        </button>
       {/if}
+      <button
+        type="button"
+        onclick={() => (showFeedbackPrompt = false)}
+        title="Close"
+        class="p-0.5 text-zinc-400 hover:text-white cursor-pointer"
+      >
+        <X class="w-3 h-3" />
+      </button>
     </div>
+  {/if}
+
+  {#if message.sender === 'user'}
+    {#if isEditingUserMsg}
+      <div class="w-full max-w-[85%] rounded-2xl rounded-tr-sm bg-[#18181d] border border-white/25 p-3 space-y-2 shadow-lg">
+        <textarea
+          bind:value={editDraft}
+          rows={3}
+          onkeydown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              submitEditUserMsg();
+            } else if (e.key === "Escape") {
+              isEditingUserMsg = false;
+            }
+          }}
+          class="w-full bg-black/30 border border-white/10 rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-white/30 resize-y"
+        ></textarea>
+        <div class="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onclick={() => (isEditingUserMsg = false)}
+            class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300 text-xs cursor-pointer"
+          >
+            <X class="w-3 h-3" /> Cancel
+          </button>
+          <button
+            type="button"
+            onclick={submitEditUserMsg}
+            disabled={!editDraft.trim()}
+            class="flex items-center gap-1 px-3 py-1 rounded-lg bg-white text-black hover:bg-zinc-200 disabled:opacity-40 text-xs font-semibold cursor-pointer"
+          >
+            <RotateCcw class="w-3 h-3" /> Save & Rerun
+          </button>
+        </div>
+      </div>
+    {:else}
+      <div class="max-w-[85%] rounded-2xl rounded-tr-sm bg-white/[0.08] border border-white/[0.12] shadow-[0_2px_10px_rgba(0,0,0,0.25),inset_0_1px_0_0_rgba(255,255,255,0.08)] text-zinc-100 px-4 py-2.5 text-sm backdrop-blur-xl leading-relaxed select-text space-y-2">
+        <div>{message.text}</div>
+        {#if message.attachments && message.attachments.length > 0}
+          <div class="flex items-center gap-1.5 flex-wrap pt-1.5 border-t border-white/[0.08]">
+            {#each message.attachments as att (att.id)}
+              <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/[0.08] border border-white/[0.1] text-[11px] text-zinc-300">
+                <Paperclip class="w-3 h-3 text-white shrink-0" />
+                <span class="font-medium truncate max-w-[140px]">{att.name}</span>
+                <span class="text-[9px] text-zinc-400 font-sans">({att.sizeFormatted})</span>
+              </div>
+            {/each}
+          </div>
+        {/if}
+      </div>
+    {/if}
   {:else}
     {#if message.analysisRun && (message.isLoading || message.analysisRun.status !== "completed")}
       <div class="w-full">
@@ -653,7 +840,7 @@
           <GenericTableChart rawMarkdown={cleanDisplayText} />
         {/if}
 
-        {#if auditedSource || (!message.isLoading && !message.isStreaming && message.text.length > 20)}
+        {#if auditedSource || isReportRequested}
           <div class="flex items-center justify-between pt-2 mt-1 border-t border-white/[0.04] text-[10px] text-zinc-400 gap-2 flex-nowrap">
             {#if auditedSource}
               <div class="flex items-center gap-1.5 min-w-0 truncate">
@@ -661,12 +848,12 @@
                 <span class="text-zinc-400 shrink-0">{t("common.auditedSource")}:</span>
                 <span class="text-zinc-200 font-medium truncate">{auditedSource}</span>
               </div>
-            {:else if message.text.trim().length > 0 || message.isStreaming}
+            {:else}
               <div></div>
             {/if}
 
-            <div class="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-              {#if isReportRequested}
+            {#if isReportRequested}
+              <div class="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
                 <button
                   type="button"
                   onclick={handleExportPdf}
@@ -676,23 +863,8 @@
                   <FileDown class="w-3 h-3 shrink-0" />
                   <span class="whitespace-nowrap">Download PDF</span>
                 </button>
-              {/if}
-
-              <button
-                type="button"
-                onclick={handleCopyText}
-                title="Copy message response"
-                class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/[0.03] hover:bg-white/[0.08] text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer text-[10px] whitespace-nowrap shrink-0"
-              >
-                {#if isCopied}
-                  <Check class="w-3 h-3 text-white shrink-0" />
-                  <span class="text-white text-[10px] whitespace-nowrap">Copied</span>
-                {:else if message.text.trim().length > 0 || message.isStreaming}
-                  <Copy class="w-3 h-3 shrink-0" />
-                  <span class="text-[10px] whitespace-nowrap">Copy</span>
-                {/if}
-              </button>
-            </div>
+              </div>
+            {/if}
           </div>
         {/if}
       </div>

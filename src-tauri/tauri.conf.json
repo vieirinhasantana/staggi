@@ -21,7 +21,7 @@
         "maximizable": false,
         "decorations": false,
         "transparent": true,
-        "shadow": false,
+        "shadow": true,
         "center": true,
         "alwaysOnTop": true,
         "contentProtected": false,

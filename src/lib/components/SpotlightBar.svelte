@@ -22,7 +22,8 @@
     FileAudio,
     Mic,
     MicOff,
-    Globe
+    Globe,
+    Square
   } from "@lucide/svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { onDestroy } from "svelte";
@@ -49,22 +50,47 @@
   interface Props {
     placeholder?: string;
     onSend?: (text: string, attachments?: AttachedFile[]) => void;
+    onStop?: () => void;
     onOpenSettings?: (tab?: "ai" | "gemini" | "mcps" | "skills" | "tasks") => void;
     disabled?: boolean;
+    isGenerating?: boolean;
     focusSeq?: number;
+    draftRequest?: { text: string; attachments?: AttachedFile[]; seq: number } | null;
+    onSlashMenuChange?: (open: boolean) => void;
   }
 
   let {
     placeholder = "Ask anything, search tickers or type / for skills...",
     onSend = () => {},
+    onStop = () => {},
     onOpenSettings = () => {},
     disabled = false,
-    focusSeq = 0
+    isGenerating = false,
+    focusSeq = 0,
+    draftRequest = null,
+    onSlashMenuChange = () => {}
   }: Props = $props();
 
   $effect(() => {
     if (focusSeq > 0) {
       setTimeout(() => textareaEl?.focus(), 20);
+    }
+  });
+
+  let lastDraftSeq = 0;
+  $effect(() => {
+    if (draftRequest && draftRequest.seq > lastDraftSeq) {
+      lastDraftSeq = draftRequest.seq;
+      inputVal = draftRequest.text;
+      attachedFiles = draftRequest.attachments ? [...draftRequest.attachments] : [];
+      dismissSlashMenu = false;
+      setTimeout(() => {
+        adjustHeight();
+        if (textareaEl) {
+          textareaEl.focus();
+          textareaEl.setSelectionRange(inputVal.length, inputVal.length);
+        }
+      }, 20);
     }
   });
 
@@ -393,25 +419,74 @@
 
   const BROWSER_SLASH_SKILL: SkillDefinition = {
     id: "builtin-browser",
-    name: "browser",
-    description: "Read the active browser tab (Chrome, Safari, Arc, Brave, Edge) and answer your question",
+    name: "Browser Tab Context",
+    description: "Captures your active browser tab (Chrome, Safari, Arc, Brave, Edge) and answers questions about it.",
     active: true,
-    mcpDependency: "",
+    mcpDependency: "Instant Context",
     systemPrompt: "",
   };
+
+  const REMEMBER_SLASH_SKILL: SkillDefinition = {
+    id: "builtin-remember",
+    name: "Save to Second Brain",
+    description: "Saves a persistent preference, formatting rule, or client directive into long-term memory (e.g. /remember Always use USD).",
+    active: true,
+    mcpDependency: "Second Brain",
+    systemPrompt: "",
+  };
+
+  const INSTANT_VIEW_SLUGS = new Set(["today", "overview", "markets", "portfolios", "research"]);
+
+  function getMcpAccessBadge(dep?: string): { label: string; isLocal: boolean; connected: boolean } {
+    const raw = (dep || "").trim();
+    if (!raw || /^(instant context|second brain|local)$/i.test(raw)) {
+      return { label: "Local (no MCP)", isLocal: true, connected: true };
+    }
+    const lower = raw.toLowerCase();
+    const matched = pluginsStore.mcps.find((m) => {
+      const mName = m.name.toLowerCase();
+      const mId = m.id.toLowerCase();
+      return (
+        lower.includes(mName) ||
+        mName.includes(lower.split("/")[0].trim()) ||
+        (lower.includes("yahoo") && (mId.includes("yahoo") || mName.includes("yahoo"))) ||
+        (lower.includes("staggi") && (mName.includes("staggi") || mId.includes("staggi"))) ||
+        (lower.includes("market intelligence") && (mName.includes("staggi") || mId.includes("staggi")))
+      );
+    });
+    return {
+      label: `MCP: ${raw}`,
+      isLocal: false,
+      connected: Boolean(matched?.active),
+    };
+  }
 
   let matchingSkills = $derived.by(() => {
     if (!isSlashCommandActive) return [];
     const q = slashQuery;
     const baseSkills = pluginsStore.activeSkills.length > 0 ? pluginsStore.activeSkills : pluginsStore.skills;
-    const skills = baseSkills.some((s) => getSkillSlug(s).toLowerCase() === "browser")
-      ? baseSkills
-      : [BROWSER_SLASH_SKILL, ...baseSkills];
+    let skills = [...baseSkills];
+    if (!skills.some((s) => getSkillSlug(s).toLowerCase() === "remember")) {
+      skills = [REMEMBER_SLASH_SKILL, ...skills];
+    }
+    if (!skills.some((s) => getSkillSlug(s).toLowerCase() === "browser")) {
+      skills = [BROWSER_SLASH_SKILL, ...skills];
+    }
     if (!q) return skills;
     return skills.filter(s => {
       const slug = getSkillSlug(s).toLowerCase();
       return slug.includes(q) || s.name.toLowerCase().includes(q) || (s.description && s.description.toLowerCase().includes(q));
     });
+  });
+
+  $effect(() => {
+    const open =
+      isSlashCommandActive &&
+      matchingSkills.length > 0 &&
+      !isRecordingMeeting &&
+      !isPreparingModels &&
+      !isTranscribingAudio;
+    onSlashMenuChange(open);
   });
 
   function selectSkill(skill: SkillDefinition) {
@@ -489,6 +564,7 @@
       }
       if (e.key === "Escape") {
         e.preventDefault();
+        e.stopPropagation();
         dismissSlashMenu = true;
         return;
       }
@@ -510,7 +586,7 @@
   ondragenter={(e) => { e.preventDefault(); isDraggingOver = true; }}
   ondragleave={(e) => { e.preventDefault(); isDraggingOver = false; }}
   ondrop={handleDrop}
-  class="win-surface-shadow relative z-30 w-full rounded-[28px] border transition-[box-shadow,border-color,background-color] duration-200 select-none cursor-grab active:cursor-grabbing {isDraggingOver ? 'border-white ring-2 ring-white/30 bg-[#141414]' : 'border-white/[0.14] ring-1 ring-white/[0.06] bg-[#121215]'} shadow-[0_4px_14px_rgba(0,0,0,0.42),0_10px_22px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_0_rgba(255,255,255,0.1)]"
+  class="relative z-30 w-full transition-colors duration-200 select-none cursor-grab active:cursor-grabbing {isDraggingOver ? 'bg-white/[0.08]' : 'bg-transparent'}"
 >
   {#if isDraggingOver}
     <div class="absolute inset-0 z-40 rounded-[28px] bg-[#0d0d0d]/95 border-2 border-dashed border-white/60 backdrop-blur-xl flex flex-col items-center justify-center gap-1.5 text-white pointer-events-none animate-fade-in">
@@ -541,7 +617,7 @@
             type="button"
             onclick={() => removeAttachedFile(file.id)}
             class="text-zinc-400 hover:text-white transition-colors cursor-pointer ml-0.5"
-            title="Remover anexo"
+            title="Remove attachment"
           >
             <X class="w-3 h-3" />
           </button>
@@ -701,15 +777,26 @@
         <Settings class="w-4 h-4" />
       </button>
 
-      <button
-        type="button"
-        onclick={handleSend}
-        disabled={(!inputVal.trim() && attachedFiles.length === 0) || disabled || isRecordingMeeting || isPreparingModels || isTranscribingAudio}
-        title={isRecordingMeeting ? "Stop live recording first" : disabled ? "Waiting for current response..." : "Send message"}
-        class="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black shadow-[0_2px_8px_rgba(0,0,0,0.25)] transition-all hover:bg-zinc-200 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white disabled:active:scale-100 cursor-pointer"
-      >
-        <ArrowUp class="h-4 w-4 stroke-[2.6]" />
-      </button>
+      {#if isGenerating && !inputVal.trim() && attachedFiles.length === 0}
+        <button
+          type="button"
+          onclick={onStop}
+          title="Stop execution"
+          class="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black shadow-[0_2px_8px_rgba(0,0,0,0.25)] transition-all hover:bg-zinc-200 active:scale-95 cursor-pointer"
+        >
+          <Square class="h-3.5 w-3.5 fill-current" />
+        </button>
+      {:else}
+        <button
+          type="button"
+          onclick={handleSend}
+          disabled={(!inputVal.trim() && attachedFiles.length === 0) || disabled || isRecordingMeeting || isPreparingModels || isTranscribingAudio}
+          title={isRecordingMeeting ? "Stop live recording first" : isGenerating ? "Add to queue" : "Send message"}
+          class="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black shadow-[0_2px_8px_rgba(0,0,0,0.25)] transition-all hover:bg-zinc-200 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white disabled:active:scale-100 cursor-pointer"
+        >
+          <ArrowUp class="h-4 w-4 stroke-[2.6]" />
+        </button>
+      {/if}
     </div>
   </div>
 
@@ -721,16 +808,18 @@
       <div class="flex items-center justify-between px-2 py-1 border-b border-white/[0.08] text-[11px] text-zinc-400">
         <span class="flex items-center gap-1.5 text-white font-semibold">
           <Zap class="w-3.5 h-3.5 text-white" />
-          Trigger Analytical Skill ({matchingSkills.length})
+          Commands & Skills ({matchingSkills.length})
         </span>
         <span class="text-[10px] text-zinc-500 font-sans">
-          Navigate with ↑↓ • Enter or Tab to select
+          ↑↓ Navigate • ↵ or Tab to select
         </span>
       </div>
 
-      <div class="max-h-60 overflow-y-auto space-y-1 p-1">
+      <div class="max-h-64 overflow-y-auto space-y-1 p-1">
         {#each matchingSkills as skill, idx}
           {@const slug = getSkillSlug(skill)}
+          {@const isInstant = INSTANT_VIEW_SLUGS.has(slug.toLowerCase())}
+          {@const mcpBadge = getMcpAccessBadge(skill.mcpDependency)}
           <div
             role="button"
             tabindex="0"
@@ -740,28 +829,42 @@
               if (e.key === "Enter" || e.key === " ") selectSkill(skill);
             }}
             class="flex items-start justify-between p-2.5 rounded-xl transition-all cursor-pointer {selectedSlashIndex === idx
-              ? 'bg-transparent border border-white/40 text-white shadow-sm'
+              ? 'bg-white/[0.06] border border-white/40 text-white shadow-sm'
               : 'hover:bg-white/[0.05] border border-transparent text-zinc-300'}"
           >
-            <div class="space-y-0.5 min-w-0 flex-1">
-              <div class="flex items-center gap-2">
+            <div class="space-y-1 min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
                 <span class="px-2 py-0.5 rounded-md text-[11px] font-bold {selectedSlashIndex === idx ? 'bg-white text-[#0d0d0d] shadow-sm' : 'bg-transparent border border-white/25 text-white'}">
                   /{slug}
                 </span>
-                <span class="font-semibold text-xs text-zinc-200 truncate">{skill.name}</span>
-                {#if skill.mcpDependency}
-                  <span class="text-[9px] px-1.5 py-0.5 rounded bg-white/[0.04] text-zinc-400 border border-white/[0.06]">
-                    {skill.mcpDependency}
-                  </span>
-                {/if}
+                <span class="font-semibold text-xs text-zinc-100 truncate">{skill.name}</span>
+                <span class="text-[9px] px-1.5 py-0.5 rounded border {isInstant ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' : 'bg-violet-500/10 text-violet-300 border-violet-500/30'}">
+                  {isInstant ? 'Instant View' : 'AI Skill'}
+                </span>
               </div>
-              <p class="text-[11px] text-zinc-400 font-sans truncate pl-0.5">
+              <p class="text-[11px] text-zinc-400 font-sans leading-snug line-clamp-2 pl-0.5">
                 {skill.description}
               </p>
+              <div class="flex items-center gap-1.5 pl-0.5 pt-0.5 text-[10px]">
+                <span
+                  class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border {mcpBadge.isLocal
+                    ? 'bg-white/[0.03] text-zinc-400 border-white/[0.08]'
+                    : mcpBadge.connected
+                      ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25'
+                      : 'bg-amber-500/10 text-amber-300 border-amber-500/25'}"
+                  title={mcpBadge.isLocal ? "Runs locally without external MCP" : mcpBadge.connected ? "Required MCP is active" : "Required MCP is inactive or not connected"}
+                >
+                  <Server class="w-2.5 h-2.5 shrink-0" />
+                  <span>{mcpBadge.label}</span>
+                  {#if !mcpBadge.isLocal}
+                    <span class="text-[9px] opacity-80">• {mcpBadge.connected ? 'Active' : 'Offline'}</span>
+                  {/if}
+                </span>
+              </div>
             </div>
             {#if selectedSlashIndex === idx}
               <span class="text-[10px] text-white/70 font-sans self-center pl-2 shrink-0">
-                ↵ Enter
+                ↵ Select
               </span>
             {/if}
           </div>

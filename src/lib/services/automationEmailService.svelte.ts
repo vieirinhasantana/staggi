@@ -90,17 +90,17 @@ class AutomationEmailService {
       SUCCESS: {
         badge_bg: "#dcfce7",
         badge_text: "#16a34a",
-        label: "MONITORAMENTO ATIVO",
+        label: "ACTIVE MONITORING",
       },
       WARNING: {
         badge_bg: "#fef3c7",
         badge_text: "#d97706",
-        label: "AÇÃO RECOMENDADA",
+        label: "ACTION RECOMMENDED",
       },
       ALERT: {
         badge_bg: "#fee2e2",
         badge_text: "#dc2626",
-        label: "ALERTA DE RISCO DETECTADO",
+        label: "RISK ALERT DETECTED",
       },
     };
     const stInfo = statusMap[status] || statusMap.SUCCESS;
@@ -111,11 +111,11 @@ class AutomationEmailService {
 
     const emailTitle =
       status === "ALERT" || status === "WARNING"
-        ? `[${status === "ALERT" ? "ALERTA" : "ATENÇÃO"}] Staggi Wealth • ${task.name}`
+        ? `[${status === "ALERT" ? "ALERT" : "WARNING"}] Staggi Wealth • ${task.name}`
         : `Staggi Wealth • ${task.name}`;
 
     return `<!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -405,7 +405,7 @@ Staggi Wealth Management • advisory@staggi.com.br
           "send_automation_report_email",
           {
             automation_name: task.name,
-            summary: task.description || `Relatório de acompanhamento patrimonial: ${task.name}`,
+            summary: task.description || `Wealth monitoring report: ${task.name}`,
             details: resultText,
             recipient_email: recipient,
             status,
@@ -416,7 +416,7 @@ Staggi Wealth Management • advisory@staggi.com.br
           throw new Error(mcpResult.error.message || JSON.stringify(mcpResult.error));
         }
         if (mcpResult?.result?.isError) {
-          const errText = mcpResult.result.content?.[0]?.text || "Erro retornado pela ferramenta de e-mail";
+          const errText = mcpResult.result.content?.[0]?.text || "Error returned by the email tool";
           throw new Error(errText);
         }
 
@@ -425,7 +425,7 @@ Staggi Wealth Management • advisory@staggi.com.br
           status: "sent",
           recipient,
           mode: "mcp",
-          message: `E-mail formal enviado com sucesso via ${mcpWithEmail.name} para ${recipient}.`,
+          message: `Formal email sent successfully via ${mcpWithEmail.name} to ${recipient}.`,
           htmlContent,
         };
       } catch (err: any) {
@@ -438,7 +438,7 @@ Staggi Wealth Management • advisory@staggi.com.br
 
     // 2. Local simulated dispatch (or when MCP is not available)
     console.info(
-      `[AutomationEmailService] Relatório formatado pronto para ${recipient} (Modo Simulado / Registro Interno).`
+      `[AutomationEmailService] Formatted report ready for ${recipient} (Simulated Mode / Internal Log).`
     );
 
     return {
@@ -446,7 +446,7 @@ Staggi Wealth Management • advisory@staggi.com.br
       status: "simulated",
       recipient,
       mode: "simulated",
-      message: `Relatório de ${task.name} preparado e formatado no padrão institucional para ${recipient}.`,
+      message: `${task.name} report prepared and formatted in institutional standard for ${recipient}.`,
       htmlContent,
     };
   }

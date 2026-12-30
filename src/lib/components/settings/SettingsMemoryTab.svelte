@@ -11,6 +11,33 @@
   import { memoryStore } from "$lib/services/memoryState.svelte";
   import { toastStore } from "$lib/services/toastService.svelte";
   import type { MemoryItem } from "$lib/types";
+  import ListFilterToolbar from "./ListFilterToolbar.svelte";
+  import ListPaginationBar from "./ListPaginationBar.svelte";
+
+  let memorySearch = $state("");
+  let memoryFilter = $state("all");
+  let memoryPage = $state(1);
+  const MEMORY_PAGE_SIZE = 6;
+
+  let filteredMemories = $derived.by(() => {
+    const q = memorySearch.trim().toLowerCase();
+    return memoryStore.memories.filter((m) => {
+      if (memoryFilter === "pinned" && !m.pinned) return false;
+      if (memoryFilter === "active" && !m.active) return false;
+      if (memoryFilter === "formatting" && m.category !== "formatting") return false;
+      if (memoryFilter === "valuation" && m.category !== "valuation") return false;
+      if (!q) return true;
+      return (
+        m.title.toLowerCase().includes(q) ||
+        m.content.toLowerCase().includes(q) ||
+        m.tags.some((tg) => tg.toLowerCase().includes(q))
+      );
+    });
+  });
+
+  let pagedMemories = $derived(
+    filteredMemories.slice((memoryPage - 1) * MEMORY_PAGE_SIZE, memoryPage * MEMORY_PAGE_SIZE)
+  );
 
   interface Props {
     onScrollToTop?: () => void;
@@ -272,7 +299,23 @@
         </button>
       </div>
     {:else}
-      {#each memoryStore.memories as mem (mem.id)}
+      <ListFilterToolbar
+        bind:searchQuery={memorySearch}
+        bind:activeFilter={memoryFilter}
+        placeholder="Search Second Brain by title, rule, or tag..."
+        filters={[
+          { id: "all", label: "All" },
+          { id: "pinned", label: "Pinned" },
+          { id: "active", label: "Active" },
+          { id: "formatting", label: "Formatting" },
+          { id: "valuation", label: "Valuation" },
+        ]}
+        onFilterChange={() => (memoryPage = 1)}
+      />
+      {#if pagedMemories.length === 0}
+        <div class="text-center py-6 text-xs text-zinc-500">No guidelines match your filter.</div>
+      {/if}
+      {#each pagedMemories as mem (mem.id)}
         <div
           class="p-4 rounded-2xl bg-[#262626]/90 hover:bg-[#262626] border transition-all space-y-3 {mem.active
             ? 'border-white/[0.08] hover:border-pink-500/35 shadow-sm'
@@ -364,4 +407,6 @@
       {/each}
     {/if}
   </div>
+
+  <ListPaginationBar bind:currentPage={memoryPage} totalItems={filteredMemories.length} pageSize={MEMORY_PAGE_SIZE} />
 </div>

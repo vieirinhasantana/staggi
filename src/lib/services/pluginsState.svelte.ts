@@ -111,7 +111,7 @@ const DEFAULT_SKILLS: SkillDefinition[] = [
     slug: "today",
     mcpDependency: "staggi-portfolio / Market Intelligence",
     active: true,
-    description: "Mini dashboard de início do dia: clientes prioritários para atacar, resumo dos mercados e próximos eventos.",
+    description: "Morning advisor dashboard: priority clients to contact, market summary, and upcoming events.",
     systemPrompt: ""
   },
   {
@@ -120,7 +120,7 @@ const DEFAULT_SKILLS: SkillDefinition[] = [
     slug: "overview",
     mcpDependency: "Market Intelligence",
     active: true,
-    description: "Exibe resumo de mercado, prioridades do assessor, notícias e drivers macro inline no chat.",
+    description: "Opens an inline summary of market regime, advisor priorities, news, and macro drivers.",
     systemPrompt: ""
   },
   {
@@ -129,7 +129,7 @@ const DEFAULT_SKILLS: SkillDefinition[] = [
     slug: "markets",
     mcpDependency: "Market Intelligence",
     active: true,
-    description: "Exibe watchlist, cotações e gráfico histórico de ativos inline no chat.",
+    description: "Opens an inline watchlist with live quotes and historical price/candle charts.",
     systemPrompt: ""
   },
   {
@@ -138,7 +138,7 @@ const DEFAULT_SKILLS: SkillDefinition[] = [
     slug: "portfolios",
     mcpDependency: "staggi-portfolio",
     active: true,
-    description: "Exibe carteiras, alocação, posições e checklist de análise inline no chat.",
+    description: "Opens inline client portfolios with allocations, holdings, and analysis checklist.",
     systemPrompt: ""
   },
   {
@@ -147,16 +147,16 @@ const DEFAULT_SKILLS: SkillDefinition[] = [
     slug: "research",
     mcpDependency: "Market Intelligence",
     active: true,
-    description: "Exibe histórias de notícias, macro drivers e calendário econômico inline no chat.",
+    description: "Opens inline market news stories, macro drivers, and economic calendar.",
     systemPrompt: ""
   },
   {
     id: "skill-pitchbook",
-    name: "One-Pager & Pitchbook Institucional",
+    name: "Institutional One-Pager & Pitchbook",
     slug: "pitchbook",
     mcpDependency: "Yahoo Finance / MCP",
     active: true,
-    description: "Estrutura um relatório executivo One-Pager de tese de investimento (Tese Central, Catalisadores, Riscos e Múltiplos) pronto para apresentação ao cliente.",
+    description: "Builds a client-ready One-Pager investment thesis (Core Thesis, Moat, Catalysts, Risks & Multiples).",
     systemPrompt: `DIRETIVA DA SKILL /pitchbook — ONE-PAGER INSTITUCIONAL:
 Quando o usuário acionar /pitchbook ou solicitar um pitchbook/one-pager para um ativo ou carteira:
 1. Estruture a resposta estritamente no padrão executivo de One-Pager de Investment Banking / Wealth Management:
@@ -170,11 +170,11 @@ Quando o usuário acionar /pitchbook ou solicitar um pitchbook/one-pager para um
   },
   {
     id: "skill-meeting",
-    name: "Ata Fiduciária & Memória de Reunião",
+    name: "Meeting Minutes & Fiduciary Memory",
     slug: "reuniao",
     mcpDependency: "staggi-portfolio / Meetings",
     active: true,
-    description: "Escuta reuniões presenciais e remotas (captura dupla: microfone + saída de áudio do PC), transcreve localmente com NVIDIA Parakeet TDT v3 + diarização Sortformer e extrai ata fiduciária e tasks por participante.",
+    description: "Transcribes live or recorded meetings locally (Parakeet TDT v3 + speaker diarization) and extracts minutes and action items.",
     systemPrompt: `DIRETIVA DA SKILL /reuniao — ATA, TASKS POR PESSOA & MEMÓRIA FIDUCIÁRIA DE REUNIÃO:
 Quando o usuário acionar /reuniao ou solicitar escutar, gravar, processar ou converter reuniões/áudios em tasks:
 1. CAPTURA DUPLA NATIVA & TRANSCRIÇÃO LOCAL (PARAKEET TDT v3 + SORTFORMER):
@@ -198,11 +198,11 @@ Quando o usuário acionar /reuniao ou solicitar escutar, gravar, processar ou co
   },
   {
     id: "skill-trade-basket",
-    name: "Cesta de Trade Ideas & Proposta Multi-Ativo",
+    name: "Trade Ideas & Multi-Asset Proposal",
     slug: "proposta",
     mcpDependency: "staggi-portfolio / Trade Ideas",
     active: true,
-    description: "Montagem flexível de propostas de investimento personalizadas pelo assessor: somente compras, somente vendas, rotação estratégica (par de ativos) ou cestas multi-ativo.",
+    description: "Builds custom client trade proposals: buys only, sells only, pair rotations, or multi-asset baskets with suitability checks.",
     systemPrompt: `DIRETIVA DA SKILL /proposta — CESTA DE TRADE IDEAS & PROPOSTA DE INVESTIMENTO:
 Quando o usuário acionar /proposta ou solicitar envio/montagem de trade ideas para um cliente:
 1. TOTAL FLEXIBILIDADE DE COMPOSIÇÃO:
@@ -222,11 +222,11 @@ Quando o usuário acionar /proposta ou solicitar envio/montagem de trade ideas p
   },
   {
     id: "skill-quant-lookthrough",
-    name: "Motor Quantitativo, Fronteira Eficiente & Look-Through",
+    name: "Quant, Efficient Frontier & Look-Through",
     slug: "quant",
     mcpDependency: "staggi-portfolio / Quant & Look-Through",
     active: true,
-    description: "Abre holdings de Fundos/ETFs (Enquadramento Real e Dupla Exposição ex: Fundo + NVDA), calcula Fronteira Eficiente de Markowitz, métricas isoladas do ativo e ganhos/dividendos por trade (YoC e XIRR).",
+    description: "Inspects fund/ETF look-through holdings (overlap & compliance), Markowitz Efficient Frontier, asset risk metrics, and XIRR/YoC.",
     systemPrompt: `DIRETIVA DA SKILL /quant — ANÁLISE QUANTITATIVA, FRONTEIRA EFICIENTE, TRADES & LOOK-THROUGH:
 Quando o usuário acionar /quant ou perguntar sobre enquadramento real de fundos, dupla exposição/concentração, fronteira eficiente, métricas isoladas de ativo ou retorno de trades com dividendos:
 1. ENQUADRAMENTO REAL POR LOOK-THROUGH & DUPLA EXPOSIÇÃO:
@@ -519,7 +519,7 @@ class PluginsStore {
   async startOAuth2Flow(mcpId: string): Promise<boolean> {
     const mcp = this.mcps.find(m => m.id === mcpId);
     if (!mcp) {
-      throw new Error("Servidor MCP não encontrado.");
+      throw new Error("MCP server not found.");
     }
 
     const oauth: McpOAuth2Config = { ...(mcp.oauth2 || {}) } as McpOAuth2Config;
@@ -654,12 +654,12 @@ class PluginsStore {
     const callbackResult = await loopbackPromise;
 
     if (!callbackResult.success || !callbackResult.code) {
-      const err = callbackResult.error_description || callbackResult.error || "Nenhum código de autorização retornado.";
+      const err = callbackResult.error_description || callbackResult.error || "No authorization code returned.";
       throw new Error(err);
     }
 
     if (callbackResult.state && callbackResult.state !== state) {
-      throw new Error("Parâmetro 'state' inválido retornado pelo provedor OAuth (CSRF mismatch).");
+      throw new Error("Invalid 'state' parameter returned by OAuth provider (CSRF mismatch).");
     }
 
     // Exchange authorization code for tokens using PKCE verifier
@@ -702,7 +702,7 @@ class PluginsStore {
   async submitManualOAuth2Code(mcpId: string, codeOrUrl: string): Promise<boolean> {
     const mcp = this.mcps.find(m => m.id === mcpId);
     if (!mcp || !mcp.oauth2) {
-      throw new Error("Configuração OAuth 2.1 não encontrada.");
+      throw new Error("OAuth 2.1 configuration not found.");
     }
 
     const oauth = mcp.oauth2;
@@ -728,7 +728,7 @@ class PluginsStore {
     });
 
     if (!tokenResult.success || !tokenResult.access_token) {
-      throw new Error(tokenResult.error_description || tokenResult.error || "Falha ao trocar código de autorização.");
+      throw new Error(tokenResult.error_description || tokenResult.error || "Failed to exchange authorization code.");
     }
 
     const expiresAt = tokenResult.expires_in
@@ -754,7 +754,7 @@ class PluginsStore {
   async refreshOAuth2Token(mcpId: string): Promise<boolean> {
     const mcp = this.mcps.find(m => m.id === mcpId);
     if (!mcp || !mcp.oauth2?.refreshToken) {
-      throw new Error("Nenhum refresh token disponível para este servidor.");
+      throw new Error("No refresh token available for this server.");
     }
 
     const oauth = mcp.oauth2;

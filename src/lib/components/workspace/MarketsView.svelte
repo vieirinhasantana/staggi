@@ -28,7 +28,7 @@
   let { overview, onOpenDrawer, onExecuteAction }: Props = $props();
 
   let activeSubTab = $state<"chart" | "calendar" | "strength">("chart");
-  let selectedSymbol = $state("PETR4");
+  let selectedSymbol = $state("");
   let selectedQuote = $state<NormalizedQuote | null>(null);
   let selectedSeries = $state<NormalizedTimeSeries | null>(null);
   let selectedDriver = $state<AssetDriverSummary | null>(null);
@@ -57,7 +57,15 @@
   let assetRequestSeq = 0;
 
   $effect(() => {
-    loadAsset(selectedSymbol, rangeKey);
+    if (!selectedSymbol && watchlist.length > 0) {
+      selectedSymbol = watchlist[0].instrument.symbol;
+    }
+  });
+
+  $effect(() => {
+    if (selectedSymbol) {
+      loadAsset(selectedSymbol, rangeKey);
+    }
   });
 
   async function loadAsset(symbol: string, range: string) {

@@ -6,11 +6,45 @@
     Save,
     Trash2,
     RotateCcw,
+    ChevronDown,
+    Check,
+    Server,
   } from "@lucide/svelte";
   import { pluginsStore, getSkillSlug } from "$lib/services/pluginsState.svelte";
   import { toastStore } from "$lib/services/toastService.svelte";
   import type { SkillDefinition } from "$lib/types";
   import { t } from "$lib/i18n";
+  import ListFilterToolbar from "./ListFilterToolbar.svelte";
+  import ListPaginationBar from "./ListPaginationBar.svelte";
+
+  let skillSearch = $state("");
+  let skillFilter = $state("all");
+  let skillPage = $state(1);
+  const SKILL_PAGE_SIZE = 6;
+  const INSTANT_VIEW_SLUGS = new Set(["today", "overview", "markets", "portfolios", "research"]);
+
+  let filteredSkills = $derived.by(() => {
+    const q = skillSearch.trim().toLowerCase();
+    return pluginsStore.skills.filter((s) => {
+      const slug = getSkillSlug(s).toLowerCase();
+      const isInstant = INSTANT_VIEW_SLUGS.has(slug);
+      if (skillFilter === "active" && !s.active) return false;
+      if (skillFilter === "inactive" && s.active) return false;
+      if (skillFilter === "instant" && !isInstant) return false;
+      if (skillFilter === "ai" && isInstant) return false;
+      if (!q) return true;
+      return (
+        s.name.toLowerCase().includes(q) ||
+        slug.includes(q) ||
+        (s.description || "").toLowerCase().includes(q) ||
+        (s.mcpDependency || "").toLowerCase().includes(q)
+      );
+    });
+  });
+
+  let pagedSkills = $derived(
+    filteredSkills.slice((skillPage - 1) * SKILL_PAGE_SIZE, skillPage * SKILL_PAGE_SIZE)
+  );
 
   interface Props {
     onScrollToTop?: () => void;
@@ -24,8 +58,91 @@
   let editName = $state("");
   let editSlug = $state("");
   let editDesc = $state("");
-  let editMcp = $state("mcp-yahoo-finance");
+  let editMcp = $state("");
   let editPrompt = $state("");
+
+  let mcpDropdownOpen = $state(false);
+  let mcpActiveIndex = $state(0);
+
+  let selectedMcpTokens = $derived.by(() =>
+    editMcp
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0 && s.toLowerCase() !== "none")
+  );
+
+  let mcpSearchQuery = $derived.by(() => {
+    const parts = editMcp.split(",");
+    return (parts[parts.length - 1] ?? "").trim().toLowerCase();
+  });
+
+  let filteredMcpSuggestions = $derived.by(() => {
+    const q = mcpSearchQuery;
+    const all = pluginsStore.mcps;
+    if (!q || q === "none") return all;
+    // If the trailing token already matches an exact selected MCP name, show all options
+    const exactMatch = all.some((m) => m.name.toLowerCase() === q);
+    if (exactMatch) return all;
+    return all.filter(
+      (m) =>
+        m.name.toLowerCase().includes(q) ||
+        m.id.toLowerCase().includes(q) ||
+        (m.desc || "").toLowerCase().includes(q)
+    );
+  });
+
+  function isMcpSelected(name: string): boolean {
+    const lower = name.toLowerCase();
+    return selectedMcpTokens.some((t) => t.toLowerCase() === lower);
+  }
+
+  function toggleMcpSuggestion(name: string) {
+    const lower = name.toLowerCase();
+    // Drop any partial trailing query that isn't an already-confirmed MCP name
+    const parts = editMcp
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0 && s.toLowerCase() !== "none");
+    const confirmed = parts.filter((p, idx) => {
+      if (idx < parts.length - 1) return true;
+      return pluginsStore.mcps.some((m) => m.name.toLowerCase() === p.toLowerCase());
+    });
+
+    const exists = confirmed.some((t) => t.toLowerCase() === lower);
+    const next = exists
+      ? confirmed.filter((t) => t.toLowerCase() !== lower)
+      : [...confirmed, name];
+
+    editMcp = next.join(", ");
+    mcpActiveIndex = 0;
+  }
+
+  function handleMcpKeydown(e: KeyboardEvent) {
+    if (!mcpDropdownOpen && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      mcpDropdownOpen = true;
+      mcpActiveIndex = 0;
+      return;
+    }
+    if (!mcpDropdownOpen) return;
+
+    const list = filteredMcpSuggestions;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (list.length > 0) mcpActiveIndex = (mcpActiveIndex + 1) % list.length;
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (list.length > 0) mcpActiveIndex = (mcpActiveIndex - 1 + list.length) % list.length;
+    } else if (e.key === "Enter") {
+      if (list.length > 0 && list[mcpActiveIndex]) {
+        e.preventDefault();
+        toggleMcpSuggestion(list[mcpActiveIndex].name);
+      }
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      mcpDropdownOpen = false;
+    }
+  }
 
   function startEditSkill(skill: SkillDefinition) {
     editingSkillId = skill.id;
@@ -44,12 +161,8 @@
     editName = "";
     editSlug = "";
     editDesc = "";
-    editMcp = "mcp-yahoo-finance";
-    editPrompt = `# Specialized Skill Directives
-You are Staggi's specialized financial intelligence advisor.
-1. Outline reasoning steps and verified data checkpoints here.
-2. Define formulas, valuation metrics, and fiduciary guardrails.
-3. Structure output in executive markdown tables and summaries.`;
+    editMcp = "";
+    editPrompt = "";
     onScrollToTop?.();
   }
 
@@ -220,19 +333,134 @@ You are Staggi's specialized financial intelligence advisor.
             class="w-full rounded-xl bg-[#282828] border border-white/[0.1] px-3 py-2 text-zinc-100 focus:outline-none"
           />
         </div>
-        <div class="space-y-1">
-          <label
-            for="edit-skill-mcp"
-            class="text-[10px] text-zinc-400 uppercase"
-            >{t("settings.skills.authorizedMcpsLabel")}</label
-          >
-          <input
-            id="edit-skill-mcp"
-            type="text"
-            bind:value={editMcp}
-            placeholder={t("settings.skills.authorizedMcpsPlaceholder")}
-            class="w-full rounded-xl bg-[#282828] border border-white/[0.1] px-3 py-2 text-zinc-100 focus:outline-none"
-          />
+        <div class="space-y-1 relative">
+          <div class="flex items-center justify-between">
+            <label
+              for="edit-skill-mcp"
+              class="text-[10px] text-zinc-400 uppercase"
+              >{t("settings.skills.authorizedMcpsLabel")}</label
+            >
+            {#if selectedMcpTokens.length > 0}
+              <span class="text-[9px] text-violet-400">
+                {selectedMcpTokens.length} selected
+              </span>
+            {/if}
+          </div>
+          <div class="relative">
+            <input
+              id="edit-skill-mcp"
+              type="text"
+              bind:value={editMcp}
+              onfocus={() => {
+                mcpDropdownOpen = true;
+                mcpActiveIndex = 0;
+              }}
+              oninput={() => {
+                mcpDropdownOpen = true;
+                mcpActiveIndex = 0;
+              }}
+              onblur={() => {
+                mcpDropdownOpen = false;
+              }}
+              onkeydown={handleMcpKeydown}
+              autocomplete="off"
+              placeholder={t("settings.skills.authorizedMcpsPlaceholder")}
+              class="w-full rounded-xl bg-[#282828] border border-white/[0.1] pl-3 pr-8 py-2 text-zinc-100 focus:outline-none focus:border-violet-500/50"
+            />
+            <button
+              type="button"
+              tabindex={-1}
+              title="Toggle available MCP servers"
+              onmousedown={(e) => {
+                e.preventDefault();
+                mcpDropdownOpen = !mcpDropdownOpen;
+                mcpActiveIndex = 0;
+              }}
+              class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
+            >
+              <ChevronDown
+                class="w-3.5 h-3.5 transition-transform {mcpDropdownOpen ? 'rotate-180' : ''}"
+              />
+            </button>
+          </div>
+
+          {#if mcpDropdownOpen}
+            <div
+              role="listbox"
+              aria-label="Available MCP servers"
+              class="absolute left-0 right-0 top-full mt-1 z-30 rounded-xl bg-[#1a1a1a] border border-white/[0.14] shadow-2xl overflow-hidden"
+            >
+              <div class="px-2.5 py-1.5 border-b border-white/[0.06] flex items-center justify-between text-[10px] text-zinc-400">
+                <span class="flex items-center gap-1">
+                  <Server class="w-3 h-3 text-violet-400" />
+                  Available MCPs ({filteredMcpSuggestions.length})
+                </span>
+                {#if editMcp.trim()}
+                  <button
+                    type="button"
+                    onmousedown={(e) => {
+                      e.preventDefault();
+                      editMcp = "";
+                    }}
+                    class="text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                {/if}
+              </div>
+              <div class="max-h-44 overflow-y-auto py-1">
+                {#if filteredMcpSuggestions.length === 0}
+                  <div class="px-3 py-2 text-[11px] text-zinc-500 text-center">
+                    No matching MCP servers found
+                  </div>
+                {:else}
+                  {#each filteredMcpSuggestions as mcp, idx (mcp.id)}
+                    {@const selected = isMcpSelected(mcp.name)}
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      onmousedown={(e) => {
+                        e.preventDefault();
+                        toggleMcpSuggestion(mcp.name);
+                      }}
+                      onmouseenter={() => {
+                        mcpActiveIndex = idx;
+                      }}
+                      class="w-full px-3 py-1.5 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer {idx === mcpActiveIndex ? 'bg-violet-500/20 text-zinc-100' : 'text-zinc-300 hover:bg-white/[0.06]'}"
+                    >
+                      <div class="min-w-0 flex items-center gap-2">
+                        <span
+                          class="w-1.5 h-1.5 rounded-full shrink-0 {mcp.active ? 'bg-emerald-400' : 'bg-zinc-500'}"
+                          title={mcp.active ? 'Active' : 'Disabled'}
+                        ></span>
+                        <div class="min-w-0">
+                          <div class="text-[11px] font-medium truncate">
+                            {mcp.name}
+                          </div>
+                          {#if mcp.desc}
+                            <div class="text-[9px] text-zinc-500 truncate">
+                              {mcp.desc}
+                            </div>
+                          {/if}
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <span
+                          class="text-[9px] px-1.5 py-0.5 rounded bg-white/[0.05] text-zinc-400"
+                        >
+                          {mcp.active ? "Active" : "Disabled"}
+                        </span>
+                        {#if selected}
+                          <Check class="w-3.5 h-3.5 text-violet-400" />
+                        {/if}
+                      </div>
+                    </button>
+                  {/each}
+                {/if}
+              </div>
+            </div>
+          {/if}
         </div>
       </div>
 
@@ -321,8 +549,28 @@ You are Staggi's specialized financial intelligence advisor.
       </div>
     {/if}
 
-    {#each pluginsStore.skills as skill (skill.id)}
+    {#if pluginsStore.skills.length > 0}
+      <ListFilterToolbar
+        bind:searchQuery={skillSearch}
+        bind:activeFilter={skillFilter}
+        placeholder="Search skills by name, /command, or MCP..."
+        filters={[
+          { id: "all", label: "All" },
+          { id: "ai", label: "AI Skills" },
+          { id: "instant", label: "Instant Views" },
+          { id: "active", label: "Active" },
+          { id: "inactive", label: "Inactive" },
+        ]}
+        onFilterChange={() => (skillPage = 1)}
+      />
+      {#if pagedSkills.length === 0}
+        <div class="text-center py-6 text-xs text-zinc-500">No skills match your filter.</div>
+      {/if}
+    {/if}
+
+    {#each pagedSkills as skill (skill.id)}
       {@const slug = getSkillSlug(skill)}
+      {@const isInstant = INSTANT_VIEW_SLUGS.has(slug.toLowerCase())}
       <div
         class="p-4 rounded-2xl bg-[#262626]/90 hover:bg-[#262626] border transition-all space-y-3 {skill.active
           ? 'border-white/[0.08] hover:border-violet-500/35 shadow-sm'
@@ -331,9 +579,9 @@ You are Staggi's specialized financial intelligence advisor.
         <div class="flex items-start justify-between gap-4">
           <div class="flex items-start gap-3 min-w-0">
             <div
-              class="h-9 w-9 rounded-xl bg-violet-500/15 border border-violet-500/25 flex items-center justify-center text-violet-300 shrink-0 mt-0.5"
+              class="h-9 w-9 rounded-xl {isInstant ? 'bg-emerald-500/15 border-emerald-500/25 text-emerald-300' : 'bg-violet-500/15 border-violet-500/25 text-violet-300'} border flex items-center justify-center shrink-0 mt-0.5"
             >
-              <Zap class="w-4 h-4 text-violet-400" />
+              <Zap class="w-4 h-4 {isInstant ? 'text-emerald-400' : 'text-violet-400'}" />
             </div>
             <div class="space-y-1.5 min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
@@ -342,15 +590,22 @@ You are Staggi's specialized financial intelligence advisor.
                   >{skill.name}</span
                 >
                 <span
-                  class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-violet-500/20 text-violet-300 border border-violet-500/30"
+                  class="px-2 py-0.5 rounded-md text-[10px] font-bold {isInstant ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' : 'bg-violet-500/20 text-violet-300 border-violet-500/30'} border"
                 >
                   /{slug}
+                </span>
+                <span
+                  class="px-2 py-0.5 rounded-md text-[10px] font-medium border {isInstant
+                    ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25'
+                    : 'bg-violet-500/10 text-violet-300 border-violet-500/25'}"
+                >
+                  {isInstant ? "Instant View (Native UI)" : "AI Skill"}
                 </span>
                 {#if skill.mcpDependency}
                   <span
                     class="px-2 py-0.5 rounded-md text-[10px] bg-white/[0.06] text-zinc-300 border border-white/[0.08]"
                   >
-                    {skill.mcpDependency}
+                    MCP: {skill.mcpDependency}
                   </span>
                 {/if}
               </div>
@@ -363,13 +618,15 @@ You are Staggi's specialized financial intelligence advisor.
           </div>
 
           <div class="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onclick={() => startEditSkill(skill)}
-              class="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 text-xs transition-colors cursor-pointer"
-            >
-              {t("settings.skills.editDirectives")}
-            </button>
+            {#if !isInstant}
+              <button
+                type="button"
+                onclick={() => startEditSkill(skill)}
+                class="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 text-xs transition-colors cursor-pointer"
+              >
+                {t("settings.skills.editDirectives")}
+              </button>
+            {/if}
             <button
               type="button"
               onclick={() => pluginsStore.toggleSkill(skill.id)}
@@ -379,17 +636,21 @@ You are Staggi's specialized financial intelligence advisor.
             >
               {skill.active ? t("common.active") : t("common.inactive")}
             </button>
-            <button
-              type="button"
-              onclick={() => handleDeleteSkill(skill.id)}
-              aria-label={`${t("common.delete")} ${skill.name}`}
-              class="text-zinc-500 hover:text-rose-400 p-1.5 rounded-lg hover:bg-rose-500/10 transition-colors cursor-pointer"
-            >
-              <Trash2 class="w-4 h-4" />
-            </button>
+            {#if !isInstant}
+              <button
+                type="button"
+                onclick={() => handleDeleteSkill(skill.id)}
+                aria-label={`${t("common.delete")} ${skill.name}`}
+                class="text-zinc-500 hover:text-rose-400 p-1.5 rounded-lg hover:bg-rose-500/10 transition-colors cursor-pointer"
+              >
+                <Trash2 class="w-4 h-4" />
+              </button>
+            {/if}
           </div>
         </div>
       </div>
     {/each}
   </div>
+
+  <ListPaginationBar bind:currentPage={skillPage} totalItems={filteredSkills.length} pageSize={SKILL_PAGE_SIZE} />
 </div>

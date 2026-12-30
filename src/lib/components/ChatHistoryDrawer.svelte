@@ -237,7 +237,7 @@
         <button
           type="button"
           onclick={onClose}
-          title="Voltar ao chat (Esc)"
+          title="Back to chat (Esc)"
           class="h-8 w-8 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer shrink-0"
         >
           <ArrowLeft class="w-4 h-4" />
@@ -256,44 +256,6 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        {#if sessions.length > 0}
-          {#if confirmClearAll}
-            <div class="flex items-center gap-1.5 animate-fade-in">
-              <span class="text-[10px] text-rose-300 flex items-center gap-1">
-                <AlertTriangle class="w-3 h-3 text-rose-400" />
-                Delete all?
-              </span>
-              <button
-                type="button"
-                onclick={() => {
-                  onClearAllSessions();
-                  confirmClearAll = false;
-                  onClose();
-                }}
-                class="px-2 py-1 rounded-lg bg-rose-500 text-white font-semibold text-[10px] hover:bg-rose-600 cursor-pointer"
-              >
-                Yes
-              </button>
-              <button
-                type="button"
-                onclick={() => (confirmClearAll = false)}
-                class="px-2 py-1 rounded-lg bg-white/[0.06] text-zinc-300 text-[10px] hover:bg-white/[0.1] cursor-pointer"
-              >
-                Cancel
-              </button>
-            </div>
-          {:else}
-            <button
-              type="button"
-              onclick={() => (confirmClearAll = true)}
-              title="Delete all conversations"
-              class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-transparent hover:bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-medium transition-all active:scale-[0.98] cursor-pointer"
-            >
-              <Trash2 class="w-3.5 h-3.5" />
-              <span>Delete All</span>
-            </button>
-          {/if}
-        {/if}
 
         <button
           type="button"

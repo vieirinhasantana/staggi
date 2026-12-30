@@ -183,7 +183,7 @@
     <div class="flex items-center justify-between text-[10px] text-zinc-400 px-1">
       <span class="flex items-center gap-1 text-zinc-300 font-medium">
         <Activity class="w-3 h-3 text-sky-400" />
-        Trajetória Recente & Suporte
+        Recent Trajectory & Support
       </span>
       <span>
         {#if hoveredPriceIndex !== null}
@@ -226,7 +226,7 @@
             stroke="#1c1c1c"
             stroke-width="1.5"
             role="graphics-symbol"
-            aria-label="Cotação: R$ {pt.val.toFixed(2)}"
+            aria-label="Price: R$ {pt.val.toFixed(2)}"
             class="transition-all cursor-pointer"
             onmouseenter={() => (hoveredPriceIndex = idx)}
             onmouseleave={() => (hoveredPriceIndex = null)}

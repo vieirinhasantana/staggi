@@ -28,6 +28,7 @@
   import { buildPromptWithAttachments } from "$lib/services/fileAttachmentService";
   import { tasksStore, type ScheduledTask } from "$lib/services/tasksState.svelte";
   import { updaterStore } from "$lib/services/updaterService.svelte";
+  import { desktopNotificationWatcher } from "$lib/services/desktopNotificationService.svelte";
   import { renderMarkdown } from "$lib/services/formatMessage";
   import { t } from "$lib/i18n";
   import { onMount } from "svelte";
@@ -35,6 +36,7 @@
   import { cubicOut } from "svelte/easing";
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
+  import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
   import { startThresholdWindowDrag } from "$lib/utils/windowDrag";
   import { 
     Plus, 
@@ -42,7 +44,9 @@
     ChevronDown, 
     MessageSquare, 
     Trash2, 
-    Check, 
+    Check,
+    ChevronsUp,
+    Pencil,
     X,
     Calendar,
     CheckCircle2,
@@ -78,14 +82,14 @@
     switch (key) {
       case "asset.open": {
         const sym = id.split(":").pop() || contextLabel || id;
-        await handleSend(`Mostre a cotação atualizada, histórico recente e resumo de ${sym}.`);
+        await handleSend(`Show current quote, recent history, and summary for ${sym}.`);
         break;
       }
       case "asset.analyze":
       case "assistant.ask_with_context": {
         const prompt = key === "asset.analyze"
-          ? `Analise o ativo ${contextLabel || id} com foco em fundamentos, drivers macro e riscos.`
-          : `Explique o contexto e impacto de ${contextLabel || id} para carteiras de clientes.`;
+          ? `Analyze the asset ${contextLabel || id} focusing on fundamentals, macro drivers, and risks.`
+          : `Explain the context and impact of ${contextLabel || id} for client portfolios.`;
         await handleSend(prompt);
         break;
       }
@@ -132,7 +136,7 @@
         break;
       }
       case "briefing.prepare": {
-        await handleSend(`Prepare um briefing executivo sobre: ${contextLabel || id}`);
+        await handleSend(`Prepare an executive briefing on: ${contextLabel || id}`);
         break;
       }
       case "workflow.create_review_task": {
@@ -169,6 +173,92 @@
   let isSettingsOpen = $state(false);
   let settingsInitialTab = $state<"ai" | "gemini" | "mcps" | "skills" | "tasks">("ai");
   let isGenerating = $state(false);
+  let activeAbortController = $state<AbortController | null>(null);
+  let stopRequested = $state(false);
+
+  interface QueuedMessage {
+    id: string;
+    text: string;
+    attachments?: AttachedFile[];
+  }
+  let messageQueue = $state<QueuedMessage[]>([]);
+  let showQueuePopover = $state(false);
+  let draftSeq = 0;
+  let spotlightDraft = $state<{ text: string; attachments?: AttachedFile[]; seq: number } | null>(null);
+
+  function handleStopExecution() {
+    if (activeAbortController) {
+      activeAbortController.abort();
+    }
+    toastStore.info("Execution stopped", messageQueue.length > 0 ? "Stopped current run. Advancing to next queued message." : "Current run stopped.");
+  }
+
+  function moveQueueItemUp(index: number) {
+    if (index <= 0 || index >= messageQueue.length) return;
+    const next = [...messageQueue];
+    [next[index - 1], next[index]] = [next[index], next[index - 1]];
+    messageQueue = next;
+  }
+
+  function moveQueueItemToFront(index: number) {
+    if (index <= 0 || index >= messageQueue.length) return;
+    const next = [...messageQueue];
+    const [item] = next.splice(index, 1);
+    next.unshift(item);
+    messageQueue = next;
+  }
+
+  function removeQueueItem(id: string) {
+    messageQueue = messageQueue.filter(q => q.id !== id);
+    if (messageQueue.length === 0) {
+      showQueuePopover = false;
+    }
+  }
+
+  function editQueuedItemInSpotlight(item: QueuedMessage) {
+    removeQueueItem(item.id);
+    showQueuePopover = false;
+    draftSeq += 1;
+    spotlightDraft = {
+      text: item.text,
+      attachments: item.attachments,
+      seq: draftSeq,
+    };
+  }
+
+  function handleMessageFeedback(messageId: string, rating: "up" | "down" | null, reason?: string) {
+    messages = messages.map(m => {
+      if (m.id !== messageId) return m;
+      const nextMeta = { ...(m.metadata || {}) };
+      if (rating) {
+        nextMeta.feedback = rating;
+        if (reason) nextMeta.feedbackReason = reason;
+      } else {
+        delete nextMeta.feedback;
+        delete nextMeta.feedbackReason;
+      }
+      return { ...m, metadata: nextMeta };
+    });
+    if (currentSessionId) {
+      sessions = persistSessionMessages(currentSessionId, messages);
+    }
+  }
+
+  async function handleEditAndRerun(messageId: string, newText: string) {
+    const idx = messages.findIndex(m => m.id === messageId);
+    if (idx === -1) return;
+    const originalAttachments = messages[idx].attachments;
+
+    if (isGenerating && activeAbortController) {
+      stopRequested = true;
+      activeAbortController.abort();
+    }
+
+    // Truncate that user message and all newer responses above it (messages is newest-first)
+    messages = messages.slice(idx + 1);
+    sessions = persistSessionMessages(currentSessionId, messages);
+    await executePrompt(newText, originalAttachments);
+  }
 
   let currentSession = $derived(
     sessions.find(s => s.id === currentSessionId) || null
@@ -193,7 +283,26 @@
 
   async function handleSend(userPrompt: string, attachments?: AttachedFile[]) {
     const trimmed = userPrompt.trim();
-    if ((!trimmed && (!attachments || attachments.length === 0)) || isGenerating) return;
+    if (!trimmed && (!attachments || attachments.length === 0)) return;
+
+    if (isGenerating) {
+      messageQueue = [
+        ...messageQueue,
+        {
+          id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          text: trimmed || `Analysis of ${attachments?.map(a => a.name).join(", ")}`,
+          attachments: attachments && attachments.length > 0 ? attachments : undefined,
+        },
+      ];
+      return;
+    }
+
+    await executePrompt(userPrompt, attachments);
+  }
+
+  async function executePrompt(userPrompt: string, attachments?: AttachedFile[]) {
+    const trimmed = userPrompt.trim();
+    if (!trimmed && (!attachments || attachments.length === 0)) return;
 
     if (!currentSessionId) {
       const newSession = createNewSession();
@@ -274,6 +383,9 @@
     scrollToTop();
 
     isGenerating = true;
+    stopRequested = false;
+    const controller = new AbortController();
+    activeAbortController = controller;
     try {
       const historyTurns: ChatHistoryTurn[] = messages
         .filter(m => !m.isLoading && m.id !== pendingBotId && m.text.trim().length > 0)
@@ -285,6 +397,7 @@
         }));
 
       const onProgress = (statusText: string) => {
+        if (controller.signal.aborted) return;
         const cleanStatus = statusText.trim();
         const isGeneric = /^(consulting data sources|thinking|planning|connecting)/i.test(cleanStatus);
         if (cleanStatus && !isGeneric && realProgressSteps[realProgressSteps.length - 1] !== cleanStatus) {
@@ -307,7 +420,7 @@
 
       const isPdfExplicitlyRequested = /(?:\b(?:pdf|download\s+pdf|baixar\s+pdf|gerar\s+pdf|exportar\s+pdf|export\s+pdf|salvar\s+pdf|save\s+pdf)\b)|(?:(?:\b(?:download|baixar|gerar|exportar|export|salvar|save)\b).{0,20}\b(?:pdf|relat[oó]rio|report)\b)/i.test(trimmed);
 
-      const geminiResult = await queryGemini(finalPromptToAi, historyTurns, onProgress);
+      const geminiResult = await queryGemini(finalPromptToAi, historyTurns, onProgress, undefined, controller.signal);
       const fullText = geminiResult.text || "";
 
       const finalBotMessage: ChatMessage = {
@@ -330,10 +443,11 @@
       sessions = persistSessionMessages(currentSessionId, messages);
       scrollToTop();
     } catch (err: any) {
+      const wasAborted = err?.name === "AbortError" || controller.signal.aborted;
       const errorMsg: ChatMessage = {
         id: pendingBotId,
         sender: "staggi",
-        text: `Error processing message: ${err?.message || err}`,
+        text: wasAborted ? "Execution stopped by user." : `Error processing message: ${err?.message || err}`,
         time: new Date().toLocaleTimeString().slice(0, 5),
         type: "text",
         isLoading: false
@@ -341,7 +455,17 @@
       messages = messages.map(m => m.id === pendingBotId ? errorMsg : m);
       sessions = persistSessionMessages(currentSessionId, messages);
     } finally {
+      if (activeAbortController === controller) {
+        activeAbortController = null;
+      }
       isGenerating = false;
+      if (!stopRequested && messageQueue.length > 0) {
+        const [nextItem, ...rest] = messageQueue;
+        messageQueue = rest;
+        queueMicrotask(() => {
+          executePrompt(nextItem.text, nextItem.attachments);
+        });
+      }
     }
   }
 
@@ -393,7 +517,7 @@
   function handleInjectTaskResultIntoChat(task: ScheduledTask) {
     if (!task.lastResult) return;
     if (!currentSessionId) {
-      const newSession = createNewSession(`Tarefa: ${task.name}`);
+      const newSession = createNewSession(`Task: ${task.name}`);
       currentSessionId = newSession.id;
     }
     const promptMsg: ChatMessage = {
@@ -423,6 +547,7 @@
     }
 
     tasksStore.startScheduler();
+    desktopNotificationWatcher.start();
 
     if (updaterStore.autoCheckEnabled) {
       updaterStore.checkForUpdates(true);
@@ -490,9 +615,22 @@
     window.addEventListener("keydown", handleKey);
     return () => {
       window.removeEventListener("keydown", handleKey);
+      desktopNotificationWatcher.stop();
       if (unlistenUpdates) unlistenUpdates();
       if (unlistenSpotlight) unlistenSpotlight();
     };
+  });
+  let spotlightWrapEl = $state<HTMLDivElement | null>(null);
+  let isSlashMenuOpen = $state(false);
+
+  $effect(() => {
+    const expanded = isSettingsOpen || messages.length > 0 || showHistoryDrawer;
+    if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
+    const baseH = Math.max(108, Math.min(260, (spotlightWrapEl?.offsetHeight || 110)));
+    const targetH = expanded ? 600 : isSlashMenuOpen ? Math.max(baseH + 280, 380) : baseH;
+    getCurrentWindow()
+      .setSize(new LogicalSize(800, targetH))
+      .catch(() => {});
   });
 </script>
 
@@ -501,23 +639,31 @@
   onmousedown={(e) => {
     if (e.target === e.currentTarget) startThresholdWindowDrag(e);
   }}
-  class="relative w-[800px] h-[600px] flex flex-col items-center justify-start bg-transparent p-5 sm:p-6 m-0 overflow-hidden select-none"
+  class="relative w-full h-screen flex flex-col items-stretch justify-start rounded-[24px] border border-white/[0.16] bg-[#0e0e11]/35 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.14)] p-0 m-0 overflow-hidden select-none"
 >
   {#if isSettingsOpen}
     <SettingsModal open={isSettingsOpen} initialTab={settingsInitialTab} onClose={() => isSettingsOpen = false} />
   {:else}
-    <div class="w-full shrink-0 relative z-30">
-      <SpotlightBar onSend={handleSend} onOpenSettings={handleOpenSettings} disabled={isGenerating} focusSeq={spotlightFocusSeq} />
+    <div bind:this={spotlightWrapEl} class="w-full shrink-0 relative z-30">
+      <SpotlightBar
+        onSend={handleSend}
+        onStop={handleStopExecution}
+        onOpenSettings={handleOpenSettings}
+        isGenerating={isGenerating}
+        focusSeq={spotlightFocusSeq}
+        draftRequest={spotlightDraft}
+        onSlashMenuChange={(open) => (isSlashMenuOpen = open)}
+      />
     </div>
 
     {#if messages.length > 0 || showHistoryDrawer}
       <div
-        class="win-surface-shadow w-full flex-1 flex flex-col mt-3.5 rounded-[24px] border border-white/[0.12] ring-1 ring-white/[0.05] bg-[#0e0e11] shadow-[0_4px_14px_rgba(0,0,0,0.42),0_10px_22px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_0_rgba(255,255,255,0.08)] overflow-hidden relative z-10"
+        class="w-full flex-1 flex flex-col border-t border-white/[0.08] bg-[#0a0a0d]/25 overflow-hidden relative z-10"
       >
       <div
         role="presentation"
         onmousedown={startThresholdWindowDrag}
-        class="w-full flex items-center justify-between px-4 py-2.5 bg-[#080808]/90 border-b border-white/[0.06] text-[11px] shrink-0 cursor-grab active:cursor-grabbing"
+        class="w-full flex items-center justify-between px-4 py-2.5 bg-[#080808]/80 border-b border-white/[0.06] text-[11px] shrink-0 cursor-grab active:cursor-grabbing"
       >
         <button
           type="button"
@@ -543,6 +689,91 @@
           <span>{t("chat.newChat")}</span>
         </button>
       </div>
+
+      {#if messageQueue.length > 0}
+        <div class="relative shrink-0 border-b border-white/[0.06] bg-[#0b0b0e] px-4 py-1.5">
+          <div class="flex items-center justify-between gap-2 text-[11px]">
+            <button
+              type="button"
+              onclick={() => (showQueuePopover = !showQueuePopover)}
+              class="flex items-center gap-2 min-w-0 flex-1 text-left text-zinc-300 hover:text-white transition-colors cursor-pointer"
+            >
+              <span class="px-1.5 py-0.5 rounded bg-white/[0.08] text-zinc-200 font-medium text-[10px] shrink-0">
+                {messageQueue.length} queued
+              </span>
+              <span class="truncate text-zinc-400">Next: {messageQueue[0].text}</span>
+              <ChevronDown class="w-3 h-3 text-zinc-500 shrink-0 transition-transform {showQueuePopover ? 'rotate-180' : ''}" />
+            </button>
+            <div class="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onclick={() => editQueuedItemInSpotlight(messageQueue[0])}
+                title="Edit in Spotlight"
+                class="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/[0.08] cursor-pointer"
+              >
+                <Pencil class="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                onclick={() => removeQueueItem(messageQueue[0].id)}
+                title="Remove next queued message"
+                class="p-1 rounded text-zinc-400 hover:text-rose-400 hover:bg-white/[0.08] cursor-pointer"
+              >
+                <X class="w-3 h-3" />
+              </button>
+            </div>
+          </div>
+
+          {#if showQueuePopover}
+            <div class="absolute left-3 right-3 top-full mt-1 z-30 rounded-xl border border-white/[0.12] bg-[#141418]/98 p-2 shadow-2xl backdrop-blur-xl space-y-1 max-h-56 overflow-y-auto">
+              <div class="flex items-center justify-between px-1.5 pb-1 border-b border-white/[0.06] text-[10px] text-zinc-500">
+                <span class="uppercase tracking-wider font-medium">Execution Queue ({messageQueue.length})</span>
+                <button
+                  type="button"
+                  onclick={() => { messageQueue = []; showQueuePopover = false; }}
+                  class="hover:text-rose-300 cursor-pointer"
+                >
+                  Clear all
+                </button>
+              </div>
+              {#each messageQueue as qItem, idx (qItem.id)}
+                <div class="group flex items-center gap-2 rounded-lg px-2 py-1 text-xs hover:bg-white/[0.05]">
+                  <span class="text-[10px] font-mono text-zinc-500 shrink-0">{idx + 1}.</span>
+                  <span class="flex-1 min-w-0 truncate text-zinc-200">{qItem.text}</span>
+                  <div class="flex items-center gap-0.5 shrink-0">
+                    {#if idx > 0}
+                      <button
+                        type="button"
+                        onclick={() => moveQueueItemToFront(idx)}
+                        title="Move to front (next)"
+                        class="p-1 rounded text-zinc-400 hover:text-emerald-300 hover:bg-white/[0.08] cursor-pointer"
+                      >
+                        <ChevronsUp class="w-3 h-3" />
+                      </button>
+                    {/if}
+                    <button
+                      type="button"
+                      onclick={() => editQueuedItemInSpotlight(qItem)}
+                      title="Edit in Spotlight"
+                      class="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/[0.08] cursor-pointer"
+                    >
+                      <Pencil class="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onclick={() => removeQueueItem(qItem.id)}
+                      title="Remove"
+                      class="p-1 rounded text-zinc-400 hover:text-rose-400 hover:bg-white/[0.08] cursor-pointer"
+                    >
+                      <X class="w-3 h-3" />
+                    </button>
+                  </div>
+                </div>
+              {/each}
+            </div>
+          {/if}
+        </div>
+      {/if}
 
       <ChatHistoryDrawer
         open={showHistoryDrawer}
@@ -581,6 +812,8 @@
             message={msg}
             onAskPrompt={(prompt) => handleSend(prompt)}
             onExecuteAction={executeAction}
+            onEditAndRerun={handleEditAndRerun}
+            onFeedback={handleMessageFeedback}
           />
         {/each}
       </div>

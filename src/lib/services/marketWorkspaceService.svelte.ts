@@ -1,15 +1,5 @@
 import { pluginsStore } from "$lib/services/pluginsState.svelte";
 import { findMcpWithTool as findStaggiMcpId, unwrapMcpPayload as parseMcpJsonResponse } from "$lib/services/mcpBridge";
-import {
-  createDemoMeta,
-  createDemoTimeSeries,
-  DEMO_EVENTS,
-  DEMO_MACRO_DRIVERS,
-  DEMO_NEWS_STORIES,
-  DEMO_OVERVIEW,
-  DEMO_PORTFOLIOS,
-  DEMO_WATCHLIST,
-} from "$lib/services/demoWorkspaceData";
 import type {
   AssetDriverSummary,
   EconomicEvent,
@@ -20,11 +10,30 @@ import type {
   NormalizedQuote,
   NormalizedTimeSeries,
   PortfolioSummary,
+  StaggiDataMeta,
   StaggiToolResponse,
 } from "$lib/types";
 
+function createUnavailableMeta(explanation: string): StaggiDataMeta {
+  const nowIso = new Date().toISOString();
+  return {
+    schema_version: "1.0",
+    request_id: `unavailable-${Date.now()}`,
+    generated_at: nowIso,
+    as_of: nowIso,
+    completeness: "partial",
+    freshness: {
+      status: "unknown",
+      explanation,
+    },
+    sources: [],
+    warnings: [{ code: "MCP_UNAVAILABLE", message: explanation, severity: "warning" }],
+    is_demo: false,
+  };
+}
+
 export class MarketWorkspaceService {
-  private _watchlist = $state<NormalizedQuote[]>([...DEMO_WATCHLIST]);
+  private _watchlist = $state<NormalizedQuote[]>([]);
   private _demoMode = $state(false);
 
   get watchlist(): NormalizedQuote[] {
@@ -60,13 +69,25 @@ export class MarketWorkspaceService {
           return parsed;
         }
       } catch (err) {
-        console.warn("[MarketWorkspaceService] MCP market_get_overview failed, falling back to DEMO:", err);
+        console.warn("[MarketWorkspaceService] MCP market_get_overview failed:", err);
       }
     }
-    this._demoMode = true;
+    this._demoMode = false;
     return {
-      data: DEMO_OVERVIEW,
-      meta: createDemoMeta("DEMO mode active — connect Staggi MCP Server for live market overview."),
+      data: {
+        regime: {
+          regime: "unavailable",
+          rationale: "Connect Staggi MCP Server to load live market overview.",
+          factors: [],
+          observed_at: new Date().toISOString(),
+        },
+        ticker_strip: [],
+        movers: [],
+        macro_drivers: [],
+        top_stories: [],
+        next_events: [],
+      },
+      meta: createUnavailableMeta("Connect Staggi MCP Server to load live market overview."),
     };
   }
 
@@ -137,12 +158,9 @@ export class MarketWorkspaceService {
       }
     }
 
-    const demoMatch = [...DEMO_WATCHLIST, ...DEMO_OVERVIEW.ticker_strip].find(
-      (q) => q.instrument.symbol.toLowerCase() === symbol.toLowerCase()
-    );
     return {
-      data: demoMatch ?? null,
-      meta: createDemoMeta(),
+      data: null,
+      meta: createUnavailableMeta(`Quote unavailable for ${symbol}.`),
     };
   }
 
@@ -161,10 +179,9 @@ export class MarketWorkspaceService {
         console.warn("[MarketWorkspaceService] MCP market_get_timeseries failed:", err);
       }
     }
-    const base = DEMO_WATCHLIST.find((q) => q.instrument.symbol === symbol)?.price ?? 100;
     return {
-      data: createDemoTimeSeries(symbol, base, rangeKey),
-      meta: createDemoMeta(),
+      data: null,
+      meta: createUnavailableMeta(`Time series unavailable for ${symbol}.`),
     };
   }
 
@@ -179,10 +196,7 @@ export class MarketWorkspaceService {
         console.warn("[MarketWorkspaceService] MCP news_get_feed failed:", err);
       }
     }
-    const filtered = category
-      ? DEMO_NEWS_STORIES.filter((s) => s.category.toLowerCase() === category.toLowerCase())
-      : DEMO_NEWS_STORIES;
-    return { data: filtered, meta: createDemoMeta() };
+    return { data: [], meta: createUnavailableMeta("News feed unavailable — connect Staggi MCP Server.") };
   }
 
   async getEconomicCalendar(region?: string, importance?: string): Promise<StaggiToolResponse<EconomicEvent[]>> {
@@ -196,7 +210,7 @@ export class MarketWorkspaceService {
         console.warn("[MarketWorkspaceService] MCP calendar_get_events failed:", err);
       }
     }
-    return { data: DEMO_EVENTS, meta: createDemoMeta() };
+    return { data: [], meta: createUnavailableMeta("Economic calendar unavailable — connect Staggi MCP Server.") };
   }
 
   async getMacroDrivers(): Promise<StaggiToolResponse<MacroDriver[]>> {
@@ -210,7 +224,7 @@ export class MarketWorkspaceService {
         console.warn("[MarketWorkspaceService] MCP market_get_macro_snapshot failed:", err);
       }
     }
-    return { data: DEMO_MACRO_DRIVERS, meta: createDemoMeta() };
+    return { data: [], meta: createUnavailableMeta("Macro drivers unavailable — connect Staggi MCP Server.") };
   }
 
   async getAssetDriver(symbol: string): Promise<StaggiToolResponse<AssetDriverSummary | null>> {
@@ -224,7 +238,7 @@ export class MarketWorkspaceService {
         console.warn("[MarketWorkspaceService] MCP market_get_asset_driver failed:", err);
       }
     }
-    return { data: null, meta: createDemoMeta() };
+    return { data: null, meta: createUnavailableMeta(`Asset driver unavailable for ${symbol}.`) };
   }
 
   async getStrengthAndCot(): Promise<StaggiToolResponse<MarketStrengthAndCotData | null>> {
@@ -238,7 +252,7 @@ export class MarketWorkspaceService {
         console.warn("[MarketWorkspaceService] MCP market_get_strength_and_cot failed:", err);
       }
     }
-    return { data: null, meta: createDemoMeta() };
+    return { data: null, meta: createUnavailableMeta("Market strength & COT unavailable — connect Staggi MCP Server.") };
   }
 
   async getPortfolios(): Promise<StaggiToolResponse<PortfolioSummary[]>> {
@@ -288,10 +302,10 @@ export class MarketWorkspaceService {
           };
         }
       } catch (err) {
-        console.warn("[MarketWorkspaceService] MCP list_clients failed, falling back to DEMO:", err);
+        console.warn("[MarketWorkspaceService] MCP list_clients failed:", err);
       }
     }
-    return { data: DEMO_PORTFOLIOS, meta: createDemoMeta() };
+    return { data: [], meta: createUnavailableMeta("Portfolios unavailable — connect Staggi MCP Server.") };
   }
 
   addToWatchlistLocal(quote: NormalizedQuote): boolean {

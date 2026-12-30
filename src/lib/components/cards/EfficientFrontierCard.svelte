@@ -66,7 +66,7 @@
     </div>
     {#if data.useLookthrough}
       <span class="px-2.5 py-0.5 rounded-lg bg-violet-500/15 border border-violet-500/30 text-violet-300 text-[10px] font-semibold">
-        Covariância Ajustada por Look-Through
+        Look-Through Adjusted Covariance
       </span>
     {/if}
   </div>

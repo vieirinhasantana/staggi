@@ -35,6 +35,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
             hide_window,
             open_automation_result_window,
@@ -75,9 +76,9 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
-            let show_i = MenuItem::with_id(app, "toggle", "Exibir / Ocultar Staggi", true, None::<&str>)?;
+            let show_i = MenuItem::with_id(app, "toggle", "Show / Hide Staggi", true, None::<&str>)?;
             let check_updates_i = MenuItem::with_id(app, "check_updates", "Check for Updates...", true, None::<&str>)?;
-            let quit_i = MenuItem::with_id(app, "quit", "Sair do Staggi", true, None::<&str>)?;
+            let quit_i = MenuItem::with_id(app, "quit", "Quit Staggi", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show_i, &check_updates_i, &quit_i])?;
 
             let _tray = TrayIconBuilder::new()
@@ -127,6 +128,13 @@ pub fn run() {
                 #[cfg(target_os = "macos")]
                 {
                     let _ = window.set_content_protected(true);
+                    let _ = window.set_effects(
+                        tauri::window::EffectsBuilder::new()
+                            .effect(tauri::window::Effect::HudWindow)
+                            .state(tauri::window::EffectState::Active)
+                            .radius(24.0)
+                            .build(),
+                    );
                 }
                 let window_clone = window.clone();
                 window.on_window_event(move |event| {

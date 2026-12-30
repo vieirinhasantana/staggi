@@ -8,6 +8,7 @@
     Zap,
     Clock,
     Brain,
+    Bell,
     ArrowDownCircle,
     RefreshCw,
     CheckCircle2,
@@ -28,11 +29,12 @@
   import SettingsSkillsTab from "./settings/SettingsSkillsTab.svelte";
   import SettingsTasksTab from "./settings/SettingsTasksTab.svelte";
   import SettingsMemoryTab from "./settings/SettingsMemoryTab.svelte";
+  import SettingsNotificationsTab from "./settings/SettingsNotificationsTab.svelte";
   import TaskResultModal from "./settings/TaskResultModal.svelte";
 
   interface Props {
     open: boolean;
-    initialTab?: "ai" | "gemini" | "mcps" | "skills" | "tasks" | "memory";
+    initialTab?: "ai" | "gemini" | "mcps" | "skills" | "tasks" | "memory" | "notifications";
     onClose: () => void;
   }
 
@@ -42,7 +44,7 @@
     onClose = () => {},
   }: Props = $props();
 
-  let activeTab = $state<"ai" | "gemini" | "mcps" | "skills" | "tasks" | "memory">("ai");
+  let activeTab = $state<"ai" | "gemini" | "mcps" | "skills" | "tasks" | "memory" | "notifications">("ai");
   let viewingResultTask = $state<ScheduledTask | null>(null);
   let tabScrollEl = $state<HTMLDivElement | null>(null);
   let screenPrivacyEnabled = $state(
@@ -198,12 +200,12 @@
     <div
       role="presentation"
       onmousedown={startThresholdWindowDrag}
-      class="flex items-center gap-1.5 px-5 py-2 border-b border-white/[0.06] bg-[#141414]/75 text-[12px] shrink-0 overflow-x-auto scrollbar-none cursor-move"
+      class="flex items-center justify-between gap-1 px-4 py-2 border-b border-white/[0.06] bg-[#141414]/75 text-[11.5px] shrink-0 cursor-move"
     >
       <button
         type="button"
         onclick={() => (activeTab = "ai")}
-        class="flex items-center gap-2 px-3 py-1.5 rounded-xl font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 {activeTab ===
+        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 {activeTab ===
         'ai' || activeTab === 'gemini'
           ? 'bg-amber-500/20 text-amber-200 border border-amber-500/30 shadow-sm'
           : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'}"
@@ -215,7 +217,7 @@
       <button
         type="button"
         onclick={() => (activeTab = "mcps")}
-        class="flex items-center gap-2 px-3 py-1.5 rounded-xl font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 {activeTab ===
+        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 {activeTab ===
         'mcps'
           ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/30 shadow-sm'
           : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'}"
@@ -227,7 +229,7 @@
       <button
         type="button"
         onclick={() => (activeTab = "skills")}
-        class="flex items-center gap-2 px-3 py-1.5 rounded-xl font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 {activeTab ===
+        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 {activeTab ===
         'skills'
           ? 'bg-violet-500/20 text-violet-200 border border-violet-500/30 shadow-sm'
           : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'}"
@@ -239,7 +241,7 @@
       <button
         type="button"
         onclick={() => (activeTab = "tasks")}
-        class="flex items-center gap-2 px-3 py-1.5 rounded-xl font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 {activeTab ===
+        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 {activeTab ===
         'tasks'
           ? 'bg-sky-500/20 text-sky-200 border border-sky-500/30 shadow-sm'
           : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'}"
@@ -254,13 +256,25 @@
       <button
         type="button"
         onclick={() => (activeTab = "memory")}
-        class="flex items-center gap-2 px-3 py-1.5 rounded-xl font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 {activeTab ===
+        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 {activeTab ===
         'memory'
           ? 'bg-pink-500/20 text-pink-200 border border-pink-500/30 shadow-sm'
           : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'}"
       >
         <Brain class="w-3.5 h-3.5 text-pink-400" />
         <span>{t("settings.tabs.memory")} ({memoryStore.activeCount})</span>
+      </button>
+
+      <button
+        type="button"
+        onclick={() => (activeTab = "notifications")}
+        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 {activeTab ===
+        'notifications'
+          ? 'bg-rose-500/20 text-rose-200 border border-rose-500/30 shadow-sm'
+          : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'}"
+      >
+        <Bell class="w-3.5 h-3.5 text-rose-400" />
+        <span>Alerts</span>
       </button>
     </div>
 
@@ -278,6 +292,8 @@
         />
       {:else if activeTab === "memory"}
         <SettingsMemoryTab onScrollToTop={scrollToTopSmooth} />
+      {:else if activeTab === "notifications"}
+        <SettingsNotificationsTab />
       {/if}
     </div>
   </div>

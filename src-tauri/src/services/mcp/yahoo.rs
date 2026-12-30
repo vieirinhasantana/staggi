@@ -125,8 +125,9 @@ pub async fn call_yahoo_finance_tool(
         .or_else(|| args.get("ticker"))
         .or_else(|| args.get("query"))
         .and_then(|v| v.as_str())
-        .unwrap_or("PETR4.SA")
-        .trim();
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| "Missing required argument: symbol, ticker, or query".to_string())?;
 
     let mut symbol = raw_symbol.to_uppercase();
     if (symbol.ends_with('3') || symbol.ends_with('4') || symbol.ends_with("11") || symbol.ends_with('5') || symbol.ends_with('6'))

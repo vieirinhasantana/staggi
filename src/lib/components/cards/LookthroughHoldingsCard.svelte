@@ -125,7 +125,7 @@
                 <span class="text-zinc-400 truncate text-[11px]">{item.name}</span>
                 {#if item.doubleExposure}
                   <span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/35 text-amber-300 text-[9px] font-bold shrink-0">
-                    DUPLA EXPOSIÇÃO
+                    DOUBLE EXPOSURE
                   </span>
                 {/if}
               </div>

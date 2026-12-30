@@ -35,14 +35,14 @@
   let { data, rawText, source, onAskPrompt }: Props = $props();
 
   function buildItemActionPrompt(item: ParsedPortfolioDistribution["items"][number], isBuy: boolean): string {
-    const clientCtx = data.clientName ? ` de ${data.clientName}` : "";
+    const clientCtx = data.clientName ? ` for ${data.clientName}` : "";
     const moveDesc = item.currentPercentageFormatted
-      ? `de ${item.currentPercentageFormatted} para ${item.percentageFormatted} (${item.deltaFormatted})`
+      ? `from ${item.currentPercentageFormatted} to ${item.percentageFormatted} (${item.deltaFormatted})`
       : `${item.percentageFormatted} (${item.deltaFormatted || ""})`;
     if (isBuy) {
-      return `Para o rebalanceamento${clientCtx}, quais ativos específicos devo COMPRAR em ${item.label} para ajustar ${moveDesc}? Liste ticker, valor sugerido e racional.`;
+      return `For rebalancing${clientCtx}, which specific assets should I BUY in ${item.label} to adjust ${moveDesc}? List ticker, suggested amount, and rationale.`;
     }
-    return `Para o rebalanceamento${clientCtx}, quais posições específicas devo VENDER/REDUZIR em ${item.label} para ajustar ${moveDesc}? Considere concentração, P&L e liquidez.`;
+    return `For rebalancing${clientCtx}, which specific positions should I SELL/REDUCE in ${item.label} to adjust ${moveDesc}? Consider concentration, P&L, and liquidity.`;
   }
 
   let activeTab = $state<"overview" | "tableOnly">("overview");

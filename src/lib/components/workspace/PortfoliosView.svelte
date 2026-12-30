@@ -19,7 +19,7 @@
   let { reviews, onOpenDrawer, onExecuteAction }: Props = $props();
 
   let portfolios = $state<PortfolioSummary[]>([]);
-  let selectedId = $state<string>("port:001");
+  let selectedId = $state<string>("");
   let activeRunId = $state<string | null>(null);
 
   let selectedPortfolio = $derived(portfolios.find((p) => p.portfolio_id === selectedId) ?? portfolios[0] ?? null);

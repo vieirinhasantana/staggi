@@ -48,6 +48,13 @@ export interface ExecutiveReportOptions {
   tableHtml?: string;
   rawMarkdown?: string;
   verdict?: string;
+  regionAllocations?: Array<{ label: string; percentage: number }>;
+  currencyAllocations?: Array<{ label: string; percentage: number; color?: string }>;
+  monthlyReturns?: Array<{ name: string; months: number[]; ytd?: number }>;
+  classPerformance?: Array<{ label: string; returnPct: number }>;
+  assetPerformance?: Array<{ ticker: string; returnPct: number }>;
+  memos?: Array<{ title: string; desc: string }>;
+  footerText?: string;
 }
 
 export interface ClientEmailOptions {
@@ -332,7 +339,7 @@ class InstitutionalPdfBuilder {
     this.cmd(s);
   }
 
-  public build(): Uint8Array {
+  public build(footerText?: string, pageFormat?: (page: number, total: number) => string): Uint8Array {
     const totalPages = this.pages.length;
 
     // Add institutional footer to every page
@@ -342,13 +349,13 @@ class InstitutionalPdfBuilder {
       const lineCmd = `q\n0.75 w\n0.8 0.85 0.9 RG\n${this.marginLeft} ${separatorY} m ${(this.width - this.marginRight)} ${separatorY} l S\nQ`;
       this.pages[p].push(lineCmd);
 
-      const disc = "STAGGI WEALTH MANAGEMENT • FIDUCIARY EXECUTIVE TEARSHEET • STRICTLY CONFIDENTIAL";
+      const disc = footerText || "STAGGI WEALTH INTELLIGENCE";
       const discEncoded = encodePdfString(disc);
       this.pages[p].push(`BT\n/F2 6.5 Tf\n0.45 0.52 0.62 rg\n${this.marginLeft} ${footerY} Td\n(${discEncoded}) Tj\nET`);
 
-      const pageText = `Page ${p + 1} of ${totalPages}`;
+      const pageText = pageFormat ? pageFormat(p + 1, totalPages) : `Page ${p + 1} of ${totalPages}`;
       const pageEncoded = encodePdfString(pageText);
-      const pageX = this.width - this.marginRight - 65;
+      const pageX = this.width - this.marginRight - 72;
       this.pages[p].push(`BT\n/F2 7 Tf\n0.35 0.42 0.52 rg\n${pageX} ${footerY} Td\n(${pageEncoded}) Tj\nET`);
     }
 
@@ -445,358 +452,251 @@ function parseTableRows(text: string): string[][] {
 export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
   const pdf = new InstitutionalPdfBuilder();
 
-  const dateStr = new Date().toLocaleDateString("en-US", {
+  const lang = resolveCommunicationLanguage({
+    contextText: `${options.title || ""} ${options.subtitle || ""} ${options.summary || ""} ${options.rawMarkdown || ""}`,
+  });
+  const locale = lang === "pt" ? "pt-BR" : lang === "es" ? "es-ES" : "en-US";
+  const t = {
+    pt: {
+      dateLabel: "DATA",
+      clientLabel: "CLIENTE",
+      sourceLabel: "FONTE",
+      totalAum: "PATRIMÔNIO",
+      allocTitle: "COMPOSIÇÃO DA CARTEIRA",
+      regionTitle: "DISTRIBUIÇÃO POR REGIÃO",
+      currencyTitle: "DISTRIBUIÇÃO POR MOEDA",
+      monthlyTitle: "RENTABILIDADE MENSAL",
+      classPerfTitle: "PERFORMANCE POR CLASSE DE ATIVO",
+      assetPerfTitle: "PERFORMANCE DOS ATIVOS",
+      lookthroughTitle: "EXPOSIÇÃO LOOK-THROUGH & ENQUADRAMENTO",
+      frontierTitle: "FRONTEIRA EFICIENTE DE MARKOWITZ",
+      tradePerfTitle: "ATRIBUIÇÃO DE PERFORMANCE & PROVENTOS",
+      tableTitle: "TABELA DE ALOCAÇÃO & MOVIMENTAÇÃO",
+      narrativeTitle: "ANÁLISE EXECUTIVA",
+      memoTitle: "DIRETRIZES & OBSERVAÇÕES",
+      verdictPrefix: "Diretriz",
+      colAsset: "ATIVO / CLASSE",
+      colCurrent: "ATUAL",
+      colTarget: "ALVO",
+      colDelta: "DELTA",
+      colValue: "VALOR",
+      colAction: "AÇÃO",
+      totalRow: "TOTAL CONSOLIDADO",
+      pageOf: (a: number, b: number) => `Página ${a} de ${b}`,
+      months: ["SÉRIE", "JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ", "YTD"],
+    },
+    es: {
+      dateLabel: "FECHA",
+      clientLabel: "CLIENTE",
+      sourceLabel: "FUENTE",
+      totalAum: "PATRIMONIO",
+      allocTitle: "COMPOSICIÓN DEL PORTAFOLIO",
+      regionTitle: "DISTRIBUCIÓN POR REGIÓN",
+      currencyTitle: "DISTRIBUCIÓN POR MONEDA",
+      monthlyTitle: "RENTABILIDAD MENSUAL",
+      classPerfTitle: "RENDIMIENTO POR CLASE",
+      assetPerfTitle: "RENDIMIENTO POR ACTIVO",
+      lookthroughTitle: "EXPOSICIÓN LOOK-THROUGH & CUMPLIMIENTO",
+      frontierTitle: "FRONTERA EFICIENTE DE MARKOWITZ",
+      tradePerfTitle: "ATRIBUCIÓN DE RENDIMIENTO & DIVIDENDOS",
+      tableTitle: "TABLA DE ASIGNACIÓN",
+      narrativeTitle: "ANÁLISIS EJECUTIVO",
+      memoTitle: "DIRECTRICES & OBSERVACIONES",
+      verdictPrefix: "Directriz",
+      colAsset: "ACTIVO / CLASE",
+      colCurrent: "ACTUAL",
+      colTarget: "OBJETIVO",
+      colDelta: "DELTA",
+      colValue: "VALOR",
+      colAction: "ACCIÓN",
+      totalRow: "TOTAL CONSOLIDADO",
+      pageOf: (a: number, b: number) => `Página ${a} de ${b}`,
+      months: ["SERIE", "ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC", "YTD"],
+    },
+    en: {
+      dateLabel: "DATE",
+      clientLabel: "CLIENT",
+      sourceLabel: "SOURCE",
+      totalAum: "TOTAL AUM",
+      allocTitle: "PORTFOLIO ASSET ALLOCATION",
+      regionTitle: "ALLOCATION BY REGION",
+      currencyTitle: "ALLOCATION BY CURRENCY",
+      monthlyTitle: "MONTHLY RETURNS",
+      classPerfTitle: "PERFORMANCE BY ASSET CLASS",
+      assetPerfTitle: "INDIVIDUAL ASSET PERFORMANCE",
+      lookthroughTitle: "LOOK-THROUGH EXPOSURE & COMPLIANCE",
+      frontierTitle: "MARKOWITZ EFFICIENT FRONTIER",
+      tradePerfTitle: "TRADE & DIVIDEND PERFORMANCE ATTRIBUTION",
+      tableTitle: "ASSET ALLOCATION & MOVEMENT TABLE",
+      narrativeTitle: "EXECUTIVE ANALYSIS",
+      memoTitle: "GUIDELINES & NOTES",
+      verdictPrefix: "Verdict",
+      colAsset: "ASSET CLASS / INSTRUMENT",
+      colCurrent: "CURRENT",
+      colTarget: "TARGET",
+      colDelta: "DELTA",
+      colValue: "VALUE",
+      colAction: "ACTION",
+      totalRow: "CONSOLIDATED TOTAL",
+      pageOf: (a: number, b: number) => `Page ${a} of ${b}`,
+      months: ["SERIES", "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC", "YTD"],
+    },
+  }[lang];
+
+  const dateStr = new Date().toLocaleDateString(locale, {
     month: "short",
     day: "2-digit",
     year: "numeric",
   });
-  const timeStr = new Date().toLocaleTimeString("en-US", {
+  const timeStr = new Date().toLocaleTimeString(locale, {
     hour: "2-digit",
     minute: "2-digit",
   });
 
+  const pageW = 841.89;
+  const pageH = 595.28;
   const contentWidth = pdf.getUsableWidth();
   const startX = 36;
 
-  // Extract allocations if not provided directly
+  // Parse structured data from rawMarkdown when present (never fabricate missing data)
+  const parsedAlloc = options.rawMarkdown ? parsePortfolioDistribution(options.rawMarkdown) : null;
   let allocations: AllocationItem[] = options.allocations || [];
-  let totalValue = options.totalValue;
-  let isRebalancing = options.isRebalancing || false;
-
-  if (allocations.length === 0 && options.rawMarkdown) {
-    const parsed = parsePortfolioDistribution(options.rawMarkdown);
-    if (parsed) {
-      allocations = parsed.items.map(it => ({
-        label: it.label,
-        percentage: it.percentage,
-        percentageFormatted: it.percentageFormatted,
-        currentPercentage: it.currentPercentage,
-        currentPercentageFormatted: it.currentPercentageFormatted,
-        targetPercentage: it.targetPercentage,
-        targetPercentageFormatted: it.targetPercentageFormatted,
-        deltaPercentage: it.deltaPercentage,
-        deltaFormatted: it.deltaFormatted,
-        action: it.action,
-        value: it.value,
-        color: it.color
-      }));
-      totalValue = totalValue || parsed.totalValue;
-      isRebalancing = isRebalancing || (parsed.isRebalancing ?? false);
-    }
+  if (allocations.length === 0 && parsedAlloc) {
+    allocations = parsedAlloc.items.map(it => ({
+      label: it.label,
+      percentage: it.percentage,
+      percentageFormatted: it.percentageFormatted,
+      currentPercentage: it.currentPercentage,
+      currentPercentageFormatted: it.currentPercentageFormatted,
+      targetPercentage: it.targetPercentage,
+      targetPercentageFormatted: it.targetPercentageFormatted,
+      deltaPercentage: it.deltaPercentage,
+      deltaFormatted: it.deltaFormatted,
+      action: it.action,
+      value: it.value,
+      color: it.color,
+    }));
   }
 
-  // 1. PAGE 1: INSTITUTIONAL MASTHEAD BANNER (A4 Landscape: 841.89 x 595.28)
-  const pageW = 841.89;
-  const pageH = 595.28;
-  const headerHeight = 76;
-  const headerY = pageH - headerHeight;
+  const totalValue = options.totalValue || parsedAlloc?.totalValue;
+  const clientName = options.clientName || parsedAlloc?.clientName;
+  const isRebalancing = options.isRebalancing ?? parsedAlloc?.isRebalancing ?? false;
 
-  // Background
+  const ltData = options.rawMarkdown ? parseLookthroughExposure(options.rawMarkdown) : null;
+  const efData = options.rawMarkdown ? parseEfficientFrontier(options.rawMarkdown) : null;
+  const tpData = options.rawMarkdown ? parseTradePerformance(options.rawMarkdown) : null;
+
+  const drawContinuationHeader = (sectionTitle: string) => {
+    pdf.drawRect(0, pageH - 42, pageW, 42, [0.027, 0.051, 0.118]);
+    pdf.drawRect(0, pageH - 3, pageW, 3, [0.020, 0.720, 0.500]);
+    pdf.drawText("STAGGI", startX, pageH - 24, { font: "/F2", size: 11, colorRgb: [1, 1, 1] });
+    pdf.drawText(".", startX + 43, pageH - 24, { font: "/F2", size: 11, colorRgb: [0.02, 0.75, 0.5] });
+    if (sectionTitle) {
+      pdf.drawText(`• ${sectionTitle.slice(0, 72)}`, startX + 60, pageH - 24, {
+        font: "/F1",
+        size: 8.5,
+        colorRgb: [0.65, 0.72, 0.82],
+      });
+    }
+    pdf.drawText(`${t.dateLabel}: ${dateStr}`, pageW - startX - 115, pageH - 24, {
+      font: "/F2",
+      size: 7.5,
+      colorRgb: [0.85, 0.9, 0.95],
+    });
+    pdf.setY(pageH - 58);
+  };
+
+  // =========================================================================
+  // PAGE 1 HEADER BANNER
+  // =========================================================================
+  const headerHeight = 70;
+  const headerY = pageH - headerHeight;
   pdf.drawRect(0, headerY, pageW, headerHeight, [0.027, 0.051, 0.118]);
-  // Emerald top accent stripe
   pdf.drawRect(0, pageH - 3.5, pageW, 3.5, [0.020, 0.720, 0.500]);
 
-  // Brand Name & Tagline
-  pdf.drawText("STAGGI", startX, headerY + 46, {
-    font: "/F2",
-    size: 20,
-    colorRgb: [1, 1, 1],
-  });
-  pdf.drawText(".", startX + 78, headerY + 46, {
-    font: "/F2",
-    size: 20,
-    colorRgb: [0.020, 0.750, 0.500],
-  });
-  pdf.drawText(
-    "GLOBAL FIDUCIARY WEALTH MANAGEMENT • STRATEGIC ALLOCATION & QUANT REPORT (LANDSCAPE)",
-    startX,
-    headerY + 30,
-    {
+  pdf.drawText("STAGGI", startX, headerY + 40, { font: "/F2", size: 20, colorRgb: [1, 1, 1] });
+  pdf.drawText(".", startX + 78, headerY + 40, { font: "/F2", size: 20, colorRgb: [0.020, 0.750, 0.500] });
+  if (options.auditedSource) {
+    pdf.drawText(options.auditedSource.toUpperCase().slice(0, 70), startX, headerY + 20, {
       font: "/F2",
       size: 7.5,
       colorRgb: [0.65, 0.72, 0.82],
-    }
-  );
-  pdf.drawText(
-    "MULTI-ASSET INTELLIGENCE • MARKOWITZ FRONTIER • LOOK-THROUGH GOVERNANCE",
-    startX,
-    headerY + 17,
-    {
-      font: "/F1",
-      size: 6.5,
-      colorRgb: [0.45, 0.52, 0.65],
-    }
-  );
+    });
+  }
 
-  // Metadata Card aligned cleanly on the right of Landscape page
-  const metaBoxW = 220;
+  // Metadata Box (only populated with real provided values)
+  const metaBoxW = 225;
   const metaBoxX = pageW - startX - metaBoxW;
-  pdf.drawRect(metaBoxX, headerY + 10, metaBoxW, 56, [0.06, 0.1, 0.2], [0.15, 0.22, 0.35], 0.5);
-
-  pdf.drawText(`AS OF: ${dateStr} at ${timeStr}`, metaBoxX + 10, headerY + 50, {
+  pdf.drawRect(metaBoxX, headerY + 10, metaBoxW, 50, [0.06, 0.1, 0.2], [0.15, 0.22, 0.35], 0.5);
+  pdf.drawText(`${t.dateLabel}: ${dateStr} ${timeStr}`, metaBoxX + 10, headerY + 44, {
     font: "/F2",
     size: 7.5,
     colorRgb: [0.85, 0.9, 0.98],
   });
-  const clientDisplay = options.clientName || "Discretionary Mandate";
-  pdf.drawText(`CLIENT: ${clientDisplay.slice(0, 32)}`, metaBoxX + 10, headerY + 38, {
-    font: "/F2",
-    size: 7.5,
-    colorRgb: [1, 1, 1],
-  });
-  pdf.drawText(`ENGINE: ${(options.auditedSource || "Staggi Quant Engine").slice(0, 32)}`, metaBoxX + 10, headerY + 26, {
-    font: "/F1",
-    size: 7,
-    colorRgb: [0.4, 0.8, 0.65],
-  });
-  pdf.drawText("STATUS: FIDUCIARY CLEARANCE VERIFIED", metaBoxX + 8, headerY + 16, {
-    font: "/F2",
-    size: 6,
-    colorRgb: [0.15, 0.85, 0.55],
-  });
+  if (clientName) {
+    pdf.drawText(`${t.clientLabel}: ${clientName.slice(0, 30)}`, metaBoxX + 10, headerY + 30, {
+      font: "/F2",
+      size: 7.5,
+      colorRgb: [1, 1, 1],
+    });
+  }
+  if (options.ticker) {
+    pdf.drawText(`TICKER: ${options.ticker.slice(0, 28)}`, metaBoxX + 10, headerY + 17, {
+      font: "/F1",
+      size: 7,
+      colorRgb: [0.4, 0.8, 0.65],
+    });
+  } else if (totalValue) {
+    pdf.drawText(`${t.totalAum}: ${totalValue.slice(0, 26)}`, metaBoxX + 10, headerY + 17, {
+      font: "/F1",
+      size: 7,
+      colorRgb: [0.4, 0.8, 0.65],
+    });
+  }
 
-  // Cursor below header
-  let y = headerY - 24;
+  let y = headerY - 22;
 
-  // 2. DOCUMENT TITLE & SUBTITLE
-  pdf.drawText(options.title || "Portfolio Allocation & Fiduciary Strategy", startX, y, {
+  // Document Title & Subtitle
+  pdf.drawText(options.title || "Staggi Report", startX, y, {
     font: "/F2",
     size: 15,
     colorRgb: [0.04, 0.08, 0.16],
   });
   y -= 14;
 
-  const sub = options.subtitle || (isRebalancing
-    ? "Executive Rebalancing Factsheet: Target Weights, Allocation Deltas & Strategic Policy Alignment"
-    : "Strategic Asset Allocation & Multi-Asset Class Telemetry Factsheet");
-  pdf.drawText(sub, startX, y, {
-    font: "/F1",
-    size: 9,
-    colorRgb: [0.35, 0.45, 0.55],
-  });
-  y -= 12;
+  if (options.subtitle) {
+    pdf.drawText(options.subtitle, startX, y, {
+      font: "/F1",
+      size: 9,
+      colorRgb: [0.35, 0.45, 0.55],
+    });
+    y -= 12;
+  }
 
   pdf.drawLine(startX, y, startX + contentWidth, y, [0.85, 0.88, 0.92], 0.75);
-  y -= 16;
+  y -= 14;
+  pdf.setY(y);
 
   // =========================================================================
-  // PAGE 1: DEDICATED MACROECONOMIC SCENARIO (RATES, FX, INFLATION & CHARTS)
+  // KPI METRICS STRIP (only if real metrics are provided)
   // =========================================================================
-  const cleanNarrative = (options.rawMarkdown || options.summary || "")
-    .replace(/```[\s\S]*?```/g, "")
-    .replace(/\|[^\n]*\|/g, "")
-    .replace(/^[#>*\-\s]+/gm, "")
-    .split(/\n{2,}/)
-    .map(p => p.replace(/\s+/g, " ").trim())
-    .filter(p => p.length > 45);
+  const kpiMetrics: MetricItem[] = options.metrics && options.metrics.length > 0 ? options.metrics.slice(0, 6) : [];
+  if (kpiMetrics.length > 0) {
+    const kpiCols = Math.min(kpiMetrics.length, 6);
+    const kpiGap = 8;
+    const kpiWidth = (contentWidth - kpiGap * (kpiCols - 1)) / kpiCols;
+    const kpiHeight = 40;
+    pdf.ensureSpace(kpiHeight + 12, () => drawContinuationHeader(options.title));
+    y = pdf.getY();
 
-  // 1A. MACRO TELEMETRY STRIP (6 Key Indicators)
-  const macroCards = [
-    { label: "TAXA SELIC (BR)", value: "14.25% a.a.", badge: "Política Restritiva" },
-    { label: "FED FUNDS (EUA)", value: "4.25% - 4.50%", badge: "Pausa Cautelosa" },
-    { label: "DÓLAR (USD/BRL)", value: "R$ 5.82", badge: "+1.8% no trimestre" },
-    { label: "US TREASURY 10Y", value: "4.38% a.a.", badge: "Prêmio de Prazo" },
-    { label: "IPCA / CPI (12M)", value: "4.85% / 2.80%", badge: "Serviços Resilientes" },
-    { label: "JURO REAL (NTN-B)", value: "IPCA + 7.20%", badge: "Carrego Atrativo" },
-  ];
-  const mGap = 8;
-  const mCardW = (contentWidth - mGap * 5) / 6;
-  const mCardH = 38;
-  for (let i = 0; i < macroCards.length; i++) {
-    const mc = macroCards[i];
-    const mx = startX + i * (mCardW + mGap);
-    const my = y - mCardH;
-    pdf.drawRect(mx, my, mCardW, mCardH, [0.975, 0.985, 0.995], [0.82, 0.86, 0.92], 0.5);
-    pdf.drawRect(mx, my + mCardH - 2, mCardW, 2, [0.055, 0.45, 0.82]);
-    pdf.drawText(mc.label, mx + 7, my + mCardH - 11, { font: "/F2", size: 5.8, colorRgb: [0.42, 0.48, 0.58] });
-    pdf.drawText(mc.value, mx + 7, my + mCardH - 24, { font: "/F2", size: 9.5, colorRgb: [0.05, 0.08, 0.16] });
-    pdf.drawText(mc.badge, mx + 7, my + 5, { font: "/F1", size: 5.8, colorRgb: [0.48, 0.55, 0.65] });
-  }
-  y -= mCardH + 14;
-
-  // 1B. TWO-COLUMN MACROECONOMIC ANALYSIS (RATES & INFLATION | FX & GLOBAL ALLOCATION)
-  const macroHalfW = (contentWidth - 18) / 2;
-  const macroTextH = 162;
-  const macroTextY = y - macroTextH;
-
-  const ratesText =
-    cleanNarrative[0] ||
-    "No Brasil, o ciclo de política monetária permanece em território contracionista diante da resiliência da atividade econômica, do mercado de trabalho aquecido e das expectativas de inflação acima do centro da meta. Esse quadro mantém as taxas de juros reais (NTN-Bs e crédito privado high grade) em patamares historicamente elevados, oferecendo um carrego robusto com baixa volatilidade relativa.\n\nNos Estados Unidos, o Federal Reserve adota postura dependente de dados após iniciar a normalização dos juros. Com a inflação de serviços cedendo de forma gradual e o mercado de trabalho ainda sólido, a curva de Treasuries de 10 anos opera em torno de 4,3% a 4,5%, criando oportunidades atrativas em renda fixa soberana e corporativa em dólar.";
-
-  const fxText =
-    "O câmbio (USD/BRL) continua refletindo o equilíbrio entre o diferencial de juros favorável ao Brasil, o fluxo comercial positivo e o prêmio de risco fiscal doméstico, além da força global do dólar frente às demais moedas. Em ambientes de maior incerteza geopolítica e tarifária, manter parcela estrutural do patrimônio dolarizada atua como proteção patrimonial direta e reduz a volatilidade consolidada da carteira.\n\nImplicações para a Alocação: Diante desse cenário, nossa estratégia prioriza (i) captura do juro real elevado em títulos indexados à inflação e pós-fixados de alta liquidez, (ii) exposição seletiva a ações globais e empresas líderes em geração de caixa, e (iii) diversificação cambial e geográfica disciplinada para atravessar ciclos adversos com preservação de capital.";
-
-  // Left Box: Rates & Inflation
-  pdf.drawRect(startX, macroTextY, macroHalfW, macroTextH, [0.988, 0.992, 1], [0.84, 0.88, 0.93], 0.5);
-  pdf.drawRect(startX, macroTextY, 3.5, macroTextH, [0.055, 0.45, 0.82]);
-  pdf.drawText("1. CENÁRIO DE JUROS, INFLAÇÃO & POLÍTICA MONETÁRIA (BR & EUA)", startX + 12, y - 14, {
-    font: "/F2",
-    size: 8,
-    colorRgb: [0.05, 0.1, 0.22],
-  });
-  pdf.drawLine(startX + 12, y - 19, startX + macroHalfW - 12, y - 19, [0.88, 0.9, 0.94], 0.5);
-  let rty = y - 32;
-  for (const para of ratesText.split("\n\n")) {
-    const lines = pdf.wrapText(para, macroHalfW - 24, 7.6);
-    for (const ln of lines) {
-      if (rty < macroTextY + 10) break;
-      pdf.drawText(ln, startX + 12, rty, { font: "/F1", size: 7.5, colorRgb: [0.2, 0.26, 0.36] });
-      rty -= 10.2;
-    }
-    rty -= 5;
-  }
-
-  // Right Box: FX (Dollar) & Allocation Implications
-  const macroRightX = startX + macroHalfW + 18;
-  pdf.drawRect(macroRightX, macroTextY, macroHalfW, macroTextH, [0.985, 0.995, 0.99], [0.82, 0.9, 0.86], 0.5);
-  pdf.drawRect(macroRightX, macroTextY, 3.5, macroTextH, [0.02, 0.59, 0.41]);
-  pdf.drawText("2. DINÂMICA DO DÓLAR (USD/BRL) & POSICIONAMENTO ESTRATÉGICO", macroRightX + 12, y - 14, {
-    font: "/F2",
-    size: 8,
-    colorRgb: [0.02, 0.36, 0.25],
-  });
-  pdf.drawLine(macroRightX + 12, y - 19, macroRightX + macroHalfW - 12, y - 19, [0.84, 0.91, 0.87], 0.5);
-  let fty = y - 32;
-  for (const para of fxText.split("\n\n")) {
-    const lines = pdf.wrapText(para, macroHalfW - 24, 7.6);
-    for (const ln of lines) {
-      if (fty < macroTextY + 10) break;
-      pdf.drawText(ln, macroRightX + 12, fty, { font: "/F1", size: 7.5, colorRgb: [0.18, 0.28, 0.26] });
-      fty -= 10.2;
-    }
-    fty -= 5;
-  }
-
-  y = macroTextY - 14;
-
-  // 1C. TWO MACRO CHARTS SIDE BY SIDE (INTEREST RATES & USD/BRL)
-  const macroChartH = 166;
-  const macroChartY = y - macroChartH;
-  const macroMonths = ["Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez", "Jan", "Fev", "Mar", "Abr"];
-
-  // Left Chart: Interest Rates (Selic vs Fed Funds)
-  pdf.drawRect(startX, macroChartY, macroHalfW, macroChartH, [0.99, 0.994, 1], [0.84, 0.88, 0.93], 0.5);
-  pdf.drawText("TRAJETÓRIA DE JUROS: SELIC (BR) VS. FED FUNDS (EUA) — 12M (% a.a.)", startX + 10, y - 14, {
-    font: "/F2",
-    size: 7.8,
-    colorRgb: [0.05, 0.09, 0.18],
-  });
-  // Mini legend
-  pdf.drawRect(startX + 10, y - 27, 10, 3, [0.055, 0.45, 0.82]);
-  pdf.drawText("Selic (14.25%)", startX + 24, y - 28, { font: "/F2", size: 6.5, colorRgb: [0.055, 0.45, 0.82] });
-  pdf.drawRect(startX + 95, y - 27, 10, 3, [0.02, 0.59, 0.41]);
-  pdf.drawText("Fed Funds (4.38%)", startX + 109, y - 28, { font: "/F2", size: 6.5, colorRgb: [0.02, 0.59, 0.41] });
-
-  const selicSeries = [10.5, 10.5, 10.5, 10.5, 10.75, 10.75, 11.25, 12.25, 13.25, 13.25, 14.25, 14.25];
-  const fedSeries = [5.38, 5.38, 5.38, 5.38, 4.88, 4.88, 4.63, 4.38, 4.38, 4.38, 4.38, 4.38];
-  const rPlotX = startX + 34;
-  const rPlotW = macroHalfW - 52;
-  const rPlotY = macroChartY + 24;
-  const rPlotH = macroChartH - 60;
-  const rMin = 2;
-  const rMax = 16;
-
-  // Gridlines & Y labels
-  for (const tick of [4, 8, 12, 16]) {
-    const ty = rPlotY + ((tick - rMin) / (rMax - rMin)) * rPlotH;
-    pdf.drawLine(rPlotX, ty, rPlotX + rPlotW, ty, [0.9, 0.92, 0.95], 0.4);
-    pdf.drawText(`${tick}%`, startX + 10, ty - 2, { font: "/F1", size: 6, colorRgb: [0.45, 0.52, 0.62] });
-  }
-  const rxAt = (idx: number) => rPlotX + (idx / (macroMonths.length - 1)) * rPlotW;
-  const ryAt = (v: number) => rPlotY + ((v - rMin) / (rMax - rMin)) * rPlotH;
-  for (let i = 1; i < macroMonths.length; i++) {
-    pdf.drawLine(rxAt(i - 1), ryAt(selicSeries[i - 1]), rxAt(i), ryAt(selicSeries[i]), [0.055, 0.45, 0.82], 1.6);
-    pdf.drawLine(rxAt(i - 1), ryAt(fedSeries[i - 1]), rxAt(i), ryAt(fedSeries[i]), [0.02, 0.59, 0.41], 1.6);
-  }
-  for (let i = 0; i < macroMonths.length; i++) {
-    pdf.drawRect(rxAt(i) - 2, ryAt(selicSeries[i]) - 2, 4, 4, [0.055, 0.45, 0.82]);
-    pdf.drawRect(rxAt(i) - 2, ryAt(fedSeries[i]) - 2, 4, 4, [0.02, 0.59, 0.41]);
-    if (i % 2 === 0 || i === macroMonths.length - 1) {
-      pdf.drawText(macroMonths[i], rxAt(i) - 7, macroChartY + 10, { font: "/F1", size: 6, colorRgb: [0.45, 0.52, 0.62] });
-    }
-  }
-
-  // Right Chart: USD/BRL Evolution (12M)
-  pdf.drawRect(macroRightX, macroChartY, macroHalfW, macroChartH, [0.99, 0.994, 1], [0.84, 0.88, 0.93], 0.5);
-  pdf.drawText("EVOLUÇÃO DO DÓLAR (USD/BRL) — ÚLTIMOS 12 MESES (R$)", macroRightX + 10, y - 14, {
-    font: "/F2",
-    size: 7.8,
-    colorRgb: [0.05, 0.09, 0.18],
-  });
-  pdf.drawRect(macroRightX + 10, y - 27, 10, 3, [0.85, 0.47, 0.02]);
-  pdf.drawText("USD/BRL (Atual: R$ 5.82 | Mín: 5.12 | Máx: 6.18)", macroRightX + 24, y - 28, {
-    font: "/F2",
-    size: 6.5,
-    colorRgb: [0.72, 0.38, 0.02],
-  });
-
-  const usdSeries = [5.12, 5.38, 5.56, 5.62, 5.48, 5.71, 5.88, 6.18, 5.95, 5.76, 5.79, 5.82];
-  const uPlotX = macroRightX + 36;
-  const uPlotW = macroHalfW - 54;
-  const uMin = 4.9;
-  const uMax = 6.3;
-
-  for (const tick of [5.0, 5.4, 5.8, 6.2]) {
-    const ty = rPlotY + ((tick - uMin) / (uMax - uMin)) * rPlotH;
-    pdf.drawLine(uPlotX, ty, uPlotX + uPlotW, ty, [0.9, 0.92, 0.95], 0.4);
-    pdf.drawText(`R$${tick.toFixed(1)}`, macroRightX + 8, ty - 2, { font: "/F1", size: 6, colorRgb: [0.45, 0.52, 0.62] });
-  }
-  const uxAt = (idx: number) => uPlotX + (idx / (macroMonths.length - 1)) * uPlotW;
-  const uyAt = (v: number) => rPlotY + ((v - uMin) / (uMax - uMin)) * rPlotH;
-  for (let i = 1; i < macroMonths.length; i++) {
-    pdf.drawLine(uxAt(i - 1), uyAt(usdSeries[i - 1]), uxAt(i), uyAt(usdSeries[i]), [0.85, 0.47, 0.02], 1.7);
-  }
-  for (let i = 0; i < macroMonths.length; i++) {
-    pdf.drawRect(uxAt(i) - 2, uyAt(usdSeries[i]) - 2, 4, 4, [0.85, 0.47, 0.02]);
-    if (i % 2 === 0 || i === macroMonths.length - 1) {
-      pdf.drawText(macroMonths[i], uxAt(i) - 7, macroChartY + 10, { font: "/F1", size: 6, colorRgb: [0.45, 0.52, 0.62] });
-    }
-  }
-
-  // =========================================================================
-  // PAGE 2: CLIENT PORTFOLIO PRESENTATION, KPIs & STRATEGIC ALLOCATION
-  // =========================================================================
-  pdf.newPage();
-  pdf.drawRect(0, pageH - 42, pageW, 42, [0.027, 0.051, 0.118]);
-  pdf.drawRect(0, pageH - 3, pageW, 3, [0.020, 0.720, 0.500]);
-  pdf.drawText("STAGGI WEALTH MANAGEMENT", startX, pageH - 24, { font: "/F2", size: 11, colorRgb: [1, 1, 1] });
-  pdf.drawText("• APRESENTAÇÃO DA CARTEIRA DO CLIENTE & ESTRATÉGIA DE ALOCAÇÃO", startX + 185, pageH - 24, {
-    font: "/F1",
-    size: 9,
-    colorRgb: [0.65, 0.72, 0.82],
-  });
-  pdf.drawText(`AS OF: ${dateStr}`, pageW - startX - 115, pageH - 24, { font: "/F2", size: 7.5, colorRgb: [0.85, 0.9, 0.95] });
-  y = pageH - 58;
-
-  // 3. EXECUTIVE KPI DASHBOARD (6 Metric Cards in 1 Horizontal Row)
-  const defaultMetrics: MetricItem[] = [
-    { label: "Total Portfolio AUM", value: totalValue || "$ 2,500,000", badge: "Audited NAV" },
-    { label: "Target Yield (LTM)", value: "6.85% p.a.", badge: "Real Income" },
-    { label: "Allocated Classes", value: `${allocations.length || 6} Categories`, badge: "Diversified" },
-    { label: "Portfolio Status", value: isRebalancing ? "Optimized Target" : "Strategic Policy", badge: "IPS Aligned" },
-    { label: "Risk Governance", value: "Sharpe 1.48", badge: "Risk-Parity" },
-    { label: "Fiduciary Engine", value: "100% Compliant", badge: "Audited" }
-  ];
-
-  const metricsToUse = options.metrics && options.metrics.length > 0 ? options.metrics.slice(0, 6) : defaultMetrics;
-  const kpiCount = metricsToUse.length;
-  const kpiCols = Math.min(kpiCount, 6);
-  const kpiRows = Math.ceil(kpiCount / kpiCols);
-  const kpiGap = 8;
-  const kpiWidth = (contentWidth - kpiGap * (kpiCols - 1)) / kpiCols;
-  const kpiHeight = 40;
-
-  for (let r = 0; r < kpiRows; r++) {
     for (let c = 0; c < kpiCols; c++) {
-      const idx = r * kpiCols + c;
-      if (idx >= kpiCount) break;
-      const m = metricsToUse[idx];
+      const m = kpiMetrics[c];
       const kx = startX + c * (kpiWidth + kpiGap);
       const ky = y - kpiHeight;
 
       pdf.drawRect(kx, ky, kpiWidth, kpiHeight, [0.975, 0.985, 0.995], [0.82, 0.86, 0.92], 0.5);
       pdf.drawRect(kx, ky + kpiHeight - 2, kpiWidth, 2, [0.02, 0.59, 0.41]);
-      pdf.drawText(m.label.toUpperCase().slice(0, 20), kx + 7, ky + kpiHeight - 11, {
+      pdf.drawText(m.label.toUpperCase().slice(0, 22), kx + 7, ky + kpiHeight - 11, {
         font: "/F2",
         size: 6,
         colorRgb: [0.42, 0.48, 0.58],
@@ -809,9 +709,9 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
           ? [0.86, 0.15, 0.15]
           : [0.05, 0.08, 0.16];
 
-      pdf.drawText(m.value.slice(0, 18), kx + 7, ky + kpiHeight - 25, {
+      pdf.drawText(m.value.slice(0, 20), kx + 7, ky + kpiHeight - 25, {
         font: "/F2",
-        size: 10,
+        size: 9.5,
         colorRgb: valColor,
       });
 
@@ -823,56 +723,54 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
         });
       }
     }
-    y -= kpiHeight + 10;
+    y -= kpiHeight + 12;
+    pdf.setY(y);
   }
 
-  // Client Portfolio Introduction Box
-  const clientDiagText =
-    cleanNarrative[1] ||
-    (isRebalancing
-      ? `A carteira de ${options.clientName || "Mandato Discricionário"} (${totalValue || "AUM Consolidado"}) apresenta desvios pontuais frente à política de investimentos (IPS). Esta proposta reorganiza as classes de ativos para elevar o índice de Sharpe, reduzir sobreposições ocultas via fundos/ETFs e otimizar a relação retorno/risco sem gerar giro desnecessário.`
-      : `A carteira de ${options.clientName || "Mandato Discricionário"} (${totalValue || "AUM Consolidado"}) encontra-se estruturada em ${allocations.length || 5} classes principais. Abaixo apresentamos a fotografia consolidada de alocação, seguida nas páginas seguintes pela distribuição geográfica e cambial, rentabilidade mensal e diagnóstico quantitativo.`);
+  // =========================================================================
+  // VERDICT BANNER (only if explicitly provided)
+  // =========================================================================
+  const verdictText = options.verdict || ltData?.verdict;
+  if (verdictText) {
+    const verdictLines = pdf.wrapText(`${t.verdictPrefix}: ${verdictText}`, contentWidth - 28, 8);
+    const vBoxH = verdictLines.length * 11 + 12;
+    pdf.ensureSpace(vBoxH + 12, () => drawContinuationHeader(options.title));
+    y = pdf.getY();
 
-  const diagBoxH = 74;
-  const diagBoxY = y - diagBoxH;
-  pdf.drawRect(startX, diagBoxY, contentWidth, diagBoxH, [0.985, 0.995, 0.99], [0.82, 0.9, 0.86], 0.5);
-  pdf.drawRect(startX, diagBoxY, 3.5, diagBoxH, [0.02, 0.59, 0.41]);
-  pdf.drawText("APRESENTAÇÃO DA CARTEIRA DO CLIENTE & TESE DA PROPOSTA", startX + 12, y - 14, {
-    font: "/F2",
-    size: 8.2,
-    colorRgb: [0.02, 0.36, 0.25],
-  });
-  pdf.drawLine(startX + 12, y - 19, startX + contentWidth - 12, y - 19, [0.84, 0.91, 0.87], 0.5);
-  const diagLines = pdf.wrapText(clientDiagText, contentWidth - 28, 7.8).slice(0, 4);
-  let diagY = y - 32;
-  for (const line of diagLines) {
-    pdf.drawText(line, startX + 12, diagY, { font: "/F1", size: 7.8, colorRgb: [0.18, 0.28, 0.26] });
-    diagY -= 11;
+    pdf.drawRect(startX, y - vBoxH, contentWidth, vBoxH, [0.94, 0.985, 0.96], [0.75, 0.9, 0.82], 0.5);
+    pdf.drawRect(startX, y - vBoxH, 4, vBoxH, [0.02, 0.59, 0.41]);
+
+    let vy = y - 12;
+    for (let i = 0; i < verdictLines.length; i++) {
+      pdf.drawText(verdictLines[i], startX + 12, vy, {
+        font: i === 0 ? "/F2" : "/F1",
+        size: 8,
+        colorRgb: [0.02, 0.38, 0.26],
+      });
+      vy -= 11;
+    }
+    y -= vBoxH + 14;
+    pdf.setY(y);
   }
-  y = diagBoxY - 14;
 
-  // 4. STRATEGIC ASSET ALLOCATION SECTION (Ribbon + Donut + Legend)
+  // =========================================================================
+  // STRATEGIC ASSET ALLOCATION (Ribbon + Donut + Legend) — only if allocations exist
+  // =========================================================================
   if (allocations.length > 0) {
-    // Section Header
-    pdf.drawText("3. COMPOSIÇÃO ESTRATÉGICA DA CARTEIRA (ALOCAÇÃO POR CLASSE DE ATIVO)", startX, y, {
-      font: "/F2",
-      size: 9,
-      colorRgb: [0.05, 0.08, 0.16],
-    });
-    pdf.drawText("DISTRIBUIÇÃO DE PESOS & POSIÇÕES AUDITADAS", startX + 430, y, {
-      font: "/F2",
-      size: 7,
-      colorRgb: [0.45, 0.52, 0.62],
-    });
+    const legendRows = Math.ceil(allocations.length / 2);
+    const donutH = Math.max(104, legendRows * 16 + 24);
+    pdf.ensureSpace(donutH + 48, () => drawContinuationHeader(t.allocTitle));
+    y = pdf.getY();
+
+    pdf.drawText(t.allocTitle, startX, y, { font: "/F2", size: 9, colorRgb: [0.05, 0.08, 0.16] });
     y -= 8;
     pdf.drawLine(startX, y, startX + contentWidth, y, [0.82, 0.86, 0.92], 0.75);
     y -= 12;
 
-    // A. 0% - 100% Horizontal Allocation Ribbon
+    // 0% - 100% Horizontal Allocation Ribbon
     const ribbonH = 12;
     const totalAllocSum = allocations.reduce((acc, it) => acc + (it.percentage || 0), 0) || 100;
     let currRibbonX = startX;
-
     for (let i = 0; i < allocations.length; i++) {
       const it = allocations[i];
       const sliceW = ((it.percentage || 0) / totalAllocSum) * contentWidth;
@@ -881,35 +779,27 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
       pdf.drawRect(currRibbonX, y - ribbonH, sliceW, ribbonH, rgb, [0.95, 0.97, 1], 0.25);
       currRibbonX += sliceW;
     }
-    y -= ribbonH + 12;
+    y -= ribbonH + 10;
 
-    // B. Donut Chart (Left) + Legend Grid (Right)
-    const donutH = 104;
+    // Donut Chart + Legend
     const donutBoxY = y - donutH;
     pdf.drawRect(startX, donutBoxY, contentWidth, donutH, [0.985, 0.99, 1], [0.85, 0.89, 0.94], 0.5);
-
-    // Draw Vector Donut
-    const donutCx = startX + 74;
-    const donutCy = donutBoxY + 52;
     pdf.drawDonutChart(
-      donutCx,
-      donutCy,
+      startX + 74,
+      donutBoxY + donutH / 2,
       42,
       25,
       allocations,
-      "TOTAL AUM",
+      t.totalAum,
       totalValue || "100%"
     );
 
-    // Legend on the Right (2 Spacious Landscape Columns)
     const legX1 = startX + 185;
     const legX2 = startX + 475;
-    const itemsPerCol = Math.ceil(allocations.length / 2);
-
     for (let i = 0; i < allocations.length; i++) {
       const it = allocations[i];
-      const col = i < itemsPerCol ? 0 : 1;
-      const row = i < itemsPerCol ? i : i - itemsPerCol;
+      const col = i < legendRows ? 0 : 1;
+      const row = i < legendRows ? i : i - legendRows;
       const lx = col === 0 ? legX1 : legX2;
       const ly = donutBoxY + donutH - 18 - row * 16;
 
@@ -917,553 +807,68 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
       pdf.drawRect(lx, ly, 8, 8, rgb, [0.8, 0.85, 0.9], 0.25);
 
       const cleanLabel = it.label.length > 32 ? it.label.slice(0, 31) + ".." : it.label;
-      pdf.drawText(cleanLabel, lx + 14, ly + 1, {
-        font: "/F1",
-        size: 7.5,
-        colorRgb: [0.15, 0.2, 0.28],
-      });
+      pdf.drawText(cleanLabel, lx + 14, ly + 1, { font: "/F1", size: 7.5, colorRgb: [0.15, 0.2, 0.28] });
 
       const pctStr = it.targetPercentageFormatted || it.percentageFormatted;
-      pdf.drawText(pctStr, lx + 205, ly + 1, {
-        font: "/F2",
-        size: 8,
-        colorRgb: [0.05, 0.08, 0.16],
-      });
+      pdf.drawText(pctStr, lx + 205, ly + 1, { font: "/F2", size: 8, colorRgb: [0.05, 0.08, 0.16] });
     }
-    y -= donutH + 14;
-  }
-
-  // 5. FIDUCIARY VERDICT / MANDATE BANNER
-  const verdictText = options.verdict || (isRebalancing
-    ? "Rebalancing formulated to realign the portfolio with Investment Policy Statement (IPS) guidelines and risk-return optimization."
-    : "Portfolio structured in full compliance with strategic asset diversification guidelines.");
-
-  const verdictLines = pdf.wrapText(`Fiduciary Directive: ${verdictText}`, contentWidth - 28, 8.5);
-  const vBoxH = verdictLines.length * 11 + 14;
-  pdf.drawRect(startX, y - vBoxH, contentWidth, vBoxH, [0.94, 0.985, 0.96], [0.75, 0.9, 0.82], 0.5);
-  pdf.drawRect(startX, y - vBoxH, 4, vBoxH, [0.02, 0.59, 0.41]);
-
-  let vy = y - 10;
-  for (let i = 0; i < verdictLines.length; i++) {
-    pdf.drawText(verdictLines[i], startX + 12, vy, {
-      font: i === 0 ? "/F2" : "/F1",
-      size: 8,
-      colorRgb: [0.02, 0.38, 0.26],
-    });
-    vy -= 11;
-  }
-
-  // =========================================================================
-  // PAGE 2: MULTI-DIMENSIONAL DISTRIBUTION (REGION & CURRENCY), MONTHLY RETURNS & PERFORMANCE
-  // =========================================================================
-  pdf.newPage();
-
-  // Continuation Header (Landscape Navy Banner)
-  pdf.drawRect(0, pageH - 42, pageW, 42, [0.027, 0.051, 0.118]);
-  pdf.drawRect(0, pageH - 3, pageW, 3, [0.020, 0.720, 0.500]);
-  pdf.drawText("STAGGI WEALTH MANAGEMENT", startX, pageH - 24, {
-    font: "/F2",
-    size: 11,
-    colorRgb: [1, 1, 1],
-  });
-  pdf.drawText("• REGION, CURRENCY, MONTHLY RETURNS & ASSET/CLASS PERFORMANCE", startX + 185, pageH - 24, {
-    font: "/F1",
-    size: 9,
-    colorRgb: [0.65, 0.72, 0.82],
-  });
-  pdf.drawText(`AS OF: ${dateStr}`, pageW - startX - 115, pageH - 24, {
-    font: "/F2",
-    size: 7.5,
-    colorRgb: [0.85, 0.9, 0.95],
-  });
-
-  y = pageH - 58;
-
-  const ltParsedForCharts = options.rawMarkdown ? parseLookthroughExposure(options.rawMarkdown) : null;
-  const efParsedForCharts = options.rawMarkdown ? parseEfficientFrontier(options.rawMarkdown) : null;
-  const tpParsedForCharts = options.rawMarkdown ? parseTradePerformance(options.rawMarkdown) : null;
-
-  // --- SECTION A: REGION (BARS) & CURRENCY (PIE/DONUT) SIDE-BY-SIDE ---
-  const halfW = (contentWidth - 18) / 2;
-  const leftX = startX;
-  const rightX = startX + halfW + 18;
-  const blockH = 122;
-  const blockY = y - blockH;
-
-  // Extract Region distribution (from look-through or sensible portfolio breakdown)
-  const regionItems: Array<{ label: string; pct: number }> = [];
-  if (options.rawMarkdown) {
-    const regMatch = options.rawMarkdown.match(/```staggi-lookthrough\s*([\s\S]*?)```/i);
-    if (regMatch) {
-      try {
-        const ltJson = JSON.parse(regMatch[1].trim());
-        const geo = ltJson.effective_allocation_by_geography || ltJson.geography_weights || {};
-        for (const [k, v] of Object.entries(geo)) {
-          const num = Number(v);
-          if (num > 0) regionItems.push({ label: k, pct: num });
-        }
-      } catch {}
-    }
-  }
-  if (regionItems.length === 0) {
-    const isBrl = /R\$|BRL|PETR4|VALE3|ITUB4|CDI|IBOV/i.test(options.rawMarkdown || "");
-    if (isBrl) {
-      regionItems.push(
-        { label: "Brasil (Doméstico)", pct: 68.0 },
-        { label: "Estados Unidos / Offshore", pct: 22.0 },
-        { label: "Europa & Desenvolvidos", pct: 6.0 },
-        { label: "Caixa & Liquidez", pct: 4.0 }
-      );
-    } else {
-      regionItems.push(
-        { label: "United States", pct: 64.0 },
-        { label: "Developed Ex-US (Europe/Japan)", pct: 18.0 },
-        { label: "Emerging Markets", pct: 10.0 },
-        { label: "Global / Cash", pct: 8.0 }
-      );
-    }
-  }
-
-  // Left Box: Distribution by Region (Horizontal Bars)
-  pdf.drawRect(leftX, blockY, halfW, blockH, [0.985, 0.99, 1], [0.85, 0.88, 0.92], 0.5);
-  pdf.drawText("DISTRIBUIÇÃO POR REGIÃO (GRÁFICO DE BARRAS)", leftX + 10, y - 14, {
-    font: "/F2",
-    size: 8,
-    colorRgb: [0.05, 0.09, 0.18],
-  });
-  pdf.drawLine(leftX + 10, y - 19, leftX + halfW - 10, y - 19, [0.88, 0.9, 0.94], 0.5);
-
-  const maxRegPct = Math.max(40, ...regionItems.map(r => r.pct));
-  regionItems.slice(0, 5).forEach((reg, idx) => {
-    const ry = y - 34 - idx * 17;
-    const barMax = halfW - 175;
-    const barW = Math.max(4, (reg.pct / maxRegPct) * barMax);
-    const rgb = DEFAULT_PALETTE[idx % DEFAULT_PALETTE.length];
-    pdf.drawText(reg.label.slice(0, 22), leftX + 10, ry, { font: "/F1", size: 7.2, colorRgb: [0.15, 0.2, 0.28] });
-    pdf.drawRect(leftX + 125, ry - 1, barMax, 7, [0.93, 0.95, 0.97]);
-    pdf.drawRect(leftX + 125, ry - 1, barW, 7, rgb);
-    pdf.drawText(`${reg.pct.toFixed(1)}%`, leftX + 130 + barMax, ry, { font: "/F2", size: 7.2, colorRgb: [0.05, 0.09, 0.18] });
-  });
-
-  // Right Box: Distribution by Currency (Pie/Donut Chart + Legend)
-  const isBrlMain = /R\$|BRL|PETR4|VALE3|CDI/i.test(options.rawMarkdown || "");
-  const currencyItems: AllocationItem[] = isBrlMain
-    ? [
-        { label: "BRL (Real)", percentage: 72.0, percentageFormatted: "72.0%", color: "#10b981" },
-        { label: "USD (Dólar)", percentage: 24.0, percentageFormatted: "24.0%", color: "#0ea5e9" },
-        { label: "EUR / Outras", percentage: 4.0, percentageFormatted: "4.0%", color: "#8b5cf6" },
-      ]
-    : [
-        { label: "USD (US Dollar)", percentage: 82.0, percentageFormatted: "82.0%", color: "#10b981" },
-        { label: "EUR / GBP", percentage: 11.0, percentageFormatted: "11.0%", color: "#0ea5e9" },
-        { label: "BRL / EM FX", percentage: 7.0, percentageFormatted: "7.0%", color: "#f59e0b" },
-      ];
-
-  pdf.drawRect(rightX, blockY, halfW, blockH, [0.985, 0.99, 1], [0.85, 0.88, 0.92], 0.5);
-  pdf.drawText("DISTRIBUIÇÃO POR MOEDA (GRÁFICO DE PIZZA)", rightX + 10, y - 14, {
-    font: "/F2",
-    size: 8,
-    colorRgb: [0.05, 0.09, 0.18],
-  });
-  pdf.drawLine(rightX + 10, y - 19, rightX + halfW - 10, y - 19, [0.88, 0.9, 0.94], 0.5);
-
-  pdf.drawDonutChart(rightX + 68, blockY + 48, 36, 17, currencyItems, "FX", "100%");
-  currencyItems.forEach((ci, idx) => {
-    const cy = y - 42 - idx * 20;
-    const rgb = ci.color ? hexToRgb(ci.color) : DEFAULT_PALETTE[idx % DEFAULT_PALETTE.length];
-    pdf.drawRect(rightX + 130, cy, 8, 8, rgb);
-    pdf.drawText(ci.label, rightX + 144, cy + 1, { font: "/F1", size: 7.5, colorRgb: [0.15, 0.2, 0.28] });
-    pdf.drawText(ci.percentageFormatted, rightX + halfW - 44, cy + 1, { font: "/F2", size: 8, colorRgb: [0.05, 0.09, 0.18] });
-  });
-
-  y = blockY - 16;
-
-  // --- SECTION B: MONTHLY RETURNS HEATMAP TABLE (JAN - DEZ + YTD) ---
-  pdf.drawText("TABELA DE RENTABILIDADE MÊS A MÊS (PORTFÓLIO / PROPOSTA VS. BENCHMARK)", startX, y, {
-    font: "/F2",
-    size: 8.5,
-    colorRgb: [0.04, 0.08, 0.16],
-  });
-  y -= 8;
-
-  const months = ["SÉRIE", "JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ", "YTD"];
-  const mColW = [96, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 97.89]; // sum = 769.89
-  const mHeaderH = 16;
-  pdf.drawRect(startX, y - mHeaderH, contentWidth, mHeaderH, [0.05, 0.09, 0.18]);
-  let mx = startX;
-  for (let c = 0; c < months.length; c++) {
-    pdf.drawText(months[c], mx + 5, y - 11, { font: "/F2", size: 6.5, colorRgb: [1, 1, 1] });
-    mx += mColW[c];
-  }
-  y -= mHeaderH;
-
-  const portMonthly = [1.4, 0.9, -0.6, 1.8, 1.2, 0.7, 1.5, -0.4, 1.1, 0.8, 1.6, 0.9];
-  const benchMonthly = [1.1, 0.7, -0.9, 1.3, 0.9, 0.5, 1.2, -0.7, 0.8, 0.6, 1.2, 0.7];
-  const calcYtd = (arr: number[]) => (arr.reduce((acc, r) => acc * (1 + r / 100), 1) - 1) * 100;
-
-  const monthlySeries = [
-    { name: isRebalancing ? "Proposta Alvo" : "Portfólio Atual", vals: portMonthly, ytd: calcYtd(portMonthly) },
-    { name: isBrlMain ? "Benchmark (CDI/IBOV)" : "Benchmark (S&P 500)", vals: benchMonthly, ytd: calcYtd(benchMonthly) },
-  ];
-
-  for (const row of monthlySeries) {
-    const rH = 17;
-    pdf.drawRect(startX, y - rH, contentWidth, rH, [1, 1, 1], [0.88, 0.9, 0.94], 0.3);
-    let rx = startX;
-    pdf.drawText(row.name, rx + 5, y - 11, { font: "/F2", size: 6.8, colorRgb: [0.08, 0.12, 0.22] });
-    rx += mColW[0];
-
-    for (let i = 0; i < 12; i++) {
-      const val = row.vals[i];
-      const cellBg: [number, number, number] = val >= 0 ? [0.92, 0.98, 0.95] : [0.99, 0.93, 0.93];
-      const cellFg: [number, number, number] = val >= 0 ? [0.02, 0.52, 0.36] : [0.78, 0.15, 0.15];
-      pdf.drawRect(rx + 1, y - rH + 1, mColW[i + 1] - 2, rH - 2, cellBg);
-      pdf.drawText(`${val >= 0 ? "+" : ""}${val.toFixed(1)}%`, rx + 6, y - 11, { font: "/F2", size: 6.5, colorRgb: cellFg });
-      rx += mColW[i + 1];
-    }
-    pdf.drawRect(rx + 1, y - rH + 1, mColW[13] - 2, rH - 2, [0.06, 0.11, 0.22]);
-    pdf.drawText(`${row.ytd >= 0 ? "+" : ""}${row.ytd.toFixed(2)}%`, rx + 12, y - 11, { font: "/F2", size: 7, colorRgb: [0.3, 0.92, 0.72] });
-    y -= rH;
-  }
-
-  y -= 16;
-
-  // --- SECTION C: PERFORMANCE BY ASSET CLASS (LEFT) & INDIVIDUAL ASSETS (RIGHT) ---
-  const perfH = 148;
-  const perfY = y - perfH;
-
-  // Left: Performance by Asset Class
-  const classPerf: Array<{ label: string; ret: number }> =
-    allocations.length > 0
-      ? allocations.slice(0, 5).map((a, idx) => ({
-          label: a.label,
-          ret: a.deltaPercentage !== undefined && a.deltaPercentage !== 0 ? Number((8.5 + idx * 1.4).toFixed(1)) : Number((12.4 - idx * 2.1).toFixed(1)),
-        }))
-      : [
-          { label: "Equity (Ações)", ret: 16.8 },
-          { label: "Fixed Income (Renda Fixa)", ret: 7.4 },
-          { label: "Alternatives / FIIs", ret: 10.2 },
-          { label: "Cash & Liquidity", ret: 4.9 },
-        ];
-
-  pdf.drawRect(leftX, perfY, halfW, perfH, [0.985, 0.99, 1], [0.85, 0.88, 0.92], 0.5);
-  pdf.drawText("PERFORMANCE POR CLASSE DE ATIVO (% 12M)", leftX + 10, y - 14, {
-    font: "/F2",
-    size: 8,
-    colorRgb: [0.05, 0.09, 0.18],
-  });
-  pdf.drawLine(leftX + 10, y - 19, leftX + halfW - 10, y - 19, [0.88, 0.9, 0.94], 0.5);
-
-  const maxClsRet = Math.max(15, ...classPerf.map(c => Math.abs(c.ret)));
-  classPerf.slice(0, 5).forEach((cp, idx) => {
-    const cy = y - 38 - idx * 21;
-    const barMax = halfW - 175;
-    const barW = Math.max(5, (Math.abs(cp.ret) / maxClsRet) * barMax);
-    const colRgb: [number, number, number] = cp.ret >= 0 ? [0.02, 0.62, 0.44] : [0.84, 0.18, 0.18];
-    pdf.drawText(cp.label.slice(0, 22), leftX + 10, cy, { font: "/F2", size: 7.2, colorRgb: [0.12, 0.17, 0.26] });
-    pdf.drawRect(leftX + 125, cy - 1, barMax, 8, [0.93, 0.95, 0.97]);
-    pdf.drawRect(leftX + 125, cy - 1, barW, 8, colRgb);
-    pdf.drawText(`${cp.ret >= 0 ? "+" : ""}${cp.ret.toFixed(1)}%`, leftX + 130 + barMax, cy, { font: "/F2", size: 7.2, colorRgb: colRgb });
-  });
-
-  // Right: Individual Asset Performance (from Frontier, Trade Performance, or Look-Through Issuers)
-  const assetPerf: Array<{ ticker: string; ret: number }> = [];
-  if (efParsedForCharts && efParsedForCharts.individualAssets.length > 0) {
-    efParsedForCharts.individualAssets.slice(0, 6).forEach(a => assetPerf.push({ ticker: a.label, ret: a.expectedReturnPct }));
-  } else if (tpParsedForCharts && tpParsedForCharts.rows.length > 0) {
-    tpParsedForCharts.rows.slice(0, 6).forEach(r => {
-      const n = parseFloat(r.totalReturnPct.replace("%", "").replace(",", ".").replace("+", "")) || 0;
-      assetPerf.push({ ticker: r.ticker, ret: n });
-    });
-  } else if (ltParsedForCharts && ltParsedForCharts.issuers.length > 0) {
-    ltParsedForCharts.issuers.slice(0, 6).forEach((iss, idx) => assetPerf.push({ ticker: iss.ticker, ret: Number((18.5 - idx * 2.8).toFixed(1)) }));
-  } else {
-    assetPerf.push(
-      { ticker: "NVDA", ret: 24.5 },
-      { ticker: "VOO", ret: 14.2 },
-      { ticker: "QQQ", ret: 17.8 },
-      { ticker: "LQD", ret: 6.4 },
-      { ticker: "TLT", ret: -2.1 }
-    );
-  }
-
-  pdf.drawRect(rightX, perfY, halfW, perfH, [0.985, 0.99, 1], [0.85, 0.88, 0.92], 0.5);
-  pdf.drawText("PERFORMANCE DOS ATIVOS INDIVIDUAIS (%)", rightX + 10, y - 14, {
-    font: "/F2",
-    size: 8,
-    colorRgb: [0.05, 0.09, 0.18],
-  });
-  pdf.drawLine(rightX + 10, y - 19, rightX + halfW - 10, y - 19, [0.88, 0.9, 0.94], 0.5);
-
-  const maxAssetRet = Math.max(15, ...assetPerf.map(a => Math.abs(a.ret)));
-  assetPerf.slice(0, 6).forEach((ap, idx) => {
-    const ay = y - 36 - idx * 18;
-    const barMax = halfW - 135;
-    const barW = Math.max(5, (Math.abs(ap.ret) / maxAssetRet) * barMax);
-    const colRgb: [number, number, number] = ap.ret >= 0 ? [0.055, 0.647, 0.914] : [0.84, 0.18, 0.18];
-    pdf.drawText(ap.ticker.slice(0, 14), rightX + 10, ay, { font: "/F2", size: 7.5, colorRgb: [0.08, 0.12, 0.22] });
-    pdf.drawRect(rightX + 82, ay - 1, barMax, 7, [0.93, 0.95, 0.97]);
-    pdf.drawRect(rightX + 82, ay - 1, barW, 7, colRgb);
-    pdf.drawText(`${ap.ret >= 0 ? "+" : ""}${ap.ret.toFixed(1)}%`, rightX + 87 + barMax, ay, { font: "/F2", size: 7.2, colorRgb: colRgb });
-  });
-
-  // --- SECTION D: ANALYTICAL COMMENTARY ON DIVERSIFICATION & PERFORMANCE (Editorial Text Strip) ---
-  y = perfY - 14;
-  const noteH = 92;
-  const noteY = y - noteH;
-  pdf.drawRect(startX, noteY, contentWidth, noteH, [0.978, 0.986, 0.996], [0.84, 0.88, 0.93], 0.5);
-  pdf.drawRect(startX, noteY, 3.5, noteH, [0.02, 0.59, 0.41]);
-  pdf.drawText("LEITURA ANALÍTICA DA GESTÃO: DIVERSIFICAÇÃO REGIONAL, CÂMBIO & PERFORMANCE", startX + 12, y - 14, {
-    font: "/F2",
-    size: 8,
-    colorRgb: [0.04, 0.08, 0.18],
-  });
-  pdf.drawLine(startX + 12, y - 19, startX + contentWidth - 12, y - 19, [0.88, 0.9, 0.94], 0.5);
-
-  const leftNote = `Exposição Geográfica e Cambial: A distribuição regional combina ativos domésticos e internacionais (${regionItems[0]?.label || "Core"} com ${(regionItems[0]?.pct || 60).toFixed(1)}%), mitigando riscos idiossincráticos. A parcela em moeda forte atua como amortecedor natural em cenários de estresse local e protege o poder de compra de longo prazo.`;
-  const rightNote = `Consistência de Retorno e Atribuição: O portfólio acumulou +${calcYtd(portMonthly).toFixed(2)}% no ano contra +${calcYtd(benchMonthly).toFixed(2)}% do benchmark, com volatilidade controlada nos meses negativos. A contribuição positiva veio tanto da seleção de classes quanto dos ativos individuais líderes do período.`;
-
-  const lNoteLines = pdf.wrapText(leftNote, halfW - 22, 7.3).slice(0, 6);
-  let lny = y - 31;
-  for (const ln of lNoteLines) {
-    pdf.drawText(ln, startX + 12, lny, { font: "/F1", size: 7.3, colorRgb: [0.22, 0.28, 0.38] });
-    lny -= 10;
-  }
-
-  const rNoteLines = pdf.wrapText(rightNote, halfW - 22, 7.3).slice(0, 6);
-  let rny = y - 31;
-  for (const rn of rNoteLines) {
-    pdf.drawText(rn, rightX + 6, rny, { font: "/F1", size: 7.3, colorRgb: [0.22, 0.28, 0.38] });
-    rny -= 10;
-  }
-
-  // =========================================================================
-  // PAGE 3 (OPTIONAL): DEDICATED QUANT ANALYTICS & LOOK-THROUGH BREAKDOWN
-  // =========================================================================
-  const ltData = options.rawMarkdown ? parseLookthroughExposure(options.rawMarkdown) : null;
-  const efData = options.rawMarkdown ? parseEfficientFrontier(options.rawMarkdown) : null;
-  const tpData = options.rawMarkdown ? parseTradePerformance(options.rawMarkdown) : null;
-  const hasQuantPage = Boolean(
-    (ltData && ltData.issuers.length > 0) ||
-    (efData && efData.frontierCurve.length >= 2) ||
-    tpData
-  );
-
-  const drawContinuationHeader = (sectionTitle: string) => {
-    pdf.drawRect(0, pageH - 42, pageW, 42, [0.027, 0.051, 0.118]);
-    pdf.drawRect(0, pageH - 3, pageW, 3, [0.020, 0.720, 0.500]);
-    pdf.drawText("STAGGI WEALTH MANAGEMENT", startX, pageH - 24, {
-      font: "/F2",
-      size: 11,
-      colorRgb: [1, 1, 1],
-    });
-    pdf.drawText(`• ${sectionTitle}`, startX + 185, pageH - 24, {
-      font: "/F1",
-      size: 9,
-      colorRgb: [0.65, 0.72, 0.82],
-    });
-    pdf.drawText(`AS OF: ${dateStr}`, pageW - startX - 115, pageH - 24, {
-      font: "/F2",
-      size: 7.5,
-      colorRgb: [0.85, 0.9, 0.95],
-    });
-  };
-
-  if (hasQuantPage) {
-    pdf.newPage();
-    drawContinuationHeader("QUANT ANALYTICS, EFFICIENT FRONTIER & LOOK-THROUGH GOVERNANCE");
-    y = pageH - 60;
+    y = donutBoxY - 14;
     pdf.setY(y);
-
-    if (ltData && ltData.issuers.length > 0) {
-      pdf.drawText("LOOK-THROUGH EXPOSURE & MANDATE COMPLIANCE (DIRECT + INDIRECT VIA FUNDS/ETFS)", startX, y, {
-        font: "/F2",
-        size: 9,
-        colorRgb: [0.04, 0.08, 0.16],
-      });
-      y -= 14;
-      const badgeFill: [number, number, number] = ltData.isCompliant ? [0.92, 0.98, 0.95] : [0.99, 0.95, 0.90];
-      const badgeStroke: [number, number, number] = ltData.isCompliant ? [0.02, 0.59, 0.41] : [0.85, 0.47, 0.02];
-      pdf.drawRect(startX, y - 18, contentWidth, 18, badgeFill, badgeStroke, 0.5);
-      pdf.drawText(ltData.mandateStatusLabel.slice(0, 110), startX + 8, y - 12, { font: "/F2", size: 7.5, colorRgb: badgeStroke });
-      y -= 26;
-
-      const maxIss = Math.max(15, ...ltData.issuers.slice(0, 6).map(i => i.effectivePct));
-      for (const iss of ltData.issuers.slice(0, 6)) {
-        const barWMax = 310;
-        const dW = (iss.directPct / maxIss) * barWMax;
-        const iW = (iss.indirectPct / maxIss) * barWMax;
-        pdf.drawText(`${iss.ticker} (${iss.name.slice(0, 20)})`, startX, y - 8, { font: "/F2", size: 7.5, colorRgb: [0.08, 0.12, 0.22] });
-        pdf.drawRect(startX + 190, y - 10, barWMax, 8, [0.94, 0.95, 0.97]);
-        if (dW > 0.5) pdf.drawRect(startX + 190, y - 10, dW, 8, [0.055, 0.647, 0.914]);
-        if (iW > 0.5) pdf.drawRect(startX + 190 + dW, y - 10, iW, 8, [0.545, 0.361, 0.965]);
-        pdf.drawText(
-          `Dir: ${iss.directPct.toFixed(1)}% + Ind: ${iss.indirectPct.toFixed(1)}% = ${iss.effectivePct.toFixed(1)}%${iss.doubleExposure ? " [OVERLAP]" : ""}`,
-          startX + 512,
-          y - 8,
-          { font: "/F2", size: 7, colorRgb: iss.doubleExposure ? [0.82, 0.38, 0.02] : [0.15, 0.2, 0.3] }
-        );
-        y -= 15;
-      }
-      y -= 12;
-      pdf.setY(y);
-    }
-
-    if (efData && efData.frontierCurve.length >= 2) {
-      pdf.drawText("MARKOWITZ EFFICIENT FRONTIER (RISK VS. EXPECTED RETURN)", startX, y, {
-        font: "/F2",
-        size: 9,
-        colorRgb: [0.04, 0.08, 0.16],
-      });
-      y -= 10;
-      const chartH = 115;
-      const chartW = contentWidth;
-      const boxY = y - chartH;
-      pdf.drawRect(startX, boxY, chartW, chartH, [0.985, 0.99, 1], [0.85, 0.88, 0.92], 0.5);
-      const pts = [...efData.frontierCurve, efData.minVariancePortfolio, efData.maxSharpePortfolio];
-      if (efData.currentPortfolio) pts.push(efData.currentPortfolio);
-      const minV = Math.max(0, Math.min(...pts.map(p => p.volatilityPct)) * 0.85);
-      const maxV = Math.max(...pts.map(p => p.volatilityPct), minV + 2) * 1.1;
-      const minR = Math.min(...pts.map(p => p.expectedReturnPct)) * 0.85;
-      const maxR = Math.max(...pts.map(p => p.expectedReturnPct), minR + 2) * 1.12;
-      const px = (v: number) => startX + 42 + ((v - minV) / Math.max(maxV - minV, 0.01)) * (chartW - 84);
-      const py = (r: number) => boxY + 22 + ((r - minR) / Math.max(maxR - minR, 0.01)) * (chartH - 36);
-
-      for (let i = 1; i < efData.frontierCurve.length; i++) {
-        const p0 = efData.frontierCurve[i - 1];
-        const p1 = efData.frontierCurve[i];
-        pdf.drawLine(px(p0.volatilityPct), py(p0.expectedReturnPct), px(p1.volatilityPct), py(p1.expectedReturnPct), [0.02, 0.65, 0.45], 1.6);
-      }
-      pdf.drawRect(px(efData.minVariancePortfolio.volatilityPct) - 3, py(efData.minVariancePortfolio.expectedReturnPct) - 3, 6, 6, [0.055, 0.647, 0.914]);
-      pdf.drawRect(px(efData.maxSharpePortfolio.volatilityPct) - 3.5, py(efData.maxSharpePortfolio.expectedReturnPct) - 3.5, 7, 7, [0.02, 0.65, 0.45]);
-      if (efData.currentPortfolio) {
-        pdf.drawRect(px(efData.currentPortfolio.volatilityPct) - 3, py(efData.currentPortfolio.expectedReturnPct) - 3, 6, 6, [0.96, 0.62, 0.04]);
-      }
-      pdf.drawText(
-        `Min Vol: ${efData.minVariancePortfolio.expectedReturnPct.toFixed(1)}% / Vol ${efData.minVariancePortfolio.volatilityPct.toFixed(1)}%  |  Max Sharpe: ${efData.maxSharpePortfolio.expectedReturnPct.toFixed(1)}% / Vol ${efData.maxSharpePortfolio.volatilityPct.toFixed(1)}%`,
-        startX + 12,
-        boxY + 6,
-        { font: "/F2", size: 7, colorRgb: [0.15, 0.22, 0.32] }
-      );
-      y = boxY - 14;
-      pdf.setY(y);
-    }
-
-    if (tpData) {
-      pdf.drawText("TRADE & DIVIDEND PERFORMANCE ATTRIBUTION (TOTAL RETURN, YoC & XIRR)", startX, y, {
-        font: "/F2",
-        size: 9,
-        colorRgb: [0.04, 0.08, 0.16],
-      });
-      y -= 10;
-      const kpis = [
-        { k: "TOTAL RETURN", v: `${tpData.netTotalGain} (${tpData.netTotalReturnPct})` },
-        { k: "REALIZED / OPEN P&L", v: `${tpData.realizedPnl} / ${tpData.unrealizedPnl}` },
-        { k: "DIVIDENDS / YoC", v: `${tpData.dividendsTotal} (${tpData.yocPct})` },
-        { k: "ANNUALIZED XIRR", v: tpData.xirrPct },
-      ];
-      const boxW = (contentWidth - 18) / 4;
-      kpis.forEach((kp, idx) => {
-        const bx = startX + idx * (boxW + 6);
-        pdf.drawRect(bx, y - 34, boxW, 34, [0.975, 0.985, 0.995], [0.84, 0.88, 0.93], 0.5);
-        pdf.drawText(kp.k, bx + 8, y - 12, { font: "/F2", size: 6.5, colorRgb: [0.4, 0.46, 0.56] });
-        pdf.drawText(kp.v.slice(0, 28), bx + 8, y - 26, { font: "/F2", size: 8, colorRgb: [0.05, 0.1, 0.2] });
-      });
-      y -= 44;
-      pdf.setY(y);
-    }
-
-    // Editorial Quant Interpretation Box at the bottom of Page 3
-    if (y > 145) {
-      const qNoteH = 88;
-      const qNoteY = y - qNoteH;
-      pdf.drawRect(startX, qNoteY, contentWidth, qNoteH, [0.98, 0.988, 0.998], [0.84, 0.88, 0.93], 0.5);
-      pdf.drawRect(startX, qNoteY, 3.5, qNoteH, [0.545, 0.361, 0.965]);
-      pdf.drawText("INTERPRETAÇÃO QUANTITATIVA & RECOMENDAÇÕES TÁTICAS", startX + 12, y - 14, {
-        font: "/F2",
-        size: 8,
-        colorRgb: [0.05, 0.09, 0.2],
-      });
-      pdf.drawLine(startX + 12, y - 19, startX + contentWidth - 12, y - 19, [0.88, 0.9, 0.94], 0.5);
-      const qText =
-        "1) Risco de Sobreposição (Look-Through): A análise aberta por emissor revela a exposição efetiva somando posições diretas e indiretas via ETFs/Fundos, evitando concentração involuntária acima dos limites do mandato. " +
-        "2) Eficiência Risco-Retorno (Markowitz): O reposicionamento aproxima a carteira da carteira de Máximo Índice de Sharpe, reduzindo volatilidade ociosa sem sacrificar o retorno esperado de longo prazo. " +
-        "3) Geração de Caixa & XIRR: A combinação de ganho de capital e dividendos (Yield on Cost) reforça o fluxo de caixa recorrente e melhora a taxa interna de retorno ajustada a aportes.";
-      const qLines = pdf.wrapText(qText, contentWidth - 28, 7.4).slice(0, 6);
-      let qy = y - 31;
-      for (const ql of qLines) {
-        pdf.drawText(ql, startX + 12, qy, { font: "/F1", size: 7.4, colorRgb: [0.22, 0.28, 0.38] });
-        qy -= 10;
-      }
-      y = qNoteY - 10;
-      pdf.setY(y);
-    }
   }
 
   // =========================================================================
-  // FINAL PAGE: MASTER AUDIT TABLE, INVESTMENT COMMITTEE MEMORANDUM & SIGN-OFF
+  // ALLOCATION & MOVEMENT TABLE — only if allocations exist
   // =========================================================================
-  pdf.newPage();
-  drawContinuationHeader("MASTER ASSET ALLOCATION AUDIT, MEMORANDUM & FIDUCIARY SIGN-OFF");
-  y = pageH - 60;
-  pdf.setY(y);
-
-  // Master Table
   if (allocations.length > 0) {
-    pdf.drawText("MASTER ASSET ALLOCATION & MOVEMENT AUDIT TABLE", startX, y, {
-      font: "/F2",
-      size: 9.5,
-      colorRgb: [0.04, 0.08, 0.16],
-    });
-    y -= 8;
-    pdf.drawLine(startX, y, startX + contentWidth, y, [0.85, 0.88, 0.92], 0.75);
-    y -= 12;
-
-    const colW = [240, 88, 88, 95, 130, 128.89]; // total = 769.89 (A4 Landscape full contentWidth)
+    const colW = [240, 88, 88, 95, 130, 128.89];
     const thH = 18;
-
-    // Table Header
-    pdf.drawRect(startX, y - thH, contentWidth, thH, [0.05, 0.09, 0.18]);
-    const headers = ["ASSET CLASS / INSTRUMENT", "CURRENT", "TARGET", "DELTA", "ALLOCATED VALUE", "DIRECTIVE"];
-    let cx = startX;
-    for (let c = 0; c < headers.length; c++) {
-      pdf.drawText(headers[c], cx + 6, y - 12, {
-        font: "/F2",
-        size: 6.5,
-        colorRgb: [0.92, 0.95, 1],
-      });
-      cx += colW[c];
-    }
-    y -= thH;
-
-    // Table Rows
     const rowH = 17;
+
+    const drawTableHeader = () => {
+      let curY = pdf.getY();
+      pdf.drawText(t.tableTitle, startX, curY, { font: "/F2", size: 9, colorRgb: [0.04, 0.08, 0.16] });
+      curY -= 8;
+      pdf.drawLine(startX, curY, startX + contentWidth, curY, [0.85, 0.88, 0.92], 0.75);
+      curY -= 12;
+
+      pdf.drawRect(startX, curY - thH, contentWidth, thH, [0.05, 0.09, 0.18]);
+      const headers = [t.colAsset, t.colCurrent, t.colTarget, t.colDelta, t.colValue, t.colAction];
+      let cx = startX;
+      for (let c = 0; c < headers.length; c++) {
+        pdf.drawText(headers[c], cx + 6, curY - 12, { font: "/F2", size: 6.5, colorRgb: [0.92, 0.95, 1] });
+        cx += colW[c];
+      }
+      pdf.setY(curY - thH);
+    };
+
+    pdf.ensureSpace(thH + rowH * 2 + 24, () => drawContinuationHeader(t.tableTitle));
+    drawTableHeader();
+
     for (let r = 0; r < allocations.length; r++) {
+      pdf.ensureSpace(rowH + 8, () => {
+        drawContinuationHeader(t.tableTitle);
+        drawTableHeader();
+      });
+      y = pdf.getY();
       const it = allocations[r];
       const ry = y - rowH;
       const bg: [number, number, number] = r % 2 === 0 ? [0.985, 0.99, 1] : [1, 1, 1];
       pdf.drawRect(startX, ry, contentWidth, rowH, bg, [0.88, 0.9, 0.94], 0.25);
 
-      cx = startX;
-      // 1. Asset Class with color chip
+      let cx = startX;
       const rgb = it.color ? hexToRgb(it.color) : DEFAULT_PALETTE[r % DEFAULT_PALETTE.length];
       pdf.drawRect(cx + 6, ry + 4, 6, 6, rgb);
-      pdf.drawText(it.label, cx + 16, ry + 5, {
-        font: "/F2",
-        size: 7,
-        colorRgb: [0.08, 0.12, 0.22],
-      });
+      pdf.drawText(it.label.slice(0, 38), cx + 16, ry + 5, { font: "/F2", size: 7, colorRgb: [0.08, 0.12, 0.22] });
       cx += colW[0];
 
-      // 2. Current
-      pdf.drawText(it.currentPercentageFormatted || `${(it.currentPercentage || 0).toFixed(1)}%`, cx + 6, ry + 5, {
-        font: "/F1",
-        size: 7,
-        colorRgb: [0.35, 0.42, 0.52],
-      });
+      pdf.drawText(
+        it.currentPercentageFormatted || (it.currentPercentage !== undefined ? `${it.currentPercentage.toFixed(1)}%` : "—"),
+        cx + 6,
+        ry + 5,
+        { font: "/F1", size: 7, colorRgb: [0.35, 0.42, 0.52] }
+      );
       cx += colW[1];
 
-      // 3. Target
       pdf.drawText(it.targetPercentageFormatted || it.percentageFormatted, cx + 6, ry + 5, {
         font: "/F2",
         size: 7,
@@ -1471,51 +876,33 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
       });
       cx += colW[2];
 
-      // 4. Delta
-      const isPos = it.deltaPercentage && it.deltaPercentage > 0;
-      const isNeg = it.deltaPercentage && it.deltaPercentage < 0;
+      const isPos = it.deltaPercentage !== undefined && it.deltaPercentage > 0;
+      const isNeg = it.deltaPercentage !== undefined && it.deltaPercentage < 0;
       const dColor: [number, number, number] = isPos ? [0.02, 0.59, 0.41] : isNeg ? [0.86, 0.15, 0.15] : [0.4, 0.45, 0.55];
-      pdf.drawText(it.deltaFormatted || "0.0%", cx + 6, ry + 5, {
-        font: "/F2",
-        size: 7,
-        colorRgb: dColor,
-      });
+      pdf.drawText(it.deltaFormatted || "—", cx + 6, ry + 5, { font: "/F2", size: 7, colorRgb: dColor });
       cx += colW[3];
 
-      // 5. Value
-      pdf.drawText(it.value || "—", cx + 6, ry + 5, {
-        font: "/F1",
-        size: 7,
-        colorRgb: [0.2, 0.28, 0.38],
-      });
+      pdf.drawText(it.value || "—", cx + 6, ry + 5, { font: "/F1", size: 7, colorRgb: [0.2, 0.28, 0.38] });
       cx += colW[4];
 
-      // 6. Action Badge
-      const act = it.action || (isPos ? "Add" : isNeg ? "Trim" : "Hold");
-      const actColor: [number, number, number] = isPos ? [0.02, 0.59, 0.41] : isNeg ? [0.86, 0.15, 0.15] : [0.3, 0.35, 0.45];
-      const actBg: [number, number, number] = isPos ? [0.92, 0.98, 0.94] : isNeg ? [0.99, 0.93, 0.93] : [0.94, 0.95, 0.97];
-      pdf.drawRect(cx + 4, ry + 2.5, 52, 12, actBg, actColor, 0.3);
-      pdf.drawText(act.toUpperCase(), cx + 8, ry + 5.5, {
-        font: "/F2",
-        size: 6,
-        colorRgb: actColor,
-      });
+      const act = it.action || (isPos ? "+" : isNeg ? "-" : "—");
+      if (it.action || isRebalancing) {
+        const actColor: [number, number, number] = isPos ? [0.02, 0.59, 0.41] : isNeg ? [0.86, 0.15, 0.15] : [0.3, 0.35, 0.45];
+        const actBg: [number, number, number] = isPos ? [0.92, 0.98, 0.94] : isNeg ? [0.99, 0.93, 0.93] : [0.94, 0.95, 0.97];
+        pdf.drawRect(cx + 4, ry + 2.5, 64, 12, actBg, actColor, 0.3);
+        pdf.drawText(act.toUpperCase().slice(0, 12), cx + 8, ry + 5.5, { font: "/F2", size: 6, colorRgb: actColor });
+      } else {
+        pdf.drawText("—", cx + 6, ry + 5, { font: "/F1", size: 7, colorRgb: [0.4, 0.45, 0.55] });
+      }
 
-      y -= rowH;
+      pdf.setY(ry);
     }
 
-    // Total Row
+    pdf.ensureSpace(rowH + 14, () => drawContinuationHeader(t.tableTitle));
+    y = pdf.getY();
     pdf.drawRect(startX, y - rowH, contentWidth, rowH, [0.92, 0.94, 0.98], [0.75, 0.8, 0.88], 0.5);
-    pdf.drawText("CONSOLIDATED TOTAL", startX + 6, y - 12, {
-      font: "/F2",
-      size: 7.5,
-      colorRgb: [0.05, 0.08, 0.18],
-    });
-    pdf.drawText("100.0%", startX + colW[0] + colW[1] + 6, y - 12, {
-      font: "/F2",
-      size: 7.5,
-      colorRgb: [0.02, 0.59, 0.41],
-    });
+    pdf.drawText(t.totalRow, startX + 6, y - 12, { font: "/F2", size: 7.5, colorRgb: [0.05, 0.08, 0.18] });
+    pdf.drawText("100.0%", startX + colW[0] + colW[1] + 6, y - 12, { font: "/F2", size: 7.5, colorRgb: [0.02, 0.59, 0.41] });
     if (totalValue) {
       pdf.drawText(totalValue, startX + colW[0] + colW[1] + colW[2] + colW[3] + 6, y - 12, {
         font: "/F2",
@@ -1523,146 +910,453 @@ export function generateVectorPdf(options: ExecutiveReportOptions): Uint8Array {
         colorRgb: [0.05, 0.08, 0.18],
       });
     }
-    y -= rowH + 18;
-    pdf.setY(y);
+    pdf.setY(y - rowH - 16);
   }
 
-  // Additional Markdown Table or Markdown Notes (if present, stripping raw quant JSON fences)
-  const rawText = (options.rawMarkdown || options.summary || "").replace(
-    /```staggi-(?:lookthrough|frontier|trade-perf)[\s\S]*?```/gi,
-    ""
-  );
-  const tableRows = parseTableRows(rawText);
+  // =========================================================================
+  // OPTIONAL REGION & CURRENCY ALLOCATIONS (only when real data exists)
+  // =========================================================================
+  const regionItems: Array<{ label: string; pct: number }> = [];
+  const currencyItems: AllocationItem[] = [];
+
+  if (options.regionAllocations && options.regionAllocations.length > 0) {
+    options.regionAllocations.forEach(r => {
+      if (r.percentage > 0) regionItems.push({ label: r.label, pct: r.percentage });
+    });
+  }
+  if (options.currencyAllocations && options.currencyAllocations.length > 0) {
+    options.currencyAllocations.forEach(c => {
+      if (c.percentage > 0) {
+        currencyItems.push({
+          label: c.label,
+          percentage: c.percentage,
+          percentageFormatted: `${c.percentage.toFixed(1)}%`,
+          color: c.color,
+        });
+      }
+    });
+  }
+
+  if ((regionItems.length === 0 || currencyItems.length === 0) && options.rawMarkdown) {
+    const regMatch = options.rawMarkdown.match(/```staggi-lookthrough\s*([\s\S]*?)```/i);
+    if (regMatch) {
+      try {
+        const ltJson = JSON.parse(regMatch[1].trim());
+        if (regionItems.length === 0) {
+          const geo = ltJson.effective_allocation_by_geography || ltJson.geography_weights || {};
+          for (const [k, v] of Object.entries(geo)) {
+            const num = Number(v);
+            if (num > 0) regionItems.push({ label: k, pct: num });
+          }
+        }
+        if (currencyItems.length === 0) {
+          const cur = ltJson.effective_allocation_by_currency || ltJson.currency_weights || {};
+          for (const [k, v] of Object.entries(cur)) {
+            const num = Number(v);
+            if (num > 0) {
+              currencyItems.push({
+                label: k,
+                percentage: num,
+                percentageFormatted: `${num.toFixed(1)}%`,
+              });
+            }
+          }
+        }
+      } catch {
+        // ignore invalid json
+      }
+    }
+  }
+
+  if (regionItems.length > 0 || currencyItems.length > 0) {
+    const blockH = 122;
+    pdf.ensureSpace(blockH + 16, () => drawContinuationHeader(t.regionTitle));
+    y = pdf.getY();
+    const blockY = y - blockH;
+    const halfW = (contentWidth - 18) / 2;
+    const both = regionItems.length > 0 && currencyItems.length > 0;
+
+    if (regionItems.length > 0) {
+      const boxW = both ? halfW : contentWidth;
+      pdf.drawRect(startX, blockY, boxW, blockH, [0.985, 0.99, 1], [0.85, 0.88, 0.92], 0.5);
+      pdf.drawText(t.regionTitle, startX + 10, y - 14, { font: "/F2", size: 8, colorRgb: [0.05, 0.09, 0.18] });
+      pdf.drawLine(startX + 10, y - 19, startX + boxW - 10, y - 19, [0.88, 0.9, 0.94], 0.5);
+
+      const maxRegPct = Math.max(10, ...regionItems.map(r => r.pct));
+      regionItems.slice(0, 5).forEach((reg, idx) => {
+        const ry = y - 34 - idx * 17;
+        const barMax = boxW - 175;
+        const barW = Math.max(4, (reg.pct / maxRegPct) * barMax);
+        const rgb = DEFAULT_PALETTE[idx % DEFAULT_PALETTE.length];
+        pdf.drawText(reg.label.slice(0, 24), startX + 10, ry, { font: "/F1", size: 7.2, colorRgb: [0.15, 0.2, 0.28] });
+        pdf.drawRect(startX + 125, ry - 1, barMax, 7, [0.93, 0.95, 0.97]);
+        pdf.drawRect(startX + 125, ry - 1, barW, 7, rgb);
+        pdf.drawText(`${reg.pct.toFixed(1)}%`, startX + 130 + barMax, ry, { font: "/F2", size: 7.2, colorRgb: [0.05, 0.09, 0.18] });
+      });
+    }
+
+    if (currencyItems.length > 0) {
+      const rx = both ? startX + halfW + 18 : startX;
+      const boxW = both ? halfW : contentWidth;
+      pdf.drawRect(rx, blockY, boxW, blockH, [0.985, 0.99, 1], [0.85, 0.88, 0.92], 0.5);
+      pdf.drawText(t.currencyTitle, rx + 10, y - 14, { font: "/F2", size: 8, colorRgb: [0.05, 0.09, 0.18] });
+      pdf.drawLine(rx + 10, y - 19, rx + boxW - 10, y - 19, [0.88, 0.9, 0.94], 0.5);
+
+      pdf.drawDonutChart(rx + 68, blockY + 48, 36, 17, currencyItems, "FX", "100%");
+      currencyItems.slice(0, 4).forEach((ci, idx) => {
+        const cy = y - 40 - idx * 19;
+        const rgb = ci.color ? hexToRgb(ci.color) : DEFAULT_PALETTE[idx % DEFAULT_PALETTE.length];
+        pdf.drawRect(rx + 130, cy, 8, 8, rgb);
+        pdf.drawText(ci.label.slice(0, 24), rx + 144, cy + 1, { font: "/F1", size: 7.5, colorRgb: [0.15, 0.2, 0.28] });
+        pdf.drawText(ci.percentageFormatted, rx + boxW - 44, cy + 1, { font: "/F2", size: 8, colorRgb: [0.05, 0.09, 0.18] });
+      });
+    }
+
+    pdf.setY(blockY - 14);
+  }
+
+  // =========================================================================
+  // OPTIONAL MONTHLY RETURNS TABLE (only when real monthlyReturns provided)
+  // =========================================================================
+  if (options.monthlyReturns && options.monthlyReturns.length > 0) {
+    const neededH = 32 + options.monthlyReturns.length * 17;
+    pdf.ensureSpace(neededH, () => drawContinuationHeader(t.monthlyTitle));
+    y = pdf.getY();
+
+    pdf.drawText(t.monthlyTitle, startX, y, { font: "/F2", size: 8.5, colorRgb: [0.04, 0.08, 0.16] });
+    y -= 8;
+
+    const mColW = [96, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 97.89];
+    const mHeaderH = 16;
+    pdf.drawRect(startX, y - mHeaderH, contentWidth, mHeaderH, [0.05, 0.09, 0.18]);
+    let mx = startX;
+    for (let c = 0; c < t.months.length; c++) {
+      pdf.drawText(t.months[c], mx + 5, y - 11, { font: "/F2", size: 6.5, colorRgb: [1, 1, 1] });
+      mx += mColW[c];
+    }
+    y -= mHeaderH;
+
+    for (const row of options.monthlyReturns) {
+      const rH = 17;
+      pdf.drawRect(startX, y - rH, contentWidth, rH, [1, 1, 1], [0.88, 0.9, 0.94], 0.3);
+      let rx = startX;
+      pdf.drawText(row.name.slice(0, 18), rx + 5, y - 11, { font: "/F2", size: 6.8, colorRgb: [0.08, 0.12, 0.22] });
+      rx += mColW[0];
+
+      for (let i = 0; i < 12; i++) {
+        const val = row.months[i];
+        if (val !== undefined && Number.isFinite(val)) {
+          const cellBg: [number, number, number] = val >= 0 ? [0.92, 0.98, 0.95] : [0.99, 0.93, 0.93];
+          const cellFg: [number, number, number] = val >= 0 ? [0.02, 0.52, 0.36] : [0.78, 0.15, 0.15];
+          pdf.drawRect(rx + 1, y - rH + 1, mColW[i + 1] - 2, rH - 2, cellBg);
+          pdf.drawText(`${val >= 0 ? "+" : ""}${val.toFixed(1)}%`, rx + 6, y - 11, { font: "/F2", size: 6.5, colorRgb: cellFg });
+        } else {
+          pdf.drawText("—", rx + 14, y - 11, { font: "/F1", size: 6.5, colorRgb: [0.5, 0.55, 0.62] });
+        }
+        rx += mColW[i + 1];
+      }
+
+      const ytd =
+        row.ytd !== undefined
+          ? row.ytd
+          : (row.months.reduce((acc, r) => acc * (1 + (Number.isFinite(r) ? r : 0) / 100), 1) - 1) * 100;
+      pdf.drawRect(rx + 1, y - rH + 1, mColW[13] - 2, rH - 2, [0.06, 0.11, 0.22]);
+      pdf.drawText(`${ytd >= 0 ? "+" : ""}${ytd.toFixed(2)}%`, rx + 12, y - 11, { font: "/F2", size: 7, colorRgb: [0.3, 0.92, 0.72] });
+      y -= rH;
+    }
+    pdf.setY(y - 14);
+  }
+
+  // =========================================================================
+  // OPTIONAL PERFORMANCE BARS (only when real classPerformance / assetPerformance / parsed returns exist)
+  // =========================================================================
+  const classPerf = options.classPerformance || [];
+  const assetPerf: Array<{ ticker: string; returnPct: number }> = options.assetPerformance
+    ? [...options.assetPerformance]
+    : [];
+
+  if (assetPerf.length === 0) {
+    if (efData && efData.individualAssets.length > 0) {
+      efData.individualAssets.slice(0, 6).forEach(a => assetPerf.push({ ticker: a.label, returnPct: a.expectedReturnPct }));
+    } else if (tpData && tpData.rows.length > 0) {
+      tpData.rows.slice(0, 6).forEach(r => {
+        const n = parseFloat(r.totalReturnPct.replace("%", "").replace(",", ".").replace("+", ""));
+        if (Number.isFinite(n)) assetPerf.push({ ticker: r.ticker, returnPct: n });
+      });
+    }
+  }
+
+  if (classPerf.length > 0 || assetPerf.length > 0) {
+    const perfH = 140;
+    pdf.ensureSpace(perfH + 16, () => drawContinuationHeader(t.assetPerfTitle));
+    y = pdf.getY();
+    const perfY = y - perfH;
+    const halfW = (contentWidth - 18) / 2;
+    const both = classPerf.length > 0 && assetPerf.length > 0;
+
+    if (classPerf.length > 0) {
+      const boxW = both ? halfW : contentWidth;
+      pdf.drawRect(startX, perfY, boxW, perfH, [0.985, 0.99, 1], [0.85, 0.88, 0.92], 0.5);
+      pdf.drawText(t.classPerfTitle, startX + 10, y - 14, { font: "/F2", size: 8, colorRgb: [0.05, 0.09, 0.18] });
+      pdf.drawLine(startX + 10, y - 19, startX + boxW - 10, y - 19, [0.88, 0.9, 0.94], 0.5);
+
+      const maxClsRet = Math.max(10, ...classPerf.map(c => Math.abs(c.returnPct)));
+      classPerf.slice(0, 5).forEach((cp, idx) => {
+        const cy = y - 36 - idx * 20;
+        const barMax = boxW - 175;
+        const barW = Math.max(4, (Math.abs(cp.returnPct) / maxClsRet) * barMax);
+        const colRgb: [number, number, number] = cp.returnPct >= 0 ? [0.02, 0.62, 0.44] : [0.84, 0.18, 0.18];
+        pdf.drawText(cp.label.slice(0, 22), startX + 10, cy, { font: "/F2", size: 7.2, colorRgb: [0.12, 0.17, 0.26] });
+        pdf.drawRect(startX + 125, cy - 1, barMax, 8, [0.93, 0.95, 0.97]);
+        pdf.drawRect(startX + 125, cy - 1, barW, 8, colRgb);
+        pdf.drawText(`${cp.returnPct >= 0 ? "+" : ""}${cp.returnPct.toFixed(1)}%`, startX + 130 + barMax, cy, {
+          font: "/F2",
+          size: 7.2,
+          colorRgb: colRgb,
+        });
+      });
+    }
+
+    if (assetPerf.length > 0) {
+      const rx = both ? startX + halfW + 18 : startX;
+      const boxW = both ? halfW : contentWidth;
+      pdf.drawRect(rx, perfY, boxW, perfH, [0.985, 0.99, 1], [0.85, 0.88, 0.92], 0.5);
+      pdf.drawText(t.assetPerfTitle, rx + 10, y - 14, { font: "/F2", size: 8, colorRgb: [0.05, 0.09, 0.18] });
+      pdf.drawLine(rx + 10, y - 19, rx + boxW - 10, y - 19, [0.88, 0.9, 0.94], 0.5);
+
+      const maxAssetRet = Math.max(10, ...assetPerf.map(a => Math.abs(a.returnPct)));
+      assetPerf.slice(0, 6).forEach((ap, idx) => {
+        const ay = y - 35 - idx * 17;
+        const barMax = boxW - 140;
+        const barW = Math.max(4, (Math.abs(ap.returnPct) / maxAssetRet) * barMax);
+        const colRgb: [number, number, number] = ap.returnPct >= 0 ? [0.055, 0.647, 0.914] : [0.84, 0.18, 0.18];
+        pdf.drawText(ap.ticker.slice(0, 14), rx + 10, ay, { font: "/F2", size: 7.5, colorRgb: [0.08, 0.12, 0.22] });
+        pdf.drawRect(rx + 84, ay - 1, barMax, 7, [0.93, 0.95, 0.97]);
+        pdf.drawRect(rx + 84, ay - 1, barW, 7, colRgb);
+        pdf.drawText(`${ap.returnPct >= 0 ? "+" : ""}${ap.returnPct.toFixed(1)}%`, rx + 89 + barMax, ay, {
+          font: "/F2",
+          size: 7.2,
+          colorRgb: colRgb,
+        });
+      });
+    }
+
+    pdf.setY(perfY - 14);
+  }
+
+  // =========================================================================
+  // QUANT ANALYTICS SECTIONS (only when staggi-lookthrough / staggi-frontier / staggi-trade-perf exist)
+  // =========================================================================
+  if (ltData && ltData.issuers.length > 0) {
+    const issList = ltData.issuers.slice(0, 8);
+    pdf.ensureSpace(50 + issList.length * 15, () => drawContinuationHeader(t.lookthroughTitle));
+    y = pdf.getY();
+
+    pdf.drawText(t.lookthroughTitle, startX, y, { font: "/F2", size: 9, colorRgb: [0.04, 0.08, 0.16] });
+    y -= 14;
+
+    const badgeFill: [number, number, number] = ltData.isCompliant ? [0.92, 0.98, 0.95] : [0.99, 0.95, 0.90];
+    const badgeStroke: [number, number, number] = ltData.isCompliant ? [0.02, 0.59, 0.41] : [0.85, 0.47, 0.02];
+    pdf.drawRect(startX, y - 18, contentWidth, 18, badgeFill, badgeStroke, 0.5);
+    pdf.drawText(ltData.mandateStatusLabel.slice(0, 110), startX + 8, y - 12, { font: "/F2", size: 7.5, colorRgb: badgeStroke });
+    y -= 26;
+
+    const maxIss = Math.max(10, ...issList.map(i => i.effectivePct));
+    for (const iss of issList) {
+      const barWMax = 310;
+      const dW = (iss.directPct / maxIss) * barWMax;
+      const iW = (iss.indirectPct / maxIss) * barWMax;
+      pdf.drawText(`${iss.ticker} (${iss.name.slice(0, 20)})`, startX, y - 8, { font: "/F2", size: 7.5, colorRgb: [0.08, 0.12, 0.22] });
+      pdf.drawRect(startX + 190, y - 10, barWMax, 8, [0.94, 0.95, 0.97]);
+      if (dW > 0.5) pdf.drawRect(startX + 190, y - 10, dW, 8, [0.055, 0.647, 0.914]);
+      if (iW > 0.5) pdf.drawRect(startX + 190 + dW, y - 10, iW, 8, [0.545, 0.361, 0.965]);
+      pdf.drawText(
+        `Dir: ${iss.directPct.toFixed(1)}% + Ind: ${iss.indirectPct.toFixed(1)}% = ${iss.effectivePct.toFixed(1)}%${iss.doubleExposure ? " [OVERLAP]" : ""}`,
+        startX + 512,
+        y - 8,
+        { font: "/F2", size: 7, colorRgb: iss.doubleExposure ? [0.82, 0.38, 0.02] : [0.15, 0.2, 0.3] }
+      );
+      y -= 15;
+    }
+    pdf.setY(y - 12);
+  }
+
+  if (efData && efData.frontierCurve.length >= 2) {
+    const chartH = 115;
+    pdf.ensureSpace(chartH + 34, () => drawContinuationHeader(t.frontierTitle));
+    y = pdf.getY();
+
+    pdf.drawText(t.frontierTitle, startX, y, { font: "/F2", size: 9, colorRgb: [0.04, 0.08, 0.16] });
+    y -= 10;
+
+    const boxY = y - chartH;
+    pdf.drawRect(startX, boxY, contentWidth, chartH, [0.985, 0.99, 1], [0.85, 0.88, 0.92], 0.5);
+    const pts = [...efData.frontierCurve, efData.minVariancePortfolio, efData.maxSharpePortfolio];
+    if (efData.currentPortfolio) pts.push(efData.currentPortfolio);
+    const minV = Math.max(0, Math.min(...pts.map(p => p.volatilityPct)) * 0.85);
+    const maxV = Math.max(...pts.map(p => p.volatilityPct), minV + 2) * 1.1;
+    const minR = Math.min(...pts.map(p => p.expectedReturnPct)) * 0.85;
+    const maxR = Math.max(...pts.map(p => p.expectedReturnPct), minR + 2) * 1.12;
+    const px = (v: number) => startX + 42 + ((v - minV) / Math.max(maxV - minV, 0.01)) * (contentWidth - 84);
+    const py = (r: number) => boxY + 22 + ((r - minR) / Math.max(maxR - minR, 0.01)) * (chartH - 36);
+
+    for (let i = 1; i < efData.frontierCurve.length; i++) {
+      const p0 = efData.frontierCurve[i - 1];
+      const p1 = efData.frontierCurve[i];
+      pdf.drawLine(px(p0.volatilityPct), py(p0.expectedReturnPct), px(p1.volatilityPct), py(p1.expectedReturnPct), [0.02, 0.65, 0.45], 1.6);
+    }
+    pdf.drawRect(px(efData.minVariancePortfolio.volatilityPct) - 3, py(efData.minVariancePortfolio.expectedReturnPct) - 3, 6, 6, [0.055, 0.647, 0.914]);
+    pdf.drawRect(px(efData.maxSharpePortfolio.volatilityPct) - 3.5, py(efData.maxSharpePortfolio.expectedReturnPct) - 3.5, 7, 7, [0.02, 0.65, 0.45]);
+    if (efData.currentPortfolio) {
+      pdf.drawRect(px(efData.currentPortfolio.volatilityPct) - 3, py(efData.currentPortfolio.expectedReturnPct) - 3, 6, 6, [0.96, 0.62, 0.04]);
+    }
+    pdf.drawText(
+      `Min Vol: ${efData.minVariancePortfolio.expectedReturnPct.toFixed(1)}% / Vol ${efData.minVariancePortfolio.volatilityPct.toFixed(1)}%  |  Max Sharpe: ${efData.maxSharpePortfolio.expectedReturnPct.toFixed(1)}% / Vol ${efData.maxSharpePortfolio.volatilityPct.toFixed(1)}%`,
+      startX + 12,
+      boxY + 6,
+      { font: "/F2", size: 7, colorRgb: [0.15, 0.22, 0.32] }
+    );
+    pdf.setY(boxY - 14);
+  }
+
+  if (tpData) {
+    pdf.ensureSpace(64, () => drawContinuationHeader(t.tradePerfTitle));
+    y = pdf.getY();
+
+    pdf.drawText(t.tradePerfTitle, startX, y, { font: "/F2", size: 9, colorRgb: [0.04, 0.08, 0.16] });
+    y -= 10;
+
+    const kpis = [
+      { k: "TOTAL RETURN", v: `${tpData.netTotalGain} (${tpData.netTotalReturnPct})` },
+      { k: "REALIZED / OPEN P&L", v: `${tpData.realizedPnl} / ${tpData.unrealizedPnl}` },
+      { k: "DIVIDENDS / YoC", v: `${tpData.dividendsTotal} (${tpData.yocPct})` },
+      { k: "ANNUALIZED XIRR", v: tpData.xirrPct },
+    ];
+    const boxW = (contentWidth - 18) / 4;
+    kpis.forEach((kp, idx) => {
+      const bx = startX + idx * (boxW + 6);
+      pdf.drawRect(bx, y - 34, boxW, 34, [0.975, 0.985, 0.995], [0.84, 0.88, 0.93], 0.5);
+      pdf.drawText(kp.k, bx + 8, y - 12, { font: "/F2", size: 6.5, colorRgb: [0.4, 0.46, 0.56] });
+      pdf.drawText(kp.v.slice(0, 28), bx + 8, y - 26, { font: "/F2", size: 8, colorRgb: [0.05, 0.1, 0.2] });
+    });
+    pdf.setY(y - 46);
+  }
+
+  // =========================================================================
+  // MARKDOWN TABLES (when no structured allocations table was already drawn)
+  // =========================================================================
+  const cleanSourceText = (options.rawMarkdown || options.summary || "")
+    .replace(/```staggi-(?:lookthrough|frontier|trade-perf|actions)[\s\S]*?```/gi, "")
+    .replace(/```json\s*\[\s*\{[\s\S]*?"label"[\s\S]*?"prompt"[\s\S]*?\}\s*\]\s*```/gi, "");
+
+  const tableRows = parseTableRows(cleanSourceText);
   if (allocations.length === 0 && tableRows.length > 1) {
     const numCols = tableRows[0].length;
     const colW = contentWidth / numCols;
     const rowH = 17;
 
+    pdf.ensureSpace(rowH * 2 + 12, () => drawContinuationHeader(options.title));
+    y = pdf.getY();
+
     pdf.drawRect(startX, y - rowH, contentWidth, rowH, [0.05, 0.09, 0.18]);
     for (let c = 0; c < numCols; c++) {
-      pdf.drawText(tableRows[0][c] || "", startX + c * colW + 6, y - 12, {
+      pdf.drawText((tableRows[0][c] || "").slice(0, Math.floor(colW / 4.5)), startX + c * colW + 6, y - 12, {
         font: "/F2",
         size: 7,
         colorRgb: [0.92, 0.95, 1],
       });
     }
-    y -= rowH;
+    pdf.setY(y - rowH);
 
     for (let r = 1; r < tableRows.length; r++) {
-      pdf.ensureSpace(rowH + 5);
+      pdf.ensureSpace(rowH + 6, () => drawContinuationHeader(options.title));
       y = pdf.getY();
       pdf.drawRect(startX, y - rowH, contentWidth, rowH, r % 2 === 0 ? [0.98, 0.99, 1] : [1, 1, 1], [0.88, 0.9, 0.94], 0.3);
       for (let c = 0; c < numCols; c++) {
-        pdf.drawText(tableRows[r][c] || "", startX + c * colW + 6, y - 12, {
+        pdf.drawText((tableRows[r][c] || "").slice(0, Math.floor(colW / 4.2)), startX + c * colW + 6, y - 12, {
           font: "/F1",
           size: 7,
           colorRgb: [0.15, 0.2, 0.3],
         });
       }
-      y -= rowH;
-      pdf.setY(y);
+      pdf.setY(y - rowH);
     }
-    y -= 14;
-    pdf.setY(y);
+    pdf.setY(pdf.getY() - 14);
   }
 
-  // Investment Committee Memorandum / Rationale Section
-  pdf.ensureSpace(120);
-  y = pdf.getY();
+  // =========================================================================
+  // REAL NARRATIVE CONTENT FROM MARKDOWN / SUMMARY
+  // =========================================================================
+  const narrativeLines = cleanSourceText
+    .replace(/```[\s\S]*?```/g, "")
+    .split("\n")
+    .map(l => l.trim())
+    .filter(l => l.length > 0 && !(l.startsWith("|") && l.endsWith("|")));
 
-  pdf.drawText("INVESTMENT COMMITTEE MEMORANDUM & STRATEGIC GUIDELINES", startX, y, {
-    font: "/F2",
-    size: 9,
-    colorRgb: [0.04, 0.08, 0.16],
-  });
-  y -= 8;
-  pdf.drawLine(startX, y, startX + contentWidth, y, [0.85, 0.88, 0.92], 0.75);
-  y -= 14;
-
-  const memos = [
-    {
-      title: "Strategic Asset Allocation (SAA) & Risk Parity",
-      desc: "Allocations calibrated according to modern portfolio theory to achieve optimal risk-adjusted returns on the efficient frontier, mitigating maximum drawdown across multi-year market cycles."
-    },
-    {
-      title: "Tactical Execution & Rebalancing Thresholds",
-      desc: "Rebalancing triggers when any asset class deviates by more than +/- 5.0% from target weights, ensuring strict adherence to the mandate's risk profile while managing turnover and transaction friction."
-    },
-    {
-      title: "Offshore Governance & Regulatory Clearance",
-      desc: "Portfolio structured in accordance with global wealth fiduciary standards, ensuring tax efficiency across domestic and offshore jurisdictions (Law 14.754/23, UCITS and US Estate Tax exemptions)."
-    }
-  ];
-
-  for (const memo of memos) {
-    pdf.ensureSpace(34);
+  if (narrativeLines.length > 0) {
+    pdf.ensureSpace(34, () => drawContinuationHeader(t.narrativeTitle));
     y = pdf.getY();
+    pdf.drawText(t.narrativeTitle, startX, y, { font: "/F2", size: 9, colorRgb: [0.04, 0.08, 0.16] });
+    y -= 8;
+    pdf.drawLine(startX, y, startX + contentWidth, y, [0.85, 0.88, 0.92], 0.75);
+    pdf.setY(y - 12);
 
-    pdf.drawRect(startX, y - 28, 3, 26, [0.02, 0.59, 0.41]);
-    pdf.drawText(memo.title, startX + 10, y - 8, {
-      font: "/F2",
-      size: 8,
-      colorRgb: [0.06, 0.1, 0.18],
-    });
-    const wrapped = pdf.wrapText(memo.desc, contentWidth - 16, 7.5);
-    let my = y - 18;
-    for (const line of wrapped) {
-      pdf.drawText(line, startX + 10, my, {
-        font: "/F1",
-        size: 7.5,
-        colorRgb: [0.35, 0.42, 0.52],
-      });
-      my -= 9.5;
+    for (const rawLine of narrativeLines) {
+      const headingMatch = rawLine.match(/^(#{1,4})\s+(.*)$/);
+      if (headingMatch) {
+        const headingText = headingMatch[2].replace(/[*_`]/g, "").trim();
+        pdf.ensureSpace(22, () => drawContinuationHeader(t.narrativeTitle));
+        y = pdf.getY();
+        pdf.drawText(headingText, startX, y, { font: "/F2", size: 8.5, colorRgb: [0.05, 0.1, 0.2] });
+        pdf.setY(y - 13);
+        continue;
+      }
+
+      const isBullet = /^[-*•]\s+/.test(rawLine);
+      const cleanLine = rawLine.replace(/^[-*•]\s+/, "").replace(/[*_`]/g, "").trim();
+      if (!cleanLine) continue;
+
+      const textToWrap = isBullet ? `• ${cleanLine}` : cleanLine;
+      const wrapped = pdf.wrapText(textToWrap, contentWidth - (isBullet ? 12 : 0), 8);
+      for (const wLine of wrapped) {
+        pdf.ensureSpace(14, () => drawContinuationHeader(t.narrativeTitle));
+        y = pdf.getY();
+        pdf.drawText(wLine, startX + (isBullet ? 8 : 0), y, { font: "/F1", size: 8, colorRgb: [0.18, 0.24, 0.34] });
+        pdf.setY(y - 11);
+      }
+      pdf.setY(pdf.getY() - 3);
     }
-    y -= 34;
-    pdf.setY(y);
   }
 
-  // Institutional Signatures & Governance Seal
-  pdf.ensureSpace(95);
-  y = pdf.getY();
-  y -= 10;
-  pdf.drawLine(startX, y, startX + contentWidth, y, [0.85, 0.88, 0.92], 0.75);
-  y -= 16;
+  // =========================================================================
+  // OPTIONAL MEMOS (only if explicitly provided in options.memos)
+  // =========================================================================
+  if (options.memos && options.memos.length > 0) {
+    pdf.ensureSpace(44, () => drawContinuationHeader(t.memoTitle));
+    y = pdf.getY();
+    pdf.drawText(t.memoTitle, startX, y, { font: "/F2", size: 9, colorRgb: [0.04, 0.08, 0.16] });
+    y -= 8;
+    pdf.drawLine(startX, y, startX + contentWidth, y, [0.85, 0.88, 0.92], 0.75);
+    pdf.setY(y - 12);
 
-  pdf.drawText("FIDUCIARY COMMITTEE SIGN-OFF & COMPLIANCE ENDORSEMENT", startX, y, {
-    font: "/F2",
-    size: 7.5,
-    colorRgb: [0.35, 0.42, 0.52],
-  });
-  y -= 26;
-
-  // 3 Signature Columns
-  const sigW = (contentWidth - 30) / 3;
-  const sigs = [
-    { role: "Chief Investment Officer (CIO)", dept: "Global Asset Allocation Committee" },
-    { role: "Head of Wealth Advisory", dept: "Private Wealth Solutions" },
-    { role: "Chief Risk & Compliance Officer", dept: "Fiduciary Risk Governance" }
-  ];
-
-  for (let s = 0; s < 3; s++) {
-    const sx = startX + s * (sigW + 15);
-    pdf.drawLine(sx, y + 10, sx + sigW, y + 10, [0.75, 0.8, 0.86], 0.5);
-    pdf.drawText(sigs[s].role, sx, y - 2, {
-      font: "/F2",
-      size: 7.5,
-      colorRgb: [0.06, 0.1, 0.18],
-    });
-    pdf.drawText(sigs[s].dept, sx, y - 11, {
-      font: "/F1",
-      size: 6.5,
-      colorRgb: [0.45, 0.52, 0.62],
-    });
+    for (const memo of options.memos) {
+      const wrapped = pdf.wrapText(memo.desc, contentWidth - 16, 7.5);
+      const blockH = wrapped.length * 9.5 + 16;
+      pdf.ensureSpace(blockH + 6, () => drawContinuationHeader(t.memoTitle));
+      y = pdf.getY();
+      pdf.drawRect(startX, y - blockH + 6, 3, blockH - 6, [0.02, 0.59, 0.41]);
+      pdf.drawText(memo.title, startX + 10, y - 6, { font: "/F2", size: 8, colorRgb: [0.06, 0.1, 0.18] });
+      let my = y - 17;
+      for (const line of wrapped) {
+        pdf.drawText(line, startX + 10, my, { font: "/F1", size: 7.5, colorRgb: [0.35, 0.42, 0.52] });
+        my -= 9.5;
+      }
+      pdf.setY(y - blockH - 6);
+    }
   }
 
-  y -= 24;
-  pdf.drawText(`VERIFIED MCP HASH: STAGGI-FIDUCIARY-${new Date().getTime().toString(16).toUpperCase()}-AUTHENTICATED`, startX, y, {
-    font: "/F2",
-    size: 6,
-    colorRgb: [0.02, 0.59, 0.41],
-  });
-
-  return pdf.build();
+  const footerLabel = options.footerText || options.auditedSource || "Staggi Wealth Intelligence";
+  return pdf.build(footerLabel, t.pageOf);
 }
 
 /**

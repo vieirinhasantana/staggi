@@ -162,7 +162,7 @@
     if (!parsedTable) return [];
     return parsedTable.numericCols.map((colIdx, i) => ({
       colIdx,
-      name: parsedTable.headers[colIdx] || `Série ${i + 1}`,
+      name: parsedTable.headers[colIdx] || `Series ${i + 1}`,
       color: PALETTE[i % PALETTE.length],
       unit: detectUnit(parsedTable.dataRows, colIdx),
     }));

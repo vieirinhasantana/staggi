@@ -1,6 +1,5 @@
 import { pluginsStore } from "$lib/services/pluginsState.svelte";
 import { findMcpWithTool, unwrapMcpPayload } from "$lib/services/mcpBridge";
-import { createDemoMeta, DEMO_REVIEWS } from "$lib/services/demoWorkspaceData";
 import type {
   AdvisorReviewItem,
   AdvisorTodayBrief,
@@ -8,8 +7,24 @@ import type {
   AnalysisStepState,
   PortfolioImpactItem,
   QuickActionSuggestion,
+  StaggiDataMeta,
   StaggiToolResponse,
 } from "$lib/types";
+
+function createUnavailableMeta(explanation: string): StaggiDataMeta {
+  const nowIso = new Date().toISOString();
+  return {
+    schema_version: "1.0",
+    request_id: `unavailable-${Date.now()}`,
+    generated_at: nowIso,
+    as_of: nowIso,
+    completeness: "partial",
+    freshness: { status: "unknown", explanation },
+    sources: [],
+    warnings: [{ code: "MCP_UNAVAILABLE", message: explanation, severity: "warning" }],
+    is_demo: false,
+  };
+}
 
 const DEFAULT_STEP_KEYS = [
   "load_portfolio",
@@ -23,7 +38,7 @@ const DEFAULT_STEP_KEYS = [
 ];
 
 export class WorkflowService {
-  private _reviews = $state<AdvisorReviewItem[]>([...DEMO_REVIEWS]);
+  private _reviews = $state<AdvisorReviewItem[]>([]);
   private _activeRuns = $state<Record<string, AnalysisRunState>>({});
   private _dismissedQuickActions = $state<Set<string>>(new Set());
 
@@ -53,18 +68,6 @@ export class WorkflowService {
       }
     }
 
-    const evtId = "qa:briefing:evt:us:fomc";
-    if (!this._dismissedQuickActions.has(evtId)) {
-      suggestions.push({
-        id: evtId,
-        action_key: "briefing.prepare",
-        label: "Prepare FOMC event briefing",
-        reason: "High-impact central bank event in 2 days",
-        priority: 2,
-        target_ref: { entity_type: "economic-event", entity_id: "evt:us:fomc" },
-      });
-    }
-
     return suggestions.slice(0, 3);
   }
 
@@ -88,7 +91,7 @@ export class WorkflowService {
         console.warn("[WorkflowService] MCP portfolio_get_review_queue failed:", err);
       }
     }
-    return { data: this._reviews, meta: createDemoMeta() };
+    return { data: this._reviews, meta: createUnavailableMeta("Review queue unavailable — connect Staggi MCP Server.") };
   }
 
   async startPortfolioAnalysis(
@@ -113,23 +116,23 @@ export class WorkflowService {
       }
     }
 
-    // Explicit offline DEMO progression (never claims live backend execution)
     const now = new Date().toISOString();
-    const runId = `demo-run-${Date.now()}`;
+    const runId = `unavailable-run-${Date.now()}`;
     const steps: AnalysisStepState[] = DEFAULT_STEP_KEYS.map((key, idx) => ({
       step_id: `${runId}:step:${idx + 1}`,
       step_key: key,
-      status: idx === 0 ? "running" : "pending",
+      status: idx === 0 ? "failed" : "cancelled",
       order: idx + 1,
       updated_at: now,
       retryable: true,
+      summary: idx === 0 ? "Connect Staggi MCP Server to run live portfolio analysis." : undefined,
     }));
 
     const run: AnalysisRunState = {
       run_id: runId,
       analysis_type: analysisType,
       subject_id: portfolioId,
-      status: "running",
+      status: "failed",
       completed_steps: 0,
       total_steps: steps.length,
       progress_percent: 0,
@@ -138,47 +141,7 @@ export class WorkflowService {
       updated_at: now,
     };
     this._activeRuns = { ...this._activeRuns, [runId]: run };
-
-    // Step-by-step deterministic demo progression
-    for (let i = 0; i < steps.length; i++) {
-      await new Promise((r) => setTimeout(r, 240));
-      const current = this._activeRuns[runId];
-      if (!current || current.status === "cancelled") break;
-
-      const updatedSteps = current.steps.map((s, idx) => {
-        if (idx < i) return s;
-        if (idx === i) {
-          return {
-            ...s,
-            status: "completed" as const,
-            completed_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-            summary: `DEMO: ${s.step_key.replace(/_/g, " ")} verified.`,
-          };
-        }
-        if (idx === i + 1) {
-          return { ...s, status: "running" as const, started_at: new Date().toISOString(), updated_at: new Date().toISOString() };
-        }
-        return s;
-      });
-      const completed = i + 1;
-      const isDone = completed === steps.length;
-      this._activeRuns = {
-        ...this._activeRuns,
-        [runId]: {
-          ...current,
-          steps: updatedSteps,
-          completed_steps: completed,
-          progress_percent: Math.round((completed / steps.length) * 100),
-          status: isDone ? "completed" : "running",
-          completed_at: isDone ? new Date().toISOString() : null,
-          updated_at: new Date().toISOString(),
-          result_ref: isDone ? `demo-analysis:${runId}` : null,
-        },
-      };
-    }
-
-    return this._activeRuns[runId];
+    return run;
   }
 
   async cancelRun(runId: string): Promise<void> {
@@ -236,22 +199,7 @@ export class WorkflowService {
         console.warn("[WorkflowService] analyzeEventImpact error:", err);
       }
     }
-    return [
-      {
-        portfolio_id: "port:001",
-        portfolio_label: "Alpha Multi-Asset BRL",
-        impact_type: "direct",
-        exposure_percent: 34.2,
-        base_currency: "BRL",
-        affected_instruments: ["NTN-B 2035", "IVVB11"],
-        methodology: "DEMO deterministic factor & holding weight mapping.",
-        assumptions: ["Latest snapshot used"],
-        limitations: ["DEMO mode — connect Staggi MCP for live client positions."],
-        available_actions: [
-          { action_key: "portfolio.open_review", target_ref: { entity_type: "portfolio", entity_id: "port:001" }, reason_code: "IMPACT", availability: "available", confirmation_level: "none" },
-        ],
-      },
-    ];
+    return [];
   }
 
   async createReviewTask(title: string, entityType: string, entityId: string, idempotencyKey: string): Promise<boolean> {

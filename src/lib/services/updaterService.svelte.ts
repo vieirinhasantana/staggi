@@ -161,9 +161,9 @@ class UpdaterService {
 
       this.status = "downloaded";
     } catch (err: any) {
-      console.error("[Updater] Erro ao baixar ou instalar atualização:", err);
+      console.error("[Updater] Error downloading or installing update:", err);
       this.errorMessage =
-        err?.message || "Falha ao baixar os arquivos da nova versão.";
+        err?.message || "Failed to download the new version files.";
       this.status = "error";
     }
   }

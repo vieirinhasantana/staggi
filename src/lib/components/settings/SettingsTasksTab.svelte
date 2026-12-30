@@ -17,6 +17,31 @@
   import type { ScheduledTask } from "$lib/types";
   import { formatRelativeTime, formatMinutesLabel } from "$lib/utils/formatters";
   import { t } from "$lib/i18n";
+  import ListFilterToolbar from "./ListFilterToolbar.svelte";
+  import ListPaginationBar from "./ListPaginationBar.svelte";
+
+  let taskSearch = $state("");
+  let taskFilter = $state("all");
+  let taskPage = $state(1);
+  const TASK_PAGE_SIZE = 5;
+
+  let filteredTasks = $derived.by(() => {
+    const q = taskSearch.trim().toLowerCase();
+    return tasksStore.tasks.filter((tk) => {
+      if (taskFilter === "active" && !tk.active) return false;
+      if (taskFilter === "paused" && tk.active) return false;
+      if (!q) return true;
+      return (
+        tk.name.toLowerCase().includes(q) ||
+        (tk.description || "").toLowerCase().includes(q) ||
+        (tk.prompt || "").toLowerCase().includes(q)
+      );
+    });
+  });
+
+  let pagedTasks = $derived(
+    filteredTasks.slice((taskPage - 1) * TASK_PAGE_SIZE, taskPage * TASK_PAGE_SIZE)
+  );
 
   interface Props {
     onViewResult: (task: ScheduledTask) => void;
@@ -35,7 +60,7 @@
   let taskFormInterval = $state<number>(60);
   let taskFormActive = $state(true);
   let taskFormNotifyEmail = $state(true);
-  let taskFormEmailRecipient = $state(automationEmailStore.config.defaultRecipient || "advisory@staggi.com.br");
+  let taskFormEmailRecipient = $state("");
   let taskFormEmailSubject = $state("");
 
   let globalDefaultRecipient = $state(automationEmailStore.config.defaultRecipient);
@@ -49,7 +74,7 @@
     taskFormInterval = 60;
     taskFormActive = true;
     taskFormNotifyEmail = true;
-    taskFormEmailRecipient = automationEmailStore.config.defaultRecipient || "advisory@staggi.com.br";
+    taskFormEmailRecipient = "";
     taskFormEmailSubject = "";
     onScrollToTop?.();
   }
@@ -458,7 +483,24 @@
       </div>
     {/if}
 
-    {#each tasksStore.tasks as task (task.id)}
+    {#if tasksStore.tasks.length > 0}
+      <ListFilterToolbar
+        bind:searchQuery={taskSearch}
+        bind:activeFilter={taskFilter}
+        placeholder="Search automations by name or prompt..."
+        filters={[
+          { id: "all", label: "All" },
+          { id: "active", label: "Active" },
+          { id: "paused", label: "Paused" },
+        ]}
+        onFilterChange={() => (taskPage = 1)}
+      />
+      {#if pagedTasks.length === 0}
+        <div class="text-center py-6 text-xs text-zinc-500">No automations match your filter.</div>
+      {/if}
+    {/if}
+
+    {#each pagedTasks as task (task.id)}
       <div
         class="p-4.5 rounded-2xl bg-[#262626]/90 hover:bg-[#262626] border transition-all space-y-3 {task.active
           ? 'border-white/[0.08] hover:border-sky-500/35 shadow-sm'
@@ -591,4 +633,6 @@
       </div>
     {/each}
   </div>
+
+  <ListPaginationBar bind:currentPage={taskPage} totalItems={filteredTasks.length} pageSize={TASK_PAGE_SIZE} />
 </div>

@@ -23,6 +23,32 @@
   import type { McpServerItem, McpAuthType, McpOAuth2Config } from "$lib/types";
   import { toastStore } from "$lib/services/toastService.svelte";
   import { t } from "$lib/i18n";
+  import ListFilterToolbar from "./ListFilterToolbar.svelte";
+  import ListPaginationBar from "./ListPaginationBar.svelte";
+
+  let mcpSearch = $state("");
+  let mcpFilter = $state("all");
+  let mcpPage = $state(1);
+  const MCP_PAGE_SIZE = 6;
+
+  let filteredMcps = $derived.by(() => {
+    const q = mcpSearch.trim().toLowerCase();
+    return pluginsStore.mcps.filter((m) => {
+      if (mcpFilter === "active" && !m.active) return false;
+      if (mcpFilter === "connected" && m.lastTestedStatus !== "connected") return false;
+      if (mcpFilter === "inactive" && m.active) return false;
+      if (!q) return true;
+      return (
+        m.name.toLowerCase().includes(q) ||
+        (m.desc || "").toLowerCase().includes(q) ||
+        (m.endpoint || "").toLowerCase().includes(q)
+      );
+    });
+  });
+
+  let pagedMcps = $derived(
+    filteredMcps.slice((mcpPage - 1) * MCP_PAGE_SIZE, mcpPage * MCP_PAGE_SIZE)
+  );
 
   const MCP_BADGE_META: Record<string, { labelKey: Parameters<typeof t>[0]; badges: string[]; linkLabel: string; linkUrl: string }> = {
     "mcp-financedatabase": {
@@ -62,7 +88,7 @@
   let newMcpTransport = $state<"http" | "stdio" | "sse">("http");
   let newMcpAuthType = $state<McpAuthType>("none");
   let newMcpApiKey = $state("");
-  let newMcpAuthHeader = $state("Authorization");
+  let newMcpAuthHeader = $state("");
 
   // New MCP OAuth 2.1 fields
   let newMcpOAuthIssuer = $state("");
@@ -71,19 +97,29 @@
   let newMcpOAuthClientId = $state("");
   let newMcpOAuthClientSecret = $state("");
   let newMcpOAuthScopes = $state("");
-  let newMcpOAuthRedirectUri = $state("http://localhost:18420/oauth/callback");
+  let newMcpOAuthRedirectUri = $state("");
 
   let createMode = $state<"form" | "json">("form");
-  let jsonInput = $state(`{
-  "mcpServers": {
-    "staggi-portfolio": {
-      "url": "http://localhost:8000/sse",
-      "headers": {
-        "Authorization": "Bearer staggi-secret-api-key-2026"
-      }
-    }
+  let jsonInput = $state("");
+
+  function startCreateMcp(mode: "form" | "json") {
+    newMcpName = "";
+    newMcpEndpoint = "";
+    newMcpTransport = "http";
+    newMcpAuthType = "none";
+    newMcpApiKey = "";
+    newMcpAuthHeader = "";
+    newMcpOAuthIssuer = "";
+    newMcpOAuthAuthUrl = "";
+    newMcpOAuthTokenUrl = "";
+    newMcpOAuthClientId = "";
+    newMcpOAuthClientSecret = "";
+    newMcpOAuthScopes = "";
+    newMcpOAuthRedirectUri = "";
+    jsonInput = "";
+    createMode = mode;
+    isCreatingMcp = true;
   }
-}`);
 
   let isCreatingMcp = $state(false);
 
@@ -121,11 +157,11 @@
       let args: Record<string, unknown> = {};
       if (toolName === "send_automation_report_email") {
         args = {
-          automation_name: "Teste de Diagnóstico de Automação",
+          automation_name: "Automation Diagnostic Test",
           summary:
-            "Varredura executada via teste de conexão no painel de configurações.",
+            "Scan executed via connection test in the settings panel.",
           details:
-            "Rotina executada com sucesso. Parâmetros operacionais e templates validados.",
+            "Routine executed successfully. Operational parameters and templates validated.",
           recipient_email: "advisory@staggi.com.br",
           status: "SUCCESS",
         };
@@ -145,13 +181,13 @@
       } else if (toolName === "start_live_meeting_capture") {
         args = {
           client_id: "STG-10001-4",
-          meeting_title: "Reunião Semestral de Alinhamento",
+          meeting_title: "Semi-Annual Alignment Meeting",
           mode: "HYBRID",
         };
       } else if (toolName === "search_client_meeting_memory") {
         args = {
           client_id: "STG-10001-4",
-          query: "liquidez e vetos de investimento",
+          query: "liquidity and investment restrictions",
         };
       } else if (toolName === "list_client_meeting_history") {
         args = {
@@ -553,10 +589,7 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
       <button
         type="button"
-        onclick={() => {
-          isCreatingMcp = true;
-          createMode = "form";
-        }}
+        onclick={() => startCreateMcp("form")}
         class="p-3.5 rounded-2xl bg-[#121212] hover:bg-white/[0.06] border border-white/25 hover:border-white/45 flex items-center justify-between text-left transition-all cursor-pointer group"
       >
         <div class="flex items-center gap-3">
@@ -580,10 +613,7 @@
 
       <button
         type="button"
-        onclick={() => {
-          isCreatingMcp = true;
-          createMode = "json";
-        }}
+        onclick={() => startCreateMcp("json")}
         class="p-3.5 rounded-2xl bg-[#121212] hover:bg-white/[0.06] border border-white/25 hover:border-white/45 flex items-center justify-between text-left transition-all cursor-pointer group"
       >
         <div class="flex items-center gap-3">
@@ -915,12 +945,28 @@
 
   <div class="flex items-center justify-between pt-1">
     <h5 class="text-xs font-semibold text-zinc-300">
-      {t("settings.mcps.installedServers", { count: pluginsStore.mcps.length })}
+      {t("settings.mcps.installedServers", { count: filteredMcps.length })}
     </h5>
   </div>
 
+  <ListFilterToolbar
+    bind:searchQuery={mcpSearch}
+    bind:activeFilter={mcpFilter}
+    placeholder="Search MCP servers by name, endpoint, or description..."
+    filters={[
+      { id: "all", label: "All" },
+      { id: "active", label: "Active" },
+      { id: "connected", label: "Connected" },
+      { id: "inactive", label: "Inactive" },
+    ]}
+    onFilterChange={() => (mcpPage = 1)}
+  />
+
   <div class="space-y-2.5">
-    {#each pluginsStore.mcps as mcp}
+    {#if pagedMcps.length === 0}
+      <div class="text-center py-6 text-xs text-zinc-500">No MCP servers match your filter.</div>
+    {/if}
+    {#each pagedMcps as mcp}
       <div
         class="p-3.5 rounded-2xl bg-[#232323]/80 border border-white/[0.08] space-y-2.5 text-xs transition-all"
       >
@@ -944,9 +990,9 @@
               {#if mcp.oauth2?.accessToken}
                 <span
                   class="px-1.5 py-0.5 rounded text-[9px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1 shrink-0"
-                  title="Autenticado via OAuth 2.1"
+                  title="Authenticated via OAuth 2.1"
                 >
-                  <ShieldCheck class="w-3 h-3 text-emerald-400" /> OAuth 2.1 Ativo
+                  <ShieldCheck class="w-3 h-3 text-emerald-400" /> OAuth 2.1 Active
                 </span>
               {:else}
                 <span
@@ -1254,7 +1300,7 @@
                     <input
                       type="text"
                       bind:value={tempOAuthIssuer}
-                      placeholder="URL Base do Provedor (Issuer, ex: https://auth.empresa.com)"
+                      placeholder="Provider Base URL (Issuer, e.g. https://auth.company.com)"
                       class="w-full rounded-lg bg-[#282828] border border-white/[0.1] px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-sky-400"
                     />
 
@@ -1285,18 +1331,18 @@
                         <input
                           type="text"
                           bind:value={tempOAuthClientId}
-                          placeholder="ID do cliente registrado (opcional)"
+                          placeholder="Registered Client ID (optional)"
                           class="w-full rounded-lg bg-[#282828] border border-white/[0.1] px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-sky-400 font-normal"
                         />
                       </label>
                       <label class="text-[10px] text-zinc-400 mb-0.5 block">
                         <span class="block mb-0.5"
-                          >Client Secret (Opcional)</span
+                          >Client Secret (Optional)</span
                         >
                         <input
                           type="password"
                           bind:value={tempOAuthClientSecret}
-                          placeholder="Opcional com PKCE S256"
+                          placeholder="Optional with PKCE S256"
                           class="w-full rounded-lg bg-[#282828] border border-white/[0.1] px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-sky-400 font-normal"
                         />
                       </label>
@@ -1529,4 +1575,6 @@
       </div>
     {/each}
   </div>
+
+  <ListPaginationBar bind:currentPage={mcpPage} totalItems={filteredMcps.length} pageSize={MCP_PAGE_SIZE} />
 </div>
