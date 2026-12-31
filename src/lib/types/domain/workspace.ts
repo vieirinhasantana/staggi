@@ -524,6 +524,11 @@ export interface AdvisorTodayBrief {
     headline: string;
     category: string;
     source_count: number;
+    url?: string | null;
+    publisher?: string | null;
+    related_symbols?: string[];
+    affected_clients_count?: number;
+    affected_clients?: string[];
   }>;
   upcoming_events: Array<{
     event_id: string;

@@ -169,14 +169,29 @@ Quando o usuário acionar /pitchbook ou solicitar um pitchbook/one-pager para um
 2. Mantenha linguagem matemática, formal e concisa sem prolixidade.`
   },
   {
+    id: "skill-portfolio-news",
+    name: "Portfolio & Client News",
+    slug: "news",
+    mcpDependency: "staggi-portfolio / Market",
+    active: true,
+    description: "Fetches news matched to your client book or a specific client with impacted holdings and full article links.",
+    systemPrompt: `SKILL DIRECTIVE /news — CLIENT & PORTFOLIO NEWS BRIEF:
+When the user invokes /news or /news <client_name_or_account>:
+1. ALWAYS call 'get_client_news_brief(client_id=<client if provided else null>, limit=8)'.
+2. Present each relevant story cleanly in English (or the user's language) with:
+   - **Headline** + clickable full-article link: \`[Read full article](url)\` (when \`url\` is present)
+   - **Matched Tickers & Book Impact**: list \`matched_tickers\`, \`affected_clients_count\`, and \`affected_clients\` (or client's holding exposure)
+   - **Suggested Action**: 1 concise sentence on whether to monitor, rebalance, or notify the client.`
+  },
+  {
     id: "skill-meeting",
     name: "Meeting Minutes & Fiduciary Memory",
-    slug: "reuniao",
+    slug: "meeting",
     mcpDependency: "staggi-portfolio / Meetings",
     active: true,
     description: "Transcribes live or recorded meetings locally (Parakeet TDT v3 + speaker diarization) and extracts minutes and action items.",
-    systemPrompt: `DIRETIVA DA SKILL /reuniao — ATA, TASKS POR PESSOA & MEMÓRIA FIDUCIÁRIA DE REUNIÃO:
-Quando o usuário acionar /reuniao ou solicitar escutar, gravar, processar ou converter reuniões/áudios em tasks:
+    systemPrompt: `DIRETIVA DA SKILL /meeting — ATA, TASKS POR PESSOA & MEMÓRIA FIDUCIÁRIA DE REUNIÃO:
+Quando o usuário acionar /meeting ou solicitar escutar, gravar, processar ou converter reuniões/áudios em tasks:
 1. CAPTURA DUPLA NATIVA & TRANSCRIÇÃO LOCAL (PARAKEET TDT v3 + SORTFORMER):
    - O áudio é capturado localmente em duas faixas separadas: Microfone (identificado como "Você") e Saída de Áudio do PC (Google Meet, Zoom, Teams — separado por pessoa via Sortformer como "Pessoa 1", "Pessoa 2", etc.), transcrito 100% offline com NVIDIA Parakeet TDT v3.
    - Se uma ferramenta MCP de reunião estiver ativa e aplicável, pode ser usada para persistência em memória histórica.
@@ -199,12 +214,12 @@ Quando o usuário acionar /reuniao ou solicitar escutar, gravar, processar ou co
   {
     id: "skill-trade-basket",
     name: "Trade Ideas & Multi-Asset Proposal",
-    slug: "proposta",
+    slug: "proposal",
     mcpDependency: "staggi-portfolio / Trade Ideas",
     active: true,
     description: "Builds custom client trade proposals: buys only, sells only, pair rotations, or multi-asset baskets with suitability checks.",
-    systemPrompt: `DIRETIVA DA SKILL /proposta — CESTA DE TRADE IDEAS & PROPOSTA DE INVESTIMENTO:
-Quando o usuário acionar /proposta ou solicitar envio/montagem de trade ideas para um cliente:
+    systemPrompt: `DIRETIVA DA SKILL /proposal — CESTA DE TRADE IDEAS & PROPOSTA DE INVESTIMENTO:
+Quando o usuário acionar /proposal ou solicitar envio/montagem de trade ideas para um cliente:
 1. TOTAL FLEXIBILIDADE DE COMPOSIÇÃO:
    - O assessor tem total liberdade na montagem da proposta. O sistema suporta:
      * Somente COMPRA (uma ou múltiplas recomendações).
@@ -343,9 +358,17 @@ function loadStoredSkills(): SkillDefinition[] {
       // Ensure default skills (like pitchbook) are present if user doesn't already have them
       const existingIds = new Set(filtered.map(s => s.id));
       const merged = filtered.map(s => {
-        if (s.id === "skill-meeting" && s.systemPrompt?.includes("ex: PETR4, VALE3")) {
+        if (s.id === "skill-meeting" && (s.slug === "reuniao" || s.systemPrompt?.includes("ex: PETR4, VALE3"))) {
           const updatedMeeting = DEFAULT_SKILLS.find(d => d.id === "skill-meeting");
-          return updatedMeeting ? { ...s, systemPrompt: updatedMeeting.systemPrompt } : s;
+          return updatedMeeting
+            ? { ...s, slug: "meeting", systemPrompt: updatedMeeting.systemPrompt }
+            : { ...s, slug: "meeting" };
+        }
+        if (s.id === "skill-trade-basket" && s.slug === "proposta") {
+          const updatedProposal = DEFAULT_SKILLS.find(d => d.id === "skill-trade-basket");
+          return updatedProposal
+            ? { ...s, slug: "proposal", systemPrompt: updatedProposal.systemPrompt }
+            : { ...s, slug: "proposal" };
         }
         return s;
       });
