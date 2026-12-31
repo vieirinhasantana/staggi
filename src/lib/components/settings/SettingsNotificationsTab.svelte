@@ -88,6 +88,7 @@
           pairingDeepLink = "";
           telegramEnabled = true;
           stopPairingPoll();
+          void persistTelegramChannel(true);
           toastStore.success("Telegram Connected", "Your Telegram account is now paired with Staggi.");
         }
       }
@@ -142,6 +143,28 @@
   onDestroy(() => {
     stopPairingPoll();
   });
+
+  async function persistTelegramChannel(nextEnabled: boolean) {
+    const channels = nextEnabled ? ["desktop", "telegram"] : ["desktop"];
+    const payload = {
+      enabled,
+      min_priority: minPriority,
+      cash_idle_threshold_pct: Number(cashThreshold),
+      concentration_threshold_pct: Number(concThreshold),
+      notify_on_veto_conflict: vetoConflict,
+      notify_on_news_match: newsMatch,
+      notify_channels: channels,
+    };
+    try {
+      localStorage.setItem("staggi_notif_prefs", JSON.stringify(payload));
+      const mcpId = findMcpWithTool("update_notification_preferences");
+      if (mcpId) {
+        await pluginsStore.callTool(mcpId, "update_notification_preferences", payload);
+      }
+    } catch {
+      // ignore transient sync errors
+    }
+  }
 
   async function saveRules() {
     saving = true;
@@ -404,7 +427,10 @@
           role="switch"
           aria-checked={telegramEnabled}
           aria-label="Enable Telegram alerts"
-          onclick={() => (telegramEnabled = !telegramEnabled)}
+          onclick={() => {
+            telegramEnabled = !telegramEnabled;
+            void persistTelegramChannel(telegramEnabled);
+          }}
           class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 {telegramEnabled
             ? 'bg-sky-500'
             : 'bg-zinc-700'}"
