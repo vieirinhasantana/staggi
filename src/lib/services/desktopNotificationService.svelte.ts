@@ -6,6 +6,7 @@ import {
 } from "@tauri-apps/plugin-notification";
 import { pluginsStore } from "$lib/services/pluginsState.svelte";
 import { findMcpWithTool } from "$lib/services/mcpBridge";
+import { readStorageJson, writeStorageJson } from "$lib/utils/storage";
 
 const SEEN_STORAGE_KEY = "staggi_os_notified_alert_ids";
 const TELEGRAM_CONFIG_KEY = "staggi_telegram_alert_config";
@@ -23,9 +24,11 @@ export async function sendTelegramNotification(
     let enabled = false;
     let chatId = (overrideChatId || "").trim();
     if (!chatId) {
-      const rawCfg = localStorage.getItem(TELEGRAM_CONFIG_KEY);
-      if (rawCfg) {
-        const cfg = JSON.parse(rawCfg);
+      const cfg = readStorageJson<{ enabled?: boolean; chatId?: string } | null>(
+        TELEGRAM_CONFIG_KEY,
+        null
+      );
+      if (cfg) {
         enabled = Boolean(cfg.enabled);
         chatId = String(cfg.chatId || "").trim();
       }
@@ -88,23 +91,12 @@ function unwrapToolJson(raw: unknown): any {
 }
 
 function loadSeenIds(): Set<string> {
-  try {
-    const raw = localStorage.getItem(SEEN_STORAGE_KEY);
-    if (!raw) return new Set();
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? new Set(arr.map(String)) : new Set();
-  } catch {
-    return new Set();
-  }
+  const arr = readStorageJson<unknown[]>(SEEN_STORAGE_KEY, []);
+  return Array.isArray(arr) ? new Set(arr.map(String)) : new Set();
 }
 
 function saveSeenIds(ids: Set<string>) {
-  try {
-    const arr = Array.from(ids).slice(-MAX_STORED_IDS);
-    localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify(arr));
-  } catch {
-    // Ignore storage quota errors
-  }
+  writeStorageJson(SEEN_STORAGE_KEY, Array.from(ids).slice(-MAX_STORED_IDS));
 }
 
 async function ensureOsPermission(): Promise<boolean> {

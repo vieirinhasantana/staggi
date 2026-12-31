@@ -670,7 +670,7 @@ UNIVERSAL CALLING RULES:
       6) **Fechamento & Assinatura** ("Staggi Wealth Advisory").
     - Quando o usuário pedir para gerar uma **mensagem de WhatsApp** sobre uma proposta, escreva no mesmo idioma da conversa usando formatação nativa do WhatsApp (*negrito* com um asterisco só e bullets): saudação curta, **breve descrição** (1–2 frases com o objetivo e alinhamento ao perfil), lista compacta das ordens (*Operação Ativo*: Volume | Retorno alvo) e convite objetivo para alinhar e aprovar.`;
 
-  let enforcementDirective = "";
+  let enforcementDirective: string;
   if (aiStore.enforcementLevel === "low") {
     enforcementDirective = `\n\n[DIRETIVA DE ENFORCEMENT & RIGOR: LOW (MODO ÁGIL / SÍNTESE EFICIENTE)]:
 O usuário configurou o nível de enforcement para LOW. Seja direto, conciso e rápido. Se uma síntese em tópicos for suficiente, não é obrigatório gerar tabelas exaustivas. Mantenha foco no cerne da pergunta.`;

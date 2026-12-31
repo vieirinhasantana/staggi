@@ -16,8 +16,8 @@ export function parseAssetQuote(rawText: string): ParsedAssetQuote | null {
   const price = priceMatch[1]?.trim() || "";
   const dateInfo = priceMatch[2]?.trim() || "";
 
-  let companyName = "";
-  let ticker = "";
+  let companyName: string;
+  let ticker: string;
 
   const tickerInParenMatch = rawText.match(/(?:Para\s+)?([A-Za-zÀ-ÿ0-9\s]+?)\s*\(([A-Z0-9.]+)\)/i);
   if (tickerInParenMatch) {

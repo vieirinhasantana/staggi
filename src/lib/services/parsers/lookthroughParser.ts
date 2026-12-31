@@ -57,7 +57,8 @@ export function parseLookthroughExposure(text: string): ParsedLookthroughExposur
           : im.sources,
       }));
 
-      const isCompliant = obj.is_compliant !== undefined ? Boolean(obj.is_compliant) : !Boolean(obj.rebalance_needed);
+      const isCompliant =
+        obj.is_compliant !== undefined ? Boolean(obj.is_compliant) : !obj.rebalance_needed;
       const rebalanceNeeded = obj.rebalance_needed !== undefined ? Boolean(obj.rebalance_needed) : !isCompliant;
 
       return {

@@ -46,3 +46,11 @@ export function formatPercent(value: number): string {
   const prefix = value > 0 ? "+" : "";
   return `${prefix}${value.toFixed(2)}%`;
 }
+
+export function formatCompactNav(nav?: number | null, currency: string = "USD"): string {
+  if (nav == null || nav <= 0) return "";
+  const prefix = currency === "BRL" ? "R$ " : "$";
+  if (nav >= 1_000_000) return `${prefix}${(nav / 1_000_000).toFixed(2)}M`;
+  if (nav >= 1_000) return `${prefix}${(nav / 1_000).toFixed(0)}k`;
+  return `${prefix}${nav.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+}

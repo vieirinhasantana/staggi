@@ -10,7 +10,7 @@
     Check,
     Server,
   } from "@lucide/svelte";
-  import { pluginsStore, getSkillSlug } from "$lib/services/pluginsState.svelte";
+  import { INSTANT_VIEW_SLUGS, pluginsStore, getSkillSlug } from "$lib/services/pluginsState.svelte";
   import { toastStore } from "$lib/services/toastService.svelte";
   import type { SkillDefinition } from "$lib/types";
   import { t } from "$lib/i18n";
@@ -21,13 +21,20 @@
   let skillFilter = $state("all");
   let skillPage = $state(1);
   const SKILL_PAGE_SIZE = 6;
-  const INSTANT_VIEW_SLUGS = new Set(["today", "overview", "markets", "portfolios", "research"]);
+
+  $effect(() => {
+    if (!pluginsStore.hasStaggiMcp && skillFilter === "instant") {
+      skillFilter = "all";
+      skillPage = 1;
+    }
+  });
 
   let filteredSkills = $derived.by(() => {
     const q = skillSearch.trim().toLowerCase();
     return pluginsStore.skills.filter((s) => {
       const slug = getSkillSlug(s).toLowerCase();
       const isInstant = INSTANT_VIEW_SLUGS.has(slug);
+      if (isInstant && !pluginsStore.hasStaggiMcp) return false;
       if (skillFilter === "active" && !s.active) return false;
       if (skillFilter === "inactive" && s.active) return false;
       if (skillFilter === "instant" && !isInstant) return false;
@@ -557,7 +564,7 @@
         filters={[
           { id: "all", label: "All" },
           { id: "ai", label: "AI Skills" },
-          { id: "instant", label: "Instant Views" },
+          ...(pluginsStore.hasStaggiMcp ? [{ id: "instant", label: "Instant Views" }] : []),
           { id: "active", label: "Active" },
           { id: "inactive", label: "Inactive" },
         ]}

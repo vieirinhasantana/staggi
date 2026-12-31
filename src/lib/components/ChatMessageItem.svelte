@@ -294,19 +294,6 @@
     });
   }
 
-  function handleSendEmail() {
-    const lang = resolveCommunicationLanguage({ contextText: cleanDisplayText });
-    sendClientEmail({
-      subject:
-        lang === "pt"
-          ? "Relatório Fiduciário • Staggi Wealth"
-          : lang === "es"
-            ? "Informe Fiduciario • Staggi Wealth"
-            : "Executive Advisory Report • Staggi Wealth",
-      summary: cleanDisplayText
-    });
-  }
-
   function handleCopyText() {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(cleanDisplayText || message.text);

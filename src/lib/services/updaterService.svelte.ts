@@ -2,6 +2,7 @@ import { check, type Update, type DownloadEvent } from "@tauri-apps/plugin-updat
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { toastStore } from "./toastService.svelte";
+import { readStorageString, writeStorageString } from "$lib/utils/storage";
 
 export type UpdateStatus =
   | "idle"
@@ -38,30 +39,25 @@ class UpdaterService {
   }
 
   private loadConfig() {
-    try {
-      const savedAuto = localStorage.getItem(STORAGE_KEY_AUTO_CHECK);
-      if (savedAuto !== null) {
-        this.autoCheckEnabled = savedAuto === "true";
-      }
-      this.lastChecked = localStorage.getItem(STORAGE_KEY_LAST_CHECKED);
-    } catch {
+    const savedAuto = readStorageString(STORAGE_KEY_AUTO_CHECK);
+    if (savedAuto !== null) {
+      this.autoCheckEnabled = savedAuto === "true";
     }
+    this.lastChecked = readStorageString(STORAGE_KEY_LAST_CHECKED);
   }
 
   private async initVersion() {
     try {
       const v = await getVersion();
       if (v) this.currentVersion = v;
-    } catch {
+    } catch (err) {
+      console.debug("[updater] Failed reading app version:", err);
     }
   }
 
   toggleAutoCheck(enabled?: boolean) {
     this.autoCheckEnabled = enabled ?? !this.autoCheckEnabled;
-    try {
-      localStorage.setItem(STORAGE_KEY_AUTO_CHECK, String(this.autoCheckEnabled));
-    } catch {
-    }
+    writeStorageString(STORAGE_KEY_AUTO_CHECK, String(this.autoCheckEnabled));
   }
 
   async checkForUpdates(silent = false) {
@@ -72,7 +68,8 @@ class UpdaterService {
     if (this.activeUpdate) {
       try {
         await this.activeUpdate.close();
-      } catch {
+      } catch (err) {
+        console.debug("[updater] Failed closing previous update handle:", err);
       }
       this.activeUpdate = null;
     }
@@ -87,10 +84,7 @@ class UpdaterService {
         minute: "2-digit",
       });
       this.lastChecked = nowStr;
-      try {
-        localStorage.setItem(STORAGE_KEY_LAST_CHECKED, nowStr);
-      } catch {
-      }
+      writeStorageString(STORAGE_KEY_LAST_CHECKED, nowStr);
 
       if (update) {
         this.activeUpdate = update;

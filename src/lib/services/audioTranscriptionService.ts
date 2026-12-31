@@ -144,7 +144,9 @@ export async function startLiveVoiceRecording(
           if (currentSession === session) {
             try {
               rec.start();
-            } catch {}
+            } catch (err) {
+              console.debug("[audio] SpeechRecognition restart skipped:", err);
+            }
           }
         };
 
@@ -173,7 +175,9 @@ export async function stopAndTranscribeLiveVoice(): Promise<TranscriptionOutcome
   if (session.speechRecognition) {
     try {
       session.speechRecognition.stop();
-    } catch {}
+    } catch (err) {
+      console.debug("[audio] SpeechRecognition stop skipped:", err);
+    }
   }
 
   const result = await invoke<RawParakeetResult>("stop_and_transcribe_dual_audio");
@@ -207,12 +211,16 @@ export async function cancelLiveVoiceRecording(): Promise<void> {
   if (session?.speechRecognition) {
     try {
       session.speechRecognition.abort();
-    } catch {}
+    } catch (err) {
+      console.debug("[audio] SpeechRecognition abort skipped:", err);
+    }
   }
 
   try {
     await invoke("cancel_dual_audio_capture");
-  } catch {}
+  } catch (err) {
+    console.debug("[audio] Dual audio cancel skipped:", err);
+  }
 }
 
 /**

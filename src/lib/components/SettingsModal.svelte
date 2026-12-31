@@ -21,6 +21,7 @@
   import { memoryStore } from "$lib/services/memoryState.svelte";
   import { updaterStore } from "$lib/services/updaterService.svelte";
   import { startThresholdWindowDrag } from "$lib/utils/windowDrag";
+  import { readStorageString, writeStorageString } from "$lib/utils/storage";
   import { t } from "$lib/i18n";
   import type { ScheduledTask } from "$lib/types";
 
@@ -45,26 +46,18 @@
   }: Props = $props();
 
   let activeTab = $state<"ai" | "gemini" | "mcps" | "skills" | "tasks" | "memory" | "notifications">("ai");
-  let hasAlertsMcp = $derived(
-    pluginsStore.activeMcps.some((m) =>
-      m.tools?.some(
-        (t) =>
-          t.name === "get_notification_preferences" ||
-          t.name === "list_pending_notifications"
-      )
-    )
-  );
+  let hasAlertsMcp = $derived(pluginsStore.hasStaggiMcp);
   let viewingResultTask = $state<ScheduledTask | null>(null);
   let tabScrollEl = $state<HTMLDivElement | null>(null);
   let screenPrivacyEnabled = $state(
-    typeof window !== "undefined" && localStorage.getItem("staggi_screen_privacy") === "true"
+    readStorageString("staggi_screen_privacy") === "true"
   );
 
   async function toggleScreenPrivacy() {
     const next = !screenPrivacyEnabled;
     screenPrivacyEnabled = next;
     try {
-      localStorage.setItem("staggi_screen_privacy", String(next));
+      writeStorageString("staggi_screen_privacy", String(next));
       await invoke("set_content_protected", { protected: next });
       toastStore.info(
         next ? "Screen Privacy Enabled" : "Screen Privacy Disabled",
@@ -85,9 +78,7 @@
 
   async function handleViewTaskResult(task: ScheduledTask) {
     try {
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem("staggi_viewing_task_id", task.id);
-      }
+      writeStorageString("staggi_viewing_task_id", task.id);
       await invoke("open_automation_result_window", {
         taskId: task.id,
         title: `Staggi — ${task.name}`,

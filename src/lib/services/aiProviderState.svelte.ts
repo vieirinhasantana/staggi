@@ -1,6 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { AIProvider, EnforcementLevel, AIModelOption } from "$lib/types/domain/ai";
 import { saveSecret, loadAndMigrateSecrets } from "./secureStorage";
+import {
+  readStorageJson,
+  readStorageString,
+  writeStorageJson,
+  writeStorageString,
+} from "$lib/utils/storage";
 
 export interface AIModelPayload {
   id: string;
@@ -129,27 +135,20 @@ const OLLAMA_VALIDATED_STORAGE = "staggi_ollama_validated";
 const DYNAMIC_MODELS_STORAGE_PREFIX = "staggi_dynamic_models_";
 
 function getStorage(key: string, fallback: string = ""): string {
-  if (typeof window === "undefined") return fallback;
-  return localStorage.getItem(key) || fallback;
+  return readStorageString(key, fallback) ?? fallback;
 }
 
 function setStorage(key: string, value: string) {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(key, value);
+  writeStorageString(key, value);
 }
 
 function loadCachedModels(provider: AIProvider): AIModelOption[] {
-  if (typeof window === "undefined") return AI_MODELS[provider] || [];
-  try {
-    const raw = localStorage.getItem(`${DYNAMIC_MODELS_STORAGE_PREFIX}${provider}`);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
-      }
-    }
-  } catch {
-    // Fallback to static
+  const parsed = readStorageJson<AIModelOption[] | null>(
+    `${DYNAMIC_MODELS_STORAGE_PREFIX}${provider}`,
+    null
+  );
+  if (Array.isArray(parsed) && parsed.length > 0) {
+    return parsed;
   }
   return AI_MODELS[provider] || [];
 }

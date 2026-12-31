@@ -35,7 +35,7 @@
       return null;
     }
     // Reject dates, account IDs, tickers, or prose sentences containing incidental digits
-    if (/\d{2}[\/\-]\d{2}(?:[\/\-]\d{2,4})?|\d{4}-\d{2}-\d{2}/.test(trimmed)) return null;
+    if (/\d{2}[/-]\d{2}(?:[/-]\d{2,4})?|\d{4}-\d{2}-\d{2}/.test(trimmed)) return null;
     if (/^[A-Z]{2,}\d+/i.test(trimmed)) return null;
 
     // Strip currency prefixes, %, x, bps, and whitespace to inspect the numeric core

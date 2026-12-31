@@ -1,6 +1,7 @@
 import { queryGemini } from "./geminiService";
 import { automationEmailStore } from "./automationEmailService.svelte";
 import { toastStore } from "./toastService.svelte";
+import { readStorageJson, writeStorageJson } from "$lib/utils/storage";
 import type { TaskExecutionLog, ScheduledTask, TaskAlert } from "$lib/types";
 export type { TaskExecutionLog, ScheduledTask, TaskAlert };
 
@@ -48,28 +49,17 @@ class TasksStore {
   }
 
   reloadFromStorage() {
-    if (typeof window === "undefined") {
-      this.tasks = DEFAULT_TASKS;
-      return;
-    }
-
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed)) {
-          const cleaned = parsed.filter(t => !LEGACY_TASK_IDS.includes(t.id));
-          if (cleaned.length !== parsed.length) {
-            this.tasks = cleaned;
-            this.saveToStorage();
-          } else {
-            this.tasks = parsed;
-          }
-          this.isInitialized = true;
-          return;
-        }
+    const parsed = readStorageJson<ScheduledTask[] | null>(STORAGE_KEY, null);
+    if (Array.isArray(parsed)) {
+      const cleaned = parsed.filter(t => !LEGACY_TASK_IDS.includes(t.id));
+      if (cleaned.length !== parsed.length) {
+        this.tasks = cleaned;
+        this.saveToStorage();
+      } else {
+        this.tasks = parsed;
       }
-    } catch {
+      this.isInitialized = true;
+      return;
     }
 
     this.tasks = DEFAULT_TASKS;
@@ -78,11 +68,7 @@ class TasksStore {
   }
 
   private saveToStorage() {
-    if (typeof window === "undefined") return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.tasks));
-    } catch {
-    }
+    writeStorageJson(STORAGE_KEY, this.tasks);
   }
 
   addTask(task: Omit<ScheduledTask, "id" | "createdAt" | "executionCount" | "logs">) {

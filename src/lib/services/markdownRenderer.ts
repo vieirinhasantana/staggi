@@ -135,7 +135,7 @@ export function renderMarkdown(content: string): string {
     processed = processed.replace(/^Com\s+base\s+no\s+mcp-[a-z0-9_-]+[^\n]*:?\s*\n?/gim, "");
     processed = processed.replace(/(?:\n|^)\s*(?:Fonte Auditada|Audited Source):\s*[^\n]+/gi, "");
 
-    processed = processed.replace(/\|\s*\|\s*(?=[A-Za-z0-9\*\_\#])/g, "|\n|");
+    processed = processed.replace(/\|\s*\|\s*(?=[A-Za-z0-9*_#])/g, "|\n|");
 
     const rawLines = processed.split("\n");
     const mergedLines: string[] = [];

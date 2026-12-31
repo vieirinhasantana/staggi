@@ -144,7 +144,7 @@ export function parseCorporateEvents(rawText: string): ParsedCorporateEvents | n
     const colonIndex = line.indexOf(":");
     if (colonIndex > 3 && colonIndex < 85) {
       const rawTitle = line.substring(0, colonIndex)
-        .replace(/^[\d\.\*\-•\s]+/, "")
+        .replace(/^[\d.*•\s-]+/, "")
         .replace(/\*\*/g, "")
         .trim();
 
@@ -161,7 +161,7 @@ export function parseCorporateEvents(rawText: string): ParsedCorporateEvents | n
         const details = extractKeyMetrics(rawBody);
 
         let cleanDesc = rawBody;
-        const subIndex = rawBody.search(/\n\s*[\*\-]/);
+        const subIndex = rawBody.search(/\n\s*[*-]/);
         if (subIndex !== -1) {
           cleanDesc = rawBody.substring(0, subIndex).trim();
         }

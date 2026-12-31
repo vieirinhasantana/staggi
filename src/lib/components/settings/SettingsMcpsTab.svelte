@@ -11,7 +11,6 @@
     Lock,
     Wrench,
     FileCode,
-    Play,
     ShieldCheck,
     Globe,
     Compass,
@@ -25,6 +24,9 @@
   import { t } from "$lib/i18n";
   import ListFilterToolbar from "./ListFilterToolbar.svelte";
   import ListPaginationBar from "./ListPaginationBar.svelte";
+  import McpToolsDrawer from "./McpToolsDrawer.svelte";
+  import McpAddServerPanel from "./McpAddServerPanel.svelte";
+  import { MCP_BADGE_META } from "./mcpBadgeMeta";
 
   let mcpSearch = $state("");
   let mcpFilter = $state("all");
@@ -50,87 +52,9 @@
     filteredMcps.slice((mcpPage - 1) * MCP_PAGE_SIZE, mcpPage * MCP_PAGE_SIZE)
   );
 
-  const MCP_BADGE_META: Record<string, { labelKey: Parameters<typeof t>[0]; badges: string[]; linkLabel: string; linkUrl: string }> = {
-    "mcp-financedatabase": {
-      labelKey: "settings.mcps.coverage",
-      badges: ["300k+ Assets", "Equities & ETFs", "Funds & Indices"],
-      linkLabel: "FinanceDatabase Docs",
-      linkUrl: "https://www.jeroenbouma.com/projects/financedatabase/mcp",
-    },
-    "mcp-equibles-etf": {
-      labelKey: "settings.mcps.transparency",
-      badges: ["Holdings", "Portfolio Weights", "Overlap Analysis"],
-      linkLabel: "Equibles ETF API",
-      linkUrl: "https://equibles.com/etf-holdings-api",
-    },
-    "mcp-bonds": {
-      labelKey: "settings.mcps.metrics",
-      badges: ["Modified Duration", "YTM", "Rating & Convexity"],
-      linkLabel: "Bond MCP Server",
-      linkUrl: "https://mcp.so/servers/bond-mcp-server",
-    },
-    "mcp-treasury-yields": {
-      labelKey: "settings.mcps.usCurve",
-      badges: ["1M to 30Y", "Spread 10Y-2Y", "Risk-Free Benchmark"],
-      linkLabel: "Treasury Yields MCP",
-      linkUrl: "https://treasury-yields-rates-today-mcp.lipmichal.workers.dev",
-    },
-    "mcp-tickerinside": {
-      labelKey: "settings.mcps.smartMoney",
-      badges: ["SEC Form 4", "Director Purchases", "Whale Tracking"],
-      linkLabel: "TickerInside MCP",
-      linkUrl: "https://mcpservers.org/pt-BR/servers/tickerinside-com-agent",
-    },
-  };
-
-  let newMcpName = $state("");
-  let newMcpEndpoint = $state("");
-  let newMcpTransport = $state<"http" | "stdio" | "sse">("http");
-  let newMcpAuthType = $state<McpAuthType>("none");
-  let newMcpApiKey = $state("");
-  let newMcpAuthHeader = $state("");
-
-  // New MCP OAuth 2.1 fields
-  let newMcpOAuthIssuer = $state("");
-  let newMcpOAuthAuthUrl = $state("");
-  let newMcpOAuthTokenUrl = $state("");
-  let newMcpOAuthClientId = $state("");
-  let newMcpOAuthClientSecret = $state("");
-  let newMcpOAuthScopes = $state("");
-  let newMcpOAuthRedirectUri = $state("");
-
-  let createMode = $state<"form" | "json">("form");
-  let jsonInput = $state("");
-
-  function startCreateMcp(mode: "form" | "json") {
-    newMcpName = "";
-    newMcpEndpoint = "";
-    newMcpTransport = "http";
-    newMcpAuthType = "none";
-    newMcpApiKey = "";
-    newMcpAuthHeader = "";
-    newMcpOAuthIssuer = "";
-    newMcpOAuthAuthUrl = "";
-    newMcpOAuthTokenUrl = "";
-    newMcpOAuthClientId = "";
-    newMcpOAuthClientSecret = "";
-    newMcpOAuthScopes = "";
-    newMcpOAuthRedirectUri = "";
-    jsonInput = "";
-    createMode = mode;
-    isCreatingMcp = true;
-  }
-
-  let isCreatingMcp = $state(false);
-
   let testingMcpId = $state<string | null>(null);
   let openAuthMcpId = $state<string | null>(null);
   let expandedToolsMcpId = $state<string | null>(null);
-  let executingToolName = $state<string | null>(null);
-  let toolExecutionResult = $state<{
-    toolName: string;
-    resultText: string;
-  } | null>(null);
 
   // Active MCP Auth modal state
   let tempAuthType = $state<McpAuthType>("none");
@@ -149,99 +73,6 @@
   let isDiscoveringAuth = $state(false);
   let showManualOAuthInput = $state(false);
   let manualOAuthCode = $state("");
-
-  async function handleExecuteTool(mcpId: string, toolName: string) {
-    executingToolName = toolName;
-    toolExecutionResult = null;
-    try {
-      let args: Record<string, unknown> = {};
-      if (toolName === "send_automation_report_email") {
-        args = {
-          automation_name: "Automation Diagnostic Test",
-          summary:
-            "Scan executed via connection test in the settings panel.",
-          details:
-            "Routine executed successfully. Operational parameters and templates validated.",
-          recipient_email: "advisory@staggi.com.br",
-          status: "SUCCESS",
-        };
-      } else if (toolName === "send_portfolio_proposal_email") {
-        args = {
-          client_id: "STG-10001-4",
-          tickers: ["PETR4", "VALE3"],
-        };
-      } else if (toolName === "propose_trade_ideas_basket_to_client") {
-        args = {
-          client_id: "STG-10001-4",
-          trades: [
-            { ticker: "PETR4", action: "BUY" },
-            { ticker: "VALE3", action: "SELL" }
-          ],
-        };
-      } else if (toolName === "start_live_meeting_capture") {
-        args = {
-          client_id: "STG-10001-4",
-          meeting_title: "Semi-Annual Alignment Meeting",
-          mode: "HYBRID",
-        };
-      } else if (toolName === "search_client_meeting_memory") {
-        args = {
-          client_id: "STG-10001-4",
-          query: "liquidity and investment restrictions",
-        };
-      } else if (toolName === "list_client_meeting_history") {
-        args = {
-          client_id: "STG-10001-4",
-        };
-      } else if (toolName === "analyze_portfolio_lookthrough") {
-        args = {
-          client_id: "STG00000001",
-        };
-      } else if (toolName === "get_fund_etf_lookthrough") {
-        args = {
-          ticker: "BLK-GLB-ALLOC",
-        };
-      } else if (toolName === "get_asset_quant_metrics") {
-        args = {
-          ticker: "NVDA",
-          period: "1y",
-        };
-      } else if (toolName === "compute_efficient_frontier") {
-        args = {
-          tickers: ["VOO", "QQQ", "TLT", "GLD"],
-          use_lookthrough: true,
-        };
-      } else if (toolName === "calculate_trade_and_dividend_metrics") {
-        args = {
-          ticker: "QQQ",
-          buy_date: "2025-06-01",
-          quantity: 50,
-        };
-      } else if (
-        toolName === "get_stock_quote" ||
-        toolName.includes("quote") ||
-        toolName.includes("price")
-      ) {
-        args = { symbol: "PETR4.SA" };
-      }
-
-      const res = await pluginsStore.callTool(mcpId, toolName, args);
-      const raw = res?.result?.content || res?.result || res;
-      let text = typeof raw === "string" ? raw : JSON.stringify(raw, null, 2);
-      toolExecutionResult = { toolName, resultText: text };
-      toastStore.success(
-        "Ferramenta Executada",
-        `${toolName} respondeu com sucesso.`,
-      );
-    } catch (e: any) {
-      toastStore.error(
-        "Execution Error",
-        String(e || "Failed to execute tool"),
-      );
-    } finally {
-      executingToolName = null;
-    }
-  }
 
   async function handleTestMcp(id: string) {
     testingMcpId = id;
@@ -294,8 +125,8 @@
     }
   }
 
-  async function handleDiscoverEndpoints(isNew: boolean = false) {
-    const issuer = isNew ? newMcpOAuthIssuer.trim() : tempOAuthIssuer.trim();
+  async function handleDiscoverEndpoints() {
+    const issuer = tempOAuthIssuer.trim();
     if (!issuer) {
       toastStore.warning(
         "Issuer URL Required",
@@ -308,20 +139,11 @@
     try {
       const res = await pluginsStore.discoverOAuth2Endpoints(issuer);
       if (res.success) {
-        if (isNew) {
-          if (res.authorization_endpoint)
-            newMcpOAuthAuthUrl = res.authorization_endpoint;
-          if (res.token_endpoint) newMcpOAuthTokenUrl = res.token_endpoint;
-          if (res.scopes_supported && res.scopes_supported.length > 0) {
-            newMcpOAuthScopes = res.scopes_supported.join(" ");
-          }
-        } else {
-          if (res.authorization_endpoint)
-            tempOAuthAuthUrl = res.authorization_endpoint;
-          if (res.token_endpoint) tempOAuthTokenUrl = res.token_endpoint;
-          if (res.scopes_supported && res.scopes_supported.length > 0) {
-            tempOAuthScopes = res.scopes_supported.join(" ");
-          }
+        if (res.authorization_endpoint)
+          tempOAuthAuthUrl = res.authorization_endpoint;
+        if (res.token_endpoint) tempOAuthTokenUrl = res.token_endpoint;
+        if (res.scopes_supported && res.scopes_supported.length > 0) {
+          tempOAuthScopes = res.scopes_supported.join(" ");
         }
         toastStore.success(
           "Endpoints Discovered (RFC 8414)",
@@ -455,124 +277,6 @@
     toastStore.info("Disconnected", "OAuth 2.1 credentials removed.");
   }
 
-  function handleAddMcp() {
-    const endpoint = newMcpEndpoint.trim();
-    if (!endpoint) return;
-
-    let name = newMcpName.trim();
-    if (!name) {
-      try {
-        const u = new URL(
-          endpoint.startsWith("http") ? endpoint : `http://${endpoint}`,
-        );
-        name =
-          u.hostname === "localhost" || u.hostname === "127.0.0.1"
-            ? u.pathname && u.pathname !== "/"
-              ? `mcp-${u.pathname.replace(/^\//, "").replace(/\//g, "-")}`
-              : "mcp-local"
-            : `mcp-${u.hostname.split(".")[0]}`;
-      } catch {
-        name = "mcp-server";
-      }
-    }
-
-    const cleanKey = newMcpApiKey.trim().replace(/^Bearer\s+/i, "");
-
-    let oauthConfig: McpOAuth2Config | undefined = undefined;
-    if (newMcpAuthType === "oauth2") {
-      oauthConfig = {
-        issuerUrl: newMcpOAuthIssuer.trim() || undefined,
-        authorizationUrl: newMcpOAuthAuthUrl.trim() || "",
-        tokenUrl: newMcpOAuthTokenUrl.trim() || "",
-        clientId: newMcpOAuthClientId.trim() || "",
-        clientSecret: newMcpOAuthClientSecret.trim() || undefined,
-        scopes: newMcpOAuthScopes.trim()
-          ? newMcpOAuthScopes.trim().split(" ")
-          : undefined,
-        redirectUri:
-          newMcpOAuthRedirectUri.trim() ||
-          "http://localhost:18420/oauth/callback",
-      };
-    }
-
-    // Auto-detect transport if not set
-    let transport = newMcpTransport;
-    if (endpoint.includes("/sse")) {
-      transport = "sse";
-    } else if (
-      endpoint.startsWith("http://") ||
-      endpoint.startsWith("https://")
-    ) {
-      transport = "http";
-    }
-
-    const added = pluginsStore.addMcp({
-      name,
-      type: "Custom MCP Server",
-      transport,
-      endpoint,
-      active: true,
-      desc: "User-registered custom MCP Server",
-      authType: newMcpAuthType,
-      apiKey: newMcpAuthType === "api_key" ? cleanKey || undefined : undefined,
-      authHeader: newMcpAuthHeader.trim() || "Authorization",
-      oauth2: oauthConfig,
-    });
-
-    const selectedAuthType = newMcpAuthType;
-
-    toastStore.success(
-      t("toasts.mcpRegisteredTitle"),
-      t("toasts.mcpRegisteredDesc", { name }),
-    );
-
-    newMcpName = "";
-    newMcpEndpoint = "";
-    newMcpApiKey = "";
-    newMcpAuthHeader = "Authorization";
-    newMcpAuthType = "none";
-    newMcpOAuthIssuer = "";
-    newMcpOAuthAuthUrl = "";
-    newMcpOAuthTokenUrl = "";
-    newMcpOAuthClientId = "";
-    newMcpOAuthClientSecret = "";
-    newMcpOAuthScopes = "";
-    isCreatingMcp = false;
-
-    if (selectedAuthType === "oauth2") {
-      handleStartOAuthFlow(added.id);
-    } else {
-      handleTestMcp(added.id);
-    }
-  }
-
-  function handleImportJson() {
-    if (!jsonInput.trim()) return;
-    try {
-      const added = pluginsStore.importMcpJson(jsonInput.trim());
-      if (added.length > 0) {
-        toastStore.success(
-          "MCP Configuration Imported",
-          `${added.length} server(s) registered. Connecting and discovering tools...`,
-        );
-        isCreatingMcp = false;
-        for (const item of added) {
-          handleTestMcp(item.id);
-        }
-      } else {
-        toastStore.error(
-          "Import Error",
-          "No valid server found in JSON.",
-        );
-      }
-    } catch (e: any) {
-      toastStore.error(
-        "Invalid JSON",
-        e?.message || "Check the JSON syntax.",
-      );
-    }
-  }
-
   function formatExpiresAt(expiresAt?: number): string {
     if (!expiresAt) return "Not specified";
     const diffMs = expiresAt - Date.now();
@@ -585,363 +289,10 @@
 </script>
 
 <div class="space-y-4">
-  {#if !isCreatingMcp}
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-      <button
-        type="button"
-        onclick={() => startCreateMcp("form")}
-        class="p-3.5 rounded-2xl bg-[#121212] hover:bg-white/[0.06] border border-white/25 hover:border-white/45 flex items-center justify-between text-left transition-all cursor-pointer group"
-      >
-        <div class="flex items-center gap-3">
-          <div
-            class="h-9 w-9 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-300 group-hover:scale-105 transition-transform"
-          >
-            <Plus class="w-5 h-5 text-emerald-400" />
-          </div>
-          <div>
-            <h5
-              class="text-xs font-semibold text-zinc-100 flex items-center gap-1.5"
-            >
-              {t("settings.mcps.connectNew")}
-            </h5>
-            <p class="text-[11px] text-zinc-400 font-sans">
-              Manual form (SSE / stdio / OAuth 2.1)
-            </p>
-          </div>
-        </div>
-      </button>
-
-      <button
-        type="button"
-        onclick={() => startCreateMcp("json")}
-        class="p-3.5 rounded-2xl bg-[#121212] hover:bg-white/[0.06] border border-white/25 hover:border-white/45 flex items-center justify-between text-left transition-all cursor-pointer group"
-      >
-        <div class="flex items-center gap-3">
-          <div
-            class="h-9 w-9 rounded-xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-300 group-hover:scale-105 transition-transform"
-          >
-            <FileCode class="w-5 h-5 text-purple-400" />
-          </div>
-          <div>
-            <h5
-              class="text-xs font-semibold text-zinc-100 flex items-center gap-1.5"
-            >
-              Paste JSON (mcpServers)
-            </h5>
-            <p class="text-[11px] text-zinc-400 font-sans">
-              Claude / MCP JSON configuration
-            </p>
-          </div>
-        </div>
-      </button>
-    </div>
-  {/if}
-
-  {#if isCreatingMcp}
-    <div
-      class="p-4 rounded-2xl bg-[#121212]/95 border {createMode === 'json' ? 'border-purple-500/40' : 'border-emerald-500/35'} shadow-lg space-y-3 animate-fade-in"
-    >
-      <div
-        class="flex items-center justify-between pb-1 border-b border-white/[0.06]"
-      >
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            onclick={() => (createMode = "form")}
-            class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer {createMode ===
-            'form'
-              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-              : 'text-zinc-400 hover:text-zinc-200'}"
-          >
-            Form
-          </button>
-          <button
-            type="button"
-            onclick={() => (createMode = "json")}
-            class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer {createMode ===
-            'json'
-              ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40'
-              : 'text-zinc-400 hover:text-zinc-200'}"
-          >
-            Paste JSON (mcpServers)
-          </button>
-        </div>
-        <button
-          type="button"
-          onclick={() => {
-            isCreatingMcp = false;
-            newMcpName = "";
-            newMcpEndpoint = "";
-            newMcpApiKey = "";
-          }}
-          class="text-zinc-400 hover:text-zinc-100 text-xs cursor-pointer"
-        >
-          {t("common.cancel")}
-        </button>
-      </div>
-
-      {#if createMode === "form"}
-        <div class="grid grid-cols-2 gap-2 text-xs">
-          <input
-            type="text"
-            aria-label={t("settings.mcps.serverName")}
-            bind:value={newMcpName}
-            placeholder={t("settings.mcps.namePlaceholder")}
-            class="rounded-xl bg-[#282828] border border-white/[0.1] px-3.5 py-2 text-zinc-100 focus:outline-none focus:border-emerald-500/60"
-          />
-          <div class="relative">
-            <select
-              aria-label={t("settings.mcps.transportType")}
-              bind:value={newMcpTransport}
-              class="w-full appearance-none rounded-xl bg-[#282828] border border-white/[0.1] hover:border-white/[0.2] pl-3 pr-8 py-2 text-zinc-200 focus:outline-none focus:border-emerald-500/60 transition-colors cursor-pointer"
-            >
-              <option value="http" class="bg-[#282828] text-zinc-100"
-                >{t("settings.mcps.transportHttp")}</option
-              >
-              <option value="sse" class="bg-[#282828] text-zinc-100"
-                >{t("settings.mcps.transportSse")}</option
-              >
-              <option value="stdio" class="bg-[#282828] text-zinc-100"
-                >{t("settings.mcps.transportStdio")}</option
-              >
-            </select>
-            <div
-              class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-zinc-400"
-            >
-              <ChevronDown class="w-3.5 h-3.5" />
-            </div>
-          </div>
-        </div>
-        <input
-          type="text"
-          aria-label={t("settings.mcps.endpointUrl")}
-          bind:value={newMcpEndpoint}
-          oninput={() => {
-            const ep = newMcpEndpoint.trim();
-            if (ep.includes("/sse")) {
-              newMcpTransport = "sse";
-            } else if (ep.startsWith("http://") || ep.startsWith("https://")) {
-              newMcpTransport = "http";
-            }
-          }}
-          placeholder="URL do Servidor (ex: http://localhost:8000/mcp ou http://localhost:8000)"
-          class="w-full rounded-xl bg-[#282828] border border-white/[0.1] px-3.5 py-2 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500/60"
-        />
-
-        <!-- Authentication Mode Selection -->
-        <div class="space-y-1.5 pt-1">
-          <label
-            class="text-[11px] text-zinc-300 font-semibold flex items-center gap-1.5"
-          >
-            <Lock class="w-3 h-3 text-emerald-400" /> Authentication Method
-          </label>
-          <div
-            class="grid grid-cols-3 gap-1.5 p-1 bg-[#1e1e1e] rounded-xl border border-white/[0.08] text-xs"
-          >
-            <button
-              type="button"
-              onclick={() => (newMcpAuthType = "none")}
-              class="py-1.5 px-2 rounded-lg font-medium text-center transition-all cursor-pointer {newMcpAuthType ===
-              'none'
-                ? 'bg-white/[0.12] text-zinc-100 shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-200'}"
-            >
-              No Auth
-            </button>
-            <button
-              type="button"
-              onclick={() => (newMcpAuthType = "api_key")}
-              class="py-1.5 px-2 rounded-lg font-medium text-center transition-all cursor-pointer flex items-center justify-center gap-1 {newMcpAuthType ===
-              'api_key'
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-200'}"
-            >
-              <Key class="w-3 h-3" /> API Key
-            </button>
-            <button
-              type="button"
-              onclick={() => (newMcpAuthType = "oauth2")}
-              class="py-1.5 px-2 rounded-lg font-medium text-center transition-all cursor-pointer flex items-center justify-center gap-1 {newMcpAuthType ===
-              'oauth2'
-                ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40 shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-200'}"
-            >
-              <ShieldCheck class="w-3 h-3 text-sky-400" /> OAuth 2.1
-            </button>
-          </div>
-        </div>
-
-        {#if newMcpAuthType === "api_key"}
-          <div class="space-y-1 pt-1 animate-fade-in">
-            <label
-              for="new-mcp-key"
-              class="text-[11px] text-zinc-300 flex items-center gap-1.5"
-            >
-              <Key class="w-3 h-3 text-amber-400" />
-              {t("settings.mcps.apiKeyLabel")}
-            </label>
-            <input
-              id="new-mcp-key"
-              type="password"
-              bind:value={newMcpApiKey}
-              placeholder="Token or API Key (e.g. staggi-secret-api-key-2026)"
-              class="w-full rounded-xl bg-[#282828] border border-white/[0.1] px-3.5 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500/60"
-            />
-          </div>
-        {:else if newMcpAuthType === "oauth2"}
-          <div
-            class="p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/30 space-y-2.5 animate-fade-in text-xs"
-          >
-            <div class="flex items-center justify-between">
-              <span
-                class="font-semibold text-sky-300 flex items-center gap-1.5"
-              >
-                <ShieldCheck class="w-4 h-4 text-sky-400" /> Automatic OAuth 2.1
-                (Zero Config)
-              </span>
-              <span class="text-[10px] text-sky-400/80 font-mono"
-                >RFC 8414 • RFC 7591 • PKCE S256</span
-              >
-            </div>
-
-            <p class="text-[11px] text-zinc-300 leading-relaxed">
-              Just enter the server URL above. Endpoint discovery, dynamic client
-              registration, and browser PKCE flow happen 100% automatically on
-              registration.
-            </p>
-
-            <details class="pt-1 text-[11px] text-zinc-400">
-              <summary
-                class="cursor-pointer hover:text-zinc-200 select-none flex items-center gap-1"
-              >
-                <span
-                  >Advanced parameters (optional / auto-discovery)</span
-                >
-              </summary>
-              <div class="space-y-2 pt-2.5">
-                <div class="flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    bind:value={newMcpOAuthIssuer}
-                    placeholder="Issuer / Base URL (optional)"
-                    class="flex-1 rounded-lg bg-[#282828] border border-white/[0.1] px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-sky-400"
-                  />
-                  <button
-                    type="button"
-                    onclick={() => handleDiscoverEndpoints(true)}
-                    disabled={isDiscoveringAuth ||
-                      (!newMcpOAuthIssuer.trim() && !newMcpEndpoint.trim())}
-                    class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-200 text-xs font-semibold cursor-pointer transition-colors shrink-0 disabled:opacity-40 flex items-center gap-1"
-                  >
-                    <Compass
-                      class="w-3 h-3 {isDiscoveringAuth ? 'animate-spin' : ''}"
-                    />
-                    <span>Detectar</span>
-                  </button>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    bind:value={newMcpOAuthAuthUrl}
-                    placeholder="Auth URL (opcional)"
-                    class="rounded-lg bg-[#282828] border border-white/[0.1] px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-sky-400"
-                  />
-                  <input
-                    type="text"
-                    bind:value={newMcpOAuthTokenUrl}
-                    placeholder="Token URL (opcional)"
-                    class="rounded-lg bg-[#282828] border border-white/[0.1] px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-sky-400"
-                  />
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    bind:value={newMcpOAuthClientId}
-                    placeholder="Client ID (opcional - auto registro)"
-                    class="rounded-lg bg-[#282828] border border-white/[0.1] px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-sky-400"
-                  />
-                  <input
-                    type="password"
-                    bind:value={newMcpOAuthClientSecret}
-                    placeholder="Client Secret (opcional)"
-                    class="rounded-lg bg-[#282828] border border-white/[0.1] px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-sky-400"
-                  />
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    bind:value={newMcpOAuthScopes}
-                    placeholder="Scopes (ex: read write)"
-                    class="rounded-lg bg-[#282828] border border-white/[0.1] px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-sky-400"
-                  />
-                  <input
-                    type="text"
-                    bind:value={newMcpOAuthRedirectUri}
-                    placeholder="Redirect URI (default: loopback 18420)"
-                    class="rounded-lg bg-[#282828] border border-white/[0.1] px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-sky-400"
-                  />
-                </div>
-              </div>
-            </details>
-          </div>
-        {/if}
-
-        <div class="flex items-center gap-2 pt-1">
-          <button
-            type="button"
-            onclick={() => {
-              isCreatingMcp = false;
-              newMcpName = "";
-              newMcpEndpoint = "";
-              newMcpApiKey = "";
-            }}
-            class="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-zinc-300 text-xs transition-colors cursor-pointer"
-          >
-            {t("common.cancel")}
-          </button>
-          <button
-            type="button"
-            onclick={handleAddMcp}
-            disabled={!newMcpEndpoint.trim()}
-            class="flex-1 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition-all cursor-pointer disabled:opacity-40"
-          >
-            {t("settings.mcps.registerBtn")}
-          </button>
-        </div>
-      {:else}
-        <div class="space-y-2">
-          <p class="text-[11px] text-zinc-300 font-sans">
-            Paste your server configuration in standard MCP format (<code
-              class="text-purple-300">mcpServers</code
-            >), including <code class="text-sky-300">oauth2</code> options if applicable:
-          </p>
-          <textarea
-            bind:value={jsonInput}
-            rows={7}
-            placeholder={`{\n  "mcpServers": {\n    "staggi-portfolio": {\n      "url": "http://localhost:8000/sse",\n      "headers": {\n        "Authorization": "Bearer ..."\n      }\n    }\n  }\n}`}
-            class="w-full rounded-xl bg-[#282828] border border-white/[0.12] p-3 text-xs text-zinc-100 focus:outline-none focus:border-purple-400 leading-relaxed custom-scrollbar"
-          ></textarea>
-          <div class="flex items-center gap-2 pt-1">
-            <button
-              type="button"
-              onclick={() => (isCreatingMcp = false)}
-              class="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-zinc-300 text-xs transition-colors cursor-pointer"
-            >
-              {t("common.cancel")}
-            </button>
-            <button
-              type="button"
-              onclick={handleImportJson}
-              disabled={!jsonInput.trim()}
-              class="flex-1 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-purple-300 text-xs font-semibold transition-all cursor-pointer disabled:opacity-40"
-            >
-              Import and Connect Server
-            </button>
-          </div>
-        </div>
-      {/if}
-    </div>
-  {/if}
+  <McpAddServerPanel
+    onTestMcp={handleTestMcp}
+    onStartOAuthFlow={handleStartOAuthFlow}
+  />
 
   <div class="flex items-center justify-between pt-1">
     <h5 class="text-xs font-semibold text-zinc-300">
@@ -1285,7 +636,7 @@
                       type="button"
                       onclick={(e) => {
                         e.stopPropagation();
-                        handleDiscoverEndpoints(false);
+                        handleDiscoverEndpoints();
                       }}
                       disabled={isDiscoveringAuth ||
                         (!tempOAuthIssuer.trim() && !mcp.endpoint)}
@@ -1469,80 +820,8 @@
           </div>
         {/if}
 
-        {#if expandedToolsMcpId === mcp.id && mcp.tools && mcp.tools.length > 0}
-          <div
-            class="mt-2 p-3 rounded-xl bg-[#262626]/95 border border-purple-500/35 space-y-2 animate-fade-in text-xs"
-          >
-            <div
-              class="flex items-center justify-between pb-1.5 border-b border-white/[0.08]"
-            >
-              <span
-                class="font-semibold text-purple-300 flex items-center gap-1.5"
-              >
-                <Wrench class="w-3.5 h-3.5 text-purple-400" />
-                Available Tools ({mcp.tools.length})
-              </span>
-              <span class="text-[10px] text-zinc-400 font-sans"
-                >MCP Protocol Active</span
-              >
-            </div>
-            <div
-              class="max-h-60 overflow-y-auto space-y-2 pr-1 custom-scrollbar"
-            >
-              {#each mcp.tools as tool}
-                <div
-                  class="p-2.5 rounded-lg bg-[#1e1e1e] border border-white/[0.06] space-y-1"
-                >
-                  <div class="flex items-center justify-between">
-                    <span class="font-bold text-emerald-400">{tool.name}</span>
-                    <button
-                      type="button"
-                      onclick={() => handleExecuteTool(mcp.id, tool.name)}
-                      disabled={executingToolName === tool.name}
-                      class="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[10px] cursor-pointer transition-colors disabled:opacity-40"
-                    >
-                      <Play
-                        class="w-2.5 h-2.5 {executingToolName === tool.name
-                          ? 'animate-spin'
-                          : ''}"
-                      />
-                      <span
-                        >{executingToolName === tool.name
-                          ? "Running..."
-                          : "Test"}</span
-                      >
-                    </button>
-                  </div>
-                  {#if tool.description}
-                    <p
-                      class="text-[11px] text-zinc-300 font-sans whitespace-pre-line leading-relaxed"
-                    >
-                      {tool.description}
-                    </p>
-                  {/if}
-                  {#if toolExecutionResult && toolExecutionResult.toolName === tool.name}
-                    <div
-                      class="mt-2 p-2.5 rounded bg-black/50 border border-emerald-500/40 text-[10px] text-zinc-200 space-y-1 animate-fade-in"
-                    >
-                      <div
-                        class="flex items-center justify-between text-emerald-300 font-semibold border-b border-white/[0.08] pb-1"
-                      >
-                        <span>Result ({tool.name}):</span>
-                        <button
-                          type="button"
-                          onclick={() => (toolExecutionResult = null)}
-                          class="text-zinc-400 hover:text-zinc-200 cursor-pointer"
-                          >✕</button
-                        >
-                      </div>
-                      <pre
-                        class="max-h-48 overflow-y-auto whitespace-pre-wrap leading-relaxed text-zinc-300 custom-scrollbar">{toolExecutionResult.resultText}</pre>
-                    </div>
-                  {/if}
-                </div>
-              {/each}
-            </div>
-          </div>
+        {#if expandedToolsMcpId === mcp.id}
+          <McpToolsDrawer {mcp} />
         {/if}
 
         <p class="text-[11px] text-zinc-300 font-sans leading-relaxed">

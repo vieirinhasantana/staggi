@@ -1,4 +1,5 @@
 import type { MemoryItem, MemoryCategory } from "$lib/types";
+import { readStorageJson, writeStorageJson } from "$lib/utils/storage";
 
 const MEMORIES_STORAGE_KEY = "staggi_second_brain_memories_v1";
 
@@ -34,15 +35,12 @@ function tokenize(text: string): string[] {
 }
 
 function loadStoredMemories(): MemoryItem[] {
-  if (typeof window === "undefined") return DEFAULT_MEMORIES;
-  try {
-    const raw = localStorage.getItem(MEMORIES_STORAGE_KEY);
-    if (!raw) {
-      localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(DEFAULT_MEMORIES));
-      return DEFAULT_MEMORIES;
-    }
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) {
+  const parsed = readStorageJson<MemoryItem[] | null>(MEMORIES_STORAGE_KEY, null);
+  if (!parsed) {
+    writeStorageJson(MEMORIES_STORAGE_KEY, DEFAULT_MEMORIES);
+    return DEFAULT_MEMORIES;
+  }
+  if (Array.isArray(parsed) && parsed.length > 0) {
       // Filter out any initial seed memories so the second brain stays completely clean/empty unless added by user
       const userOnly = parsed.filter(
         (m: any) =>
@@ -62,9 +60,6 @@ function loadStoredMemories(): MemoryItem[] {
       }));
     }
     return DEFAULT_MEMORIES;
-  } catch {
-    return DEFAULT_MEMORIES;
-  }
 }
 
 class MemoryStore {
@@ -106,13 +101,7 @@ class MemoryStore {
   }
 
   private save() {
-    if (typeof window !== "undefined") {
-      try {
-        localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(this.memories));
-      } catch (err) {
-        console.error("[MemoryStore] Failed to save memories to localStorage:", err);
-      }
-    }
+    writeStorageJson(MEMORIES_STORAGE_KEY, this.memories);
     this.rebuildIndex();
   }
 

@@ -6,6 +6,7 @@
   import ActionConfirmModal from "$lib/components/workspace/ActionConfirmModal.svelte";
   import { marketWorkspaceService } from "$lib/services/marketWorkspaceService.svelte";
   import { workflowService } from "$lib/services/workflowService.svelte";
+  import { pluginsStore } from "$lib/services/pluginsState.svelte";
   import { createIdempotencyKey, getActionDefinition } from "$lib/services/actionRegistry";
   import { toastStore } from "$lib/services/toastService.svelte";
   import type {
@@ -193,13 +194,6 @@
     toastStore.info("Execution stopped", messageQueue.length > 0 ? "Stopped current run. Advancing to next queued message." : "Current run stopped.");
   }
 
-  function moveQueueItemUp(index: number) {
-    if (index <= 0 || index >= messageQueue.length) return;
-    const next = [...messageQueue];
-    [next[index - 1], next[index]] = [next[index], next[index - 1]];
-    messageQueue = next;
-  }
-
   function moveQueueItemToFront(index: number) {
     if (index <= 0 || index >= messageQueue.length) return;
     const next = [...messageQueue];
@@ -332,6 +326,18 @@
     };
     if (slashCmd in viewMap && (!attachments || attachments.length === 0)) {
       const view = viewMap[slashCmd];
+      if (!pluginsStore.hasStaggiMcp) {
+        const blockedMsg: ChatMessage = {
+          id: String(Date.now() + 1),
+          sender: "staggi",
+          text: `Instant View **/${view}** is unavailable because the **Staggi MCP** server is not connected. Enable and connect it in **Settings → MCPs** to use view commands.`,
+          time: new Date().toLocaleTimeString().slice(0, 5),
+        };
+        messages = [blockedMsg, userMessage, ...messages];
+        sessions = persistSessionMessages(currentSessionId, messages, displayText);
+        scrollToTop();
+        return;
+      }
       const viewMsg: ChatMessage = {
         id: String(Date.now() + 1),
         sender: "staggi",
@@ -483,18 +489,6 @@
     messages = session.messages || [];
     showHistoryDrawer = false;
     scrollToTop();
-  }
-
-  function handleDeleteSession(e: MouseEvent, sessionId: string) {
-    e.stopPropagation();
-    sessions = deleteChatSession(sessionId);
-    if (currentSessionId === sessionId) {
-      if (sessions.length > 0) {
-        handleSelectSession(sessions[0]);
-      } else {
-        handleNewChat();
-      }
-    }
   }
 
   function handleOpenSettings(tab?: "ai" | "gemini" | "mcps" | "skills" | "tasks") {

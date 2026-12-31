@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { AdvisorTodayBrief, AvailableAction, StaggiDataMeta } from "$lib/types";
   import { workflowService } from "$lib/services/workflowService.svelte";
+  import { formatCompactNav } from "$lib/utils/formatters";
   import {
     ChevronRight,
     RefreshCw,
@@ -105,14 +106,6 @@
 
   function formatBenchmarkLabel(symbol: string): string {
     return BENCHMARK_LABELS[symbol.toUpperCase()] ?? symbol;
-  }
-
-  function formatCompactNav(nav?: number | null, currency = "USD"): string {
-    if (nav == null || nav <= 0) return "";
-    const prefix = currency === "BRL" ? "R$ " : "$";
-    if (nav >= 1_000_000) return `${prefix}${(nav / 1_000_000).toFixed(2)}M`;
-    if (nav >= 1_000) return `${prefix}${(nav / 1_000).toFixed(0)}k`;
-    return `${prefix}${nav.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
   }
 </script>
 

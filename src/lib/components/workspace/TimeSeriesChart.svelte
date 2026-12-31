@@ -10,7 +10,7 @@
   let hoverIdx = $state<number | null>(null);
 
   $effect(() => {
-    series;
+    void series;
     hoverIdx = null;
   });
 

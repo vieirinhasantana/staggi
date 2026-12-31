@@ -31,7 +31,7 @@
   import { cubicOut } from "svelte/easing";
   import { toastStore } from "$lib/services/toastService.svelte";
   import { startThresholdWindowDrag } from "$lib/utils/windowDrag";
-  import { pluginsStore, getSkillSlug, type SkillDefinition } from "$lib/services/pluginsState.svelte";
+  import { INSTANT_VIEW_SLUGS, pluginsStore, getSkillSlug, type SkillDefinition } from "$lib/services/pluginsState.svelte";
   import { aiStore, geminiStore } from "$lib/services/aiProviderState.svelte";
   import { tasksStore } from "$lib/services/tasksState.svelte";
   import { updaterStore } from "$lib/services/updaterService.svelte";
@@ -435,7 +435,7 @@
     systemPrompt: "",
   };
 
-  const INSTANT_VIEW_SLUGS = new Set(["today", "overview", "markets", "portfolios", "research"]);
+  // Instant Views are gated on Staggi MCP connection via pluginsStore.hasStaggiMcp
 
   function getMcpAccessBadge(dep?: string): { label: string; isLocal: boolean; connected: boolean } {
     const raw = (dep || "").trim();
@@ -465,7 +465,10 @@
     if (!isSlashCommandActive) return [];
     const q = slashQuery;
     const baseSkills = pluginsStore.activeSkills.length > 0 ? pluginsStore.activeSkills : pluginsStore.skills;
-    let skills = [...baseSkills];
+    let skills = baseSkills.filter((s) => {
+      const slug = getSkillSlug(s).toLowerCase();
+      return pluginsStore.hasStaggiMcp || !INSTANT_VIEW_SLUGS.has(slug);
+    });
     if (!skills.some((s) => getSkillSlug(s).toLowerCase() === "remember")) {
       skills = [REMEMBER_SLASH_SKILL, ...skills];
     }

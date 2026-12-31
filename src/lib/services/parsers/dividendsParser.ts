@@ -60,7 +60,7 @@ export function parseAssetDividends(rawText: string): ParsedAssetDividends | nul
       continue;
     }
 
-    let parts: string[] = [];
+    let parts: string[];
     if (line.includes("\t")) {
       parts = line.split("\t").map(p => p.trim());
     } else if (line.includes("|")) {

@@ -604,11 +604,11 @@
         >
           <div class="flex items-center gap-3">
             <span>
-              {t("settings.tasks.lastRun")}:{" "}
+              {t("settings.tasks.lastRun")}:
               <strong class="text-zinc-300 font-sans">{formatRelativeTime(task.lastRun)}</strong>
             </span>
             <span>
-              {t("settings.tasks.nextRun")}:{" "}
+              {t("settings.tasks.nextRun")}:
               <strong class="text-zinc-300 font-sans">{formatRelativeTime(task.nextRun)}</strong>
             </span>
             {#if task.lastEmailStatus}
