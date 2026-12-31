@@ -53,11 +53,11 @@
     }
   }
 
-  function unwrapToolJson(raw: unknown): any {
+  function unwrapToolJson(raw: unknown): Record<string, unknown> | null {
     if (!raw) return null;
     if (typeof raw === "string") {
       try {
-        return JSON.parse(raw);
+        return JSON.parse(raw) as Record<string, unknown>;
       } catch {
         return null;
       }
@@ -68,7 +68,7 @@
         ? (outer.result as Record<string, unknown>)
         : outer;
     if (obj.structuredContent && typeof obj.structuredContent === "object") {
-      return obj.structuredContent;
+      return obj.structuredContent as Record<string, unknown>;
     }
     const content = obj.content as Array<{ text?: string }> | undefined;
     if (Array.isArray(content) && content[0]?.text) {
@@ -130,7 +130,12 @@
         const parsed = unwrapToolJson(raw);
         if (parsed && typeof parsed.enabled === "boolean") {
           enabled = parsed.enabled;
-          minPriority = parsed.min_priority || "medium";
+          minPriority =
+            parsed.min_priority === "low" ||
+            parsed.min_priority === "medium" ||
+            parsed.min_priority === "high"
+              ? parsed.min_priority
+              : "medium";
           cashThreshold = Number(parsed.cash_idle_threshold_pct ?? 15);
           concThreshold = Number(parsed.concentration_threshold_pct ?? 35);
           vetoConflict = Boolean(parsed.notify_on_veto_conflict ?? true);
@@ -198,8 +203,8 @@
       } else {
         toastStore.info("Saved Locally", "Connect Staggi MCP to sync rules to the scanner.");
       }
-    } catch (err: any) {
-      toastStore.error("Failed to save rules", String(err?.message || err));
+    } catch (err: unknown) {
+      toastStore.error("Failed to save rules", err instanceof Error ? err.message : String(err));
     } finally {
       saving = false;
     }
@@ -222,7 +227,7 @@
         pairingInProgress = false;
         toastStore.error(
           "Bot Not Configured",
-          parsed?.error || "Official Staggi Telegram Bot is not configured on the server."
+          String(parsed?.error || "Official Staggi Telegram Bot is not configured on the server.")
         );
         return;
       }
@@ -246,9 +251,9 @@
           pairingInProgress = false;
         }
       }, 3000);
-    } catch (err: any) {
+    } catch (err: unknown) {
       pairingInProgress = false;
-      toastStore.error("Pairing Failed", String(err?.message || err));
+      toastStore.error("Pairing Failed", err instanceof Error ? err.message : String(err));
     }
   }
 
@@ -262,8 +267,8 @@
         telegramEnabled = false;
       }
       toastStore.info("Telegram Disconnected", "Chat unlinked from Staggi alerts.");
-    } catch (err: any) {
-      toastStore.error("Disconnect Failed", String(err?.message || err));
+    } catch (err: unknown) {
+      toastStore.error("Disconnect Failed", err instanceof Error ? err.message : String(err));
     }
   }
 
@@ -277,13 +282,14 @@
     try {
       const raw = await pluginsStore.callTool(mcpId, "send_telegram_test_alert", {});
       const parsed = unwrapToolJson(raw);
-      if (parsed?.sent > 0) {
-        toastStore.success(
-          "Telegram Sent",
-          `Test alert delivered to ${parsed.sent} paired chat(s).`
-        );
+      const sentCount = Number(parsed?.sent ?? 0);
+      if (sentCount > 0) {
+        toastStore.success("Telegram Sent", `Test alert delivered to ${sentCount} paired chat(s).`);
       } else {
-        toastStore.error("Telegram Failed", parsed?.error || "No paired Telegram chats found.");
+        toastStore.error(
+          "Telegram Failed",
+          String(parsed?.error || "No paired Telegram chats found.")
+        );
       }
     } finally {
       testingTelegram = false;

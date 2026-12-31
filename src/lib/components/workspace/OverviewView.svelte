@@ -30,7 +30,7 @@
   <!-- Apple Stocks-style Market Strip -->
   <div class="flex items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
     <div class="flex items-center gap-4 overflow-x-auto scrollbar-none">
-      {#each (overview?.ticker_strip ?? []).slice(0, 5) as item}
+      {#each (overview?.ticker_strip ?? []).slice(0, 5) as item (item.instrument.symbol)}
         <button
           type="button"
           onclick={() =>

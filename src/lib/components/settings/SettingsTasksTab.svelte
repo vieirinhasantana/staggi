@@ -233,7 +233,7 @@
             {t("settings.tasks.intervalLabel")}
           </label>
           <div class="flex items-center gap-1.5 flex-wrap">
-            {#each [15, 30, 60, 240, 720, 1440] as preset}
+            {#each [15, 30, 60, 240, 720, 1440] as preset (preset)}
               <button
                 type="button"
                 onclick={() => (taskFormInterval = preset)}

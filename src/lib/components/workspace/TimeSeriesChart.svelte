@@ -80,7 +80,7 @@
       </defs>
 
       <!-- Horizontal grid lines -->
-      {#each [0, 0.5, 1] as frac}
+      {#each [0, 0.5, 1] as frac (frac)}
         {@const y = padY + (height - padY * 2) * frac}
         {@const labelVal = stats.max - (stats.max - stats.min) * frac}
         <line
@@ -133,7 +133,7 @@
       {/if}
 
       <!-- Invisible hit targets for hover inspection -->
-      {#each stats.coords as coord, idx}
+      {#each stats.coords as coord, idx (idx)}
         <rect
           role="presentation"
           x={coord.x - width / stats.coords.length / 2}

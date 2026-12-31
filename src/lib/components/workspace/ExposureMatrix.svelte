@@ -24,7 +24,7 @@
     <div class="text-xs text-[#A6A4B4]">No exposure breakdown available.</div>
   {:else}
     <div class="space-y-2.5">
-      {#each rows as row}
+      {#each rows as row (`${row.dimension}-${row.label}`)}
         {@const total = row.measuredPct + (row.inferredPct ?? 0)}
         <div class="space-y-1">
           <div class="flex items-center justify-between text-xs">

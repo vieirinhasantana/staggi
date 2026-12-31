@@ -467,7 +467,13 @@ class PluginsStore {
     const fullAuthUrl = authUrlObj.toString();
 
     // Start background loopback listener in Rust and give the TCP socket 150ms to bind before opening the browser
-    const loopbackPromise = invoke<any>("mcp_start_oauth_loopback", {
+    const loopbackPromise = invoke<{
+      success?: boolean;
+      code?: string;
+      state?: string;
+      error?: string;
+      error_description?: string;
+    }>("mcp_start_oauth_loopback", {
       port,
       timeoutSecs: 120,
     });
@@ -705,8 +711,8 @@ class PluginsStore {
       });
 
       return res;
-    } catch (e: any) {
-      const msg = String(e || "Connection failed");
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : String(e || "Connection failed");
       this.updateMcp(id, {
         lastTestedStatus: "unreachable",
         lastTestedMessage: msg,
@@ -720,14 +726,32 @@ class PluginsStore {
     }
   }
 
-  async callTool(mcpId: string, toolName: string, args: Record<string, unknown> = {}) {
+  async callTool(
+    mcpId: string,
+    toolName: string,
+    args: Record<string, unknown> = {}
+  ): Promise<
+    {
+      result?: { content?: Array<{ text?: string } | string>; isError?: boolean };
+      content?: Array<{ text?: string } | string>;
+      error?: { message?: string };
+      structuredContent?: Record<string, unknown>;
+    } & Record<string, unknown>
+  > {
     const mcp = this.mcps.find((m) => m.id === mcpId);
     if (!mcp) throw new Error("MCP server not found");
 
     const auth = await this.ensureValidAuth(mcp);
 
+    type McpToolResult = {
+      result?: { content?: Array<{ text?: string } | string>; isError?: boolean };
+      content?: Array<{ text?: string } | string>;
+      error?: { message?: string };
+      structuredContent?: Record<string, unknown>;
+    } & Record<string, unknown>;
+
     try {
-      return await invoke<any>("call_mcp_tool", {
+      return await invoke<McpToolResult>("call_mcp_tool", {
         endpoint: mcp.endpoint,
         transport: mcp.transport,
         toolName,
@@ -735,8 +759,8 @@ class PluginsStore {
         apiKey: auth.token ? auth.token.trim() : null,
         authHeader: auth.header || "Authorization",
       });
-    } catch (err: any) {
-      const errMsg = String(err?.message || err || "");
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : String(err || "");
       if (
         (errMsg.includes("401") || errMsg.includes("AUTH_ERROR")) &&
         mcp.authType === "oauth2" &&
@@ -744,7 +768,7 @@ class PluginsStore {
       ) {
         await this.refreshOAuth2Token(mcpId);
         const refreshedAuth = await this.ensureValidAuth(mcp);
-        return await invoke<any>("call_mcp_tool", {
+        return await invoke<McpToolResult>("call_mcp_tool", {
           endpoint: mcp.endpoint,
           transport: mcp.transport,
           toolName,
@@ -779,7 +803,19 @@ class PluginsStore {
     const serversObj = parsed.mcpServers || parsed;
     for (const [key, val] of Object.entries(serversObj)) {
       if (typeof val !== "object" || val === null) continue;
-      const v = val as any;
+      const v = val as {
+        url?: string;
+        endpoint?: string;
+        command?: string;
+        headers?: Record<string, unknown>;
+        authHeader?: string;
+        apiKey?: string;
+        name?: string;
+        desc?: string;
+        transport?: "streamable-http" | "sse" | "stdio";
+        oauth2?: Partial<McpOAuth2Config> & Record<string, unknown>;
+        oauth?: Partial<McpOAuth2Config> & Record<string, unknown>;
+      };
       const endpoint = v.url || v.endpoint || "";
       if (!endpoint) continue;
 
@@ -798,28 +834,36 @@ class PluginsStore {
       let authType: McpAuthType = apiKey ? "api_key" : "none";
       let oauth2Config: McpOAuth2Config | undefined = undefined;
 
-      const rawOauth = v.oauth2 || v.oauth;
+      const rawOauth = (v.oauth2 || v.oauth) as Record<string, unknown> | undefined;
       if (rawOauth && typeof rawOauth === "object") {
         authType = "oauth2";
+        const str = (k: string, ...alts: string[]): string | undefined => {
+          for (const key of [k, ...alts]) {
+            if (typeof rawOauth[key] === "string" && rawOauth[key]) return rawOauth[key] as string;
+          }
+          return undefined;
+        };
         oauth2Config = {
-          issuerUrl: rawOauth.issuer || rawOauth.issuerUrl,
-          authorizationUrl:
-            rawOauth.authorizationUrl || rawOauth.auth_url || rawOauth.authorization_endpoint || "",
-          tokenUrl: rawOauth.tokenUrl || rawOauth.token_url || rawOauth.token_endpoint || "",
-          clientId: rawOauth.clientId || rawOauth.client_id || "",
-          clientSecret: rawOauth.clientSecret || rawOauth.client_secret,
+          issuerUrl: str("issuer", "issuerUrl"),
+          authorizationUrl: str("authorizationUrl", "auth_url", "authorization_endpoint") || "",
+          tokenUrl: str("tokenUrl", "token_url", "token_endpoint") || "",
+          clientId: str("clientId", "client_id") || "",
+          clientSecret: str("clientSecret", "client_secret"),
           scopes: Array.isArray(rawOauth.scopes)
-            ? rawOauth.scopes
+            ? (rawOauth.scopes as string[])
             : typeof rawOauth.scope === "string"
               ? rawOauth.scope.split(" ")
               : [],
           redirectUri:
-            rawOauth.redirectUri ||
-            rawOauth.redirect_uri ||
-            "http://localhost:18420/oauth/callback",
-          accessToken: rawOauth.accessToken || rawOauth.access_token,
-          refreshToken: rawOauth.refreshToken || rawOauth.refresh_token,
-          expiresAt: rawOauth.expiresAt || rawOauth.expires_at,
+            str("redirectUri", "redirect_uri") || "http://localhost:18420/oauth/callback",
+          accessToken: str("accessToken", "access_token"),
+          refreshToken: str("refreshToken", "refresh_token"),
+          expiresAt:
+            typeof rawOauth.expiresAt === "number"
+              ? rawOauth.expiresAt
+              : typeof rawOauth.expires_at === "number"
+                ? rawOauth.expires_at
+                : undefined,
         };
       }
 

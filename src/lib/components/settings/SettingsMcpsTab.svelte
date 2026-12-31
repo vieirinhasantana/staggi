@@ -115,7 +115,7 @@
     {#if pagedMcps.length === 0}
       <div class="text-center py-6 text-xs text-zinc-500">No MCP servers match your filter.</div>
     {/if}
-    {#each pagedMcps as mcp}
+    {#each pagedMcps as mcp (mcp.id)}
       <div
         class="p-3.5 rounded-2xl bg-[#232323]/80 border border-white/[0.08] space-y-2.5 text-xs transition-all"
       >
@@ -279,7 +279,7 @@
             <div class="flex items-center justify-between text-zinc-300">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-zinc-400">{t(badgeMeta.labelKey)}</span>
-                {#each badgeMeta.badges as badge}
+                {#each badgeMeta.badges as badge (badge)}
                   <span
                     class="px-1.5 py-0.5 rounded bg-white/[0.06] text-zinc-200 border border-white/[0.08] text-[10px]"
                   >

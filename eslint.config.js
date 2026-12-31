@@ -25,7 +25,7 @@ export default [
   },
   {
     rules: {
-      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-unused-vars": [
         "warn",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
@@ -34,7 +34,7 @@ export default [
       "svelte/no-at-html-tags": "off",
       "svelte/no-navigation-without-resolve": "off",
       "svelte/prefer-svelte-reactivity": "off",
-      "svelte/require-each-key": "warn",
+      "svelte/require-each-key": "error",
     },
   },
   {

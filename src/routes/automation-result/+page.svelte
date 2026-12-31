@@ -96,8 +96,11 @@
       } else {
         toastStore.error("Send Failed", res.error || "Could not send the email.");
       }
-    } catch (e: any) {
-      toastStore.error("Send Error", e?.message || "Unexpected failure while sending email.");
+    } catch (e: unknown) {
+      toastStore.error(
+        "Send Error",
+        e instanceof Error ? e.message : "Unexpected failure while sending email."
+      );
     } finally {
       isSendingEmail = false;
     }

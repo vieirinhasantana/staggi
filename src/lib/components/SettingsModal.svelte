@@ -61,8 +61,8 @@
           ? "Staggi is now hidden from screenshots and screen sharing."
           : "Staggi is now visible in screenshots and screen sharing."
       );
-    } catch (e: any) {
-      toastStore.error("Privacy Shield Error", String(e?.message || e));
+    } catch (e: unknown) {
+      toastStore.error("Privacy Shield Error", e instanceof Error ? e.message : String(e));
     }
   }
 

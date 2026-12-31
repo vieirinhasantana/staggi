@@ -33,7 +33,7 @@ export function parseTradePerformance(text: string): ParsedTradePerformance | nu
         ? obj.positions_breakdown || obj.rows
         : [];
 
-      const rows: TradeBreakdownRow[] = rawRows.map((r: any) => ({
+      const rows: TradeBreakdownRow[] = rawRows.map((r: Record<string, unknown>) => ({
         ticker: String(r.ticker || ""),
         name: String(r.asset_name || r.name || r.ticker || ""),
         invested: fmtMoney(r.gross_capital_invested ?? r.invested, sym),

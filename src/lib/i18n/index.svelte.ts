@@ -43,11 +43,11 @@ export type TranslationKey = Join<PathsToStringProps<TranslationDictionary>, "."
 
 export function t(keyPath: TranslationKey, params?: Record<string, string | number>): string {
   const parts = keyPath.split(".");
-  let current: any = i18n.dict;
+  let current: unknown = i18n.dict;
 
   for (const part of parts) {
     if (current && typeof current === "object" && part in current) {
-      current = current[part];
+      current = (current as Record<string, unknown>)[part];
     } else {
       return keyPath;
     }

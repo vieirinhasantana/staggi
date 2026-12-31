@@ -181,7 +181,7 @@
   <!-- Alerts -->
   {#if data.alerts.length > 0}
     <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 space-y-1">
-      {#each data.alerts as alert}
+      {#each data.alerts as alert, idx (`${alert}-${idx}`)}
         <div class="flex items-start gap-2 text-xs text-amber-200">
           <AlertTriangle class="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
           <span>{alert}</span>

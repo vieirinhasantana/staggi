@@ -38,12 +38,30 @@ export interface LiveSpeechCallbacks {
   onFinalChunk?: (text: string) => void;
   onSilenceTimeout?: (finalText: string) => void;
   onCaptureStarted?: (info: DualCaptureStartInfo) => void;
-  onError?: (err: any) => void;
+  onError?: (err: unknown) => void;
+}
+
+interface SpeechRecognitionInstance {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  maxAlternatives: number;
+  onresult: ((evt: SpeechRecognitionResultEventLike) => void) | null;
+  onerror: ((evt: unknown) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+
+interface SpeechRecognitionResultEventLike {
+  resultIndex: number;
+  results: ArrayLike<{ isFinal: boolean; 0?: { transcript?: string } }>;
 }
 
 interface ActiveNativeSession {
   startInfo: DualCaptureStartInfo;
-  speechRecognition: any | null;
+  speechRecognition: SpeechRecognitionInstance | null;
   interimTranscript: string;
   finalTranscript: string;
   callbacks?: LiveSpeechCallbacks;
@@ -103,7 +121,11 @@ export async function startLiveVoiceRecording(
 
   // Optional live visual preview via Web Speech API (never replaces Parakeet output on stop)
   if (typeof window !== "undefined") {
-    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const win = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionInstance;
+      webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
+    };
+    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
     if (SpeechRec) {
       try {
         const rec = new SpeechRec();
@@ -112,7 +134,7 @@ export async function startLiveVoiceRecording(
         rec.lang = navigator.language || "pt-BR";
         rec.maxAlternatives = 1;
 
-        rec.onresult = (evt: any) => {
+        rec.onresult = (evt: SpeechRecognitionResultEventLike) => {
           let interim = "";
           let newlyFinal = "";
           for (let i = evt.resultIndex; i < evt.results.length; i++) {

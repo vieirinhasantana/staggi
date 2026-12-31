@@ -470,7 +470,7 @@
         </div>
       {:else if hasDifferentMetrics}
         <div class="flex items-center gap-1 flex-wrap text-[11px]">
-          {#each allSeries as s}
+          {#each allSeries as s (s.colIdx)}
             <button
               type="button"
               onclick={() => (selectedColIdx = s.colIdx)}
@@ -488,7 +488,7 @@
 
     {#if !isHeatmapMatrix && !hasDifferentMetrics && activeSeries.length > 1}
       <div class="flex items-center gap-x-4 gap-y-1.5 flex-wrap text-[11px] px-0.5">
-        {#each activeSeries as s}
+        {#each activeSeries as s (s.colIdx)}
           <span class="inline-flex items-center gap-1.5 text-zinc-300 max-w-[220px]">
             <span class="h-2 w-2 rounded-full shrink-0" style="background-color: {s.color};"></span>
             <span class="truncate">{s.name}</span>
@@ -508,19 +508,19 @@
           <div class="px-1.5 py-1 text-[10px] font-medium text-zinc-500 uppercase truncate">
             {parsedTable.headers[0]}
           </div>
-          {#each heatmapGrid.cols as col}
+          {#each heatmapGrid.cols as col (col.name)}
             <div class="px-1 py-1 text-center text-[10px] font-semibold text-zinc-300 truncate">
               {col.name}
             </div>
           {/each}
 
-          {#each heatmapGrid.matrixRows as mr}
+          {#each heatmapGrid.matrixRows as mr (mr.rowLabel)}
             <div
               class="px-1.5 py-1.5 text-[10.5px] font-medium text-zinc-200 truncate flex items-center"
             >
               {mr.rowLabel}
             </div>
-            {#each mr.cells as cell}
+            {#each mr.cells as cell (cell.colName)}
               <div
                 title="{mr.rowLabel} × {cell.colName}: {cell.raw}"
                 class="rounded-md px-1 py-1.5 text-center tabular-nums text-[10.5px] font-semibold text-zinc-100 border border-white/[0.06]"
@@ -540,7 +540,7 @@
         role="img"
         aria-label="Line chart"
       >
-        {#each [0, 0.5, 1] as frac}
+        {#each [0, 0.5, 1] as frac (frac)}
           {@const y = lineChart.padY + (lineChart.height - lineChart.padY * 2) * frac}
           {@const labelVal = lineChart.max - (lineChart.max - lineChart.min) * frac}
           <line
@@ -563,7 +563,7 @@
           </text>
         {/each}
 
-        {#each lineChart.lines as line}
+        {#each lineChart.lines as line, lIdx (`${line.color}-${lIdx}`)}
           <path
             d={line.path}
             fill="none"
@@ -572,13 +572,13 @@
             stroke-linecap="round"
             stroke-linejoin="round"
           />
-          {#each line.pts as p}
+          {#each line.pts as p, pIdx (`${p.label}-${pIdx}`)}
             <circle cx={p.x} cy={p.y} r="3" fill={line.color} stroke="#161616" stroke-width="1.5" />
           {/each}
         {/each}
 
         {#if lineChart.lines[0]}
-          {#each lineChart.lines[0].pts as p, idx}
+          {#each lineChart.lines[0].pts as p, idx (`${p.label}-${idx}`)}
             {#if lineChart.labels.length <= 8 || idx === 0 || idx === lineChart.labels.length - 1 || idx % Math.ceil(lineChart.labels.length / 6) === 0}
               <text
                 x={p.x}
@@ -601,7 +601,7 @@
         role="img"
         aria-label="Column comparison chart"
       >
-        {#each [0, 0.5, 1] as frac}
+        {#each [0, 0.5, 1] as frac (frac)}
           {@const y = columnChart.padTop + columnChart.innerH * frac}
           {@const labelVal = columnChart.maxVal - (columnChart.maxVal - columnChart.minVal) * frac}
           <line
@@ -634,8 +634,8 @@
           />
         {/if}
 
-        {#each columnChart.groups as g}
-          {#each g.bars as b}
+        {#each columnChart.groups as g, gIdx (`${g.label}-${gIdx}`)}
+          {#each g.bars as b, bIdx (`${b.x}-${bIdx}`)}
             <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="2.5" fill={b.color} opacity="0.9">
               <title>{g.label}: {b.formatted}</title>
             </rect>

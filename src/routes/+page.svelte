@@ -460,14 +460,15 @@
       messages = messages.map((m) => (m.id === pendingBotId ? finalBotMessage : m));
       sessions = persistSessionMessages(currentSessionId, messages);
       scrollToTop();
-    } catch (err: any) {
-      const wasAborted = err?.name === "AbortError" || controller.signal.aborted;
+    } catch (err: unknown) {
+      const wasAborted =
+        (err instanceof Error && err.name === "AbortError") || controller.signal.aborted;
       const errorMsg: ChatMessage = {
         id: pendingBotId,
         sender: "staggi",
         text: wasAborted
           ? "Execution stopped by user."
-          : `Error processing message: ${err?.message || err}`,
+          : `Error processing message: ${err instanceof Error ? err.message : String(err)}`,
         time: new Date().toLocaleTimeString().slice(0, 5),
         type: "text",
         isLoading: false,

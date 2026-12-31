@@ -184,8 +184,8 @@
       } else {
         toastStore.error("Import Error", "No valid server found in JSON.");
       }
-    } catch (e: any) {
-      toastStore.error("Invalid JSON", e?.message || "Check the JSON syntax.");
+    } catch (e: unknown) {
+      toastStore.error("Invalid JSON", e instanceof Error ? e.message : "Check the JSON syntax.");
     }
   }
 </script>

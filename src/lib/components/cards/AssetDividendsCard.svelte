@@ -164,7 +164,7 @@
         <div
           class="flex items-end justify-between gap-2 sm:gap-3 h-52 pt-6 pb-2 px-1 relative z-10"
         >
-          {#each sortedHistory as item}
+          {#each sortedHistory as item, idx (`${item.year}-${idx}`)}
             {@const dyNumber = parseFloat(item.dy.replace("%", "").replace(",", ".")) || 0}
             {@const hasValidDy = !isNaN(dyNumber) && dyNumber > 0}
             {@const barHeightPercent = hasValidDy
@@ -281,7 +281,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-white/[0.04]">
-              {#each data.payouts as item}
+              {#each data.payouts as item, idx (`${item.exDate}-${item.type}-${idx}`)}
                 <tr class="hover:bg-white/[0.03] transition-colors">
                   <td class="py-2 px-3">
                     {#if item.type === "JCP"}

@@ -13,11 +13,7 @@
     GenericTableChart,
   } from "./cards";
   import AnalysisProgressChecklist from "./workspace/AnalysisProgressChecklist.svelte";
-  import TodayView from "./workspace/TodayView.svelte";
-  import OverviewView from "./workspace/OverviewView.svelte";
-  import MarketsView from "./workspace/MarketsView.svelte";
-  import PortfoliosView from "./workspace/PortfoliosView.svelte";
-  import ResearchView from "./workspace/ResearchView.svelte";
+  import ChatWorkspaceMessage from "./ChatWorkspaceMessage.svelte";
   import { marketWorkspaceService } from "$lib/services/marketWorkspaceService.svelte";
   import { workflowService } from "$lib/services/workflowService.svelte";
   import {
@@ -638,7 +634,7 @@
       class="w-full flex flex-wrap items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#16161b] px-3 py-2 text-[11px]"
     >
       <span class="text-zinc-400 mr-1">Save preference to Second Brain:</span>
-      {#each ["Too verbose", "Missing table", "Wrong numbers"] as quickReason}
+      {#each ["Too verbose", "Missing table", "Wrong numbers"] as quickReason (quickReason)}
         <button
           type="button"
           onclick={() => saveFeedbackRule(quickReason)}
@@ -746,52 +742,20 @@
     {/if}
 
     {#if message.workspaceView}
-      <div
-        class="w-full rounded-2xl border border-white/[0.08] bg-[#141414]/95 p-3.5 text-zinc-100 overflow-hidden animate-smooth-enter"
-      >
-        {#if message.workspaceView === "today"}
-          <TodayView
-            onExecuteAction={(a, l) => onExecuteAction(a, l)}
-            onAskPrompt={(p) => onAskPrompt(p)}
-          />
-        {:else if message.workspaceView === "overview"}
-          <OverviewView
-            overview={inlineOverview}
-            meta={inlineMeta}
-            reviews={workflowService.reviews}
-            loading={inlineLoading}
-            onRefresh={() => {
-              inlineLoading = true;
-              marketWorkspaceService.getOverview().then((res) => {
-                inlineOverview = res.data;
-                inlineMeta = res.meta;
-                inlineLoading = false;
-              });
-            }}
-            onOpenDrawer={handleInlineDrawerToPrompt}
-            onExecuteAction={(a, l) => onExecuteAction(a, l)}
-          />
-        {:else if message.workspaceView === "markets"}
-          <MarketsView
-            overview={inlineOverview}
-            meta={inlineMeta}
-            onOpenDrawer={handleInlineDrawerToPrompt}
-            onExecuteAction={(a, l) => onExecuteAction(a, l)}
-          />
-        {:else if message.workspaceView === "portfolios"}
-          <PortfoliosView
-            reviews={workflowService.reviews}
-            onOpenDrawer={handleInlineDrawerToPrompt}
-            onExecuteAction={(a, l) => onExecuteAction(a, l)}
-          />
-        {:else if message.workspaceView === "research"}
-          <ResearchView
-            overview={inlineOverview}
-            onOpenDrawer={handleInlineDrawerToPrompt}
-            onExecuteAction={(a, l) => onExecuteAction(a, l)}
-          />
-        {/if}
-      </div>
+      <ChatWorkspaceMessage
+        workspaceView={message.workspaceView}
+        {inlineOverview}
+        {inlineMeta}
+        {inlineLoading}
+        onUpdateOverview={(data, meta, loading) => {
+          inlineOverview = data;
+          inlineMeta = meta;
+          inlineLoading = loading;
+        }}
+        {onExecuteAction}
+        {onAskPrompt}
+        onOpenDrawer={handleInlineDrawerToPrompt}
+      />
     {:else if message.isLoading}
       {#if !message.analysisRun}
         <div class="w-full rounded-2xl border border-white/[0.07] bg-[#121212]/90 px-4 py-3">

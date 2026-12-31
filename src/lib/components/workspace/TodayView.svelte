@@ -14,10 +14,7 @@
     Loader2,
     CheckSquare,
     ShieldAlert,
-    TrendingUp,
-    Calendar,
     LayoutGrid,
-    ExternalLink,
   } from "@lucide/svelte";
 
   interface Props {
@@ -165,7 +162,7 @@
       <div
         class="mt-2 flex items-center gap-2.5 overflow-x-auto border-t border-white/[0.06] pt-2 scrollbar-none"
       >
-        {#each brief.key_benchmarks as b}
+        {#each brief.key_benchmarks as b (b.symbol)}
           <button
             type="button"
             onclick={() =>

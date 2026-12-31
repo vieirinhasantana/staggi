@@ -23,7 +23,7 @@ class TasksStore {
   activeAlert = $state<TaskAlert | null>(null);
   viewingTaskResult = $state<ScheduledTask | null>(null);
   runningTaskId = $state<string | null>(null);
-  private schedulerInterval: any = null;
+  private schedulerInterval: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
     this.reloadFromStorage();
@@ -280,8 +280,8 @@ class TasksStore {
 
         return false;
       }
-    } catch (err: any) {
-      const errorMsg = String(err?.message || err || "Unknown task error");
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : String(err || "Unknown task error");
       const durationMs = Date.now() - startTime;
       const nowIso = new Date().toISOString();
 

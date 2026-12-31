@@ -145,7 +145,7 @@
                 stroke-width="18"
               />
 
-              {#each slices as slice}
+              {#each slices as slice (slice.index)}
                 {@const isHovered = hoveredIndex === slice.index}
                 <circle
                   cx="90"
@@ -195,7 +195,7 @@
 
         <!-- Compact 1-Line Scannable List -->
         <div class="sm:col-span-8 divide-y divide-white/[0.06]">
-          {#each data.items as item, idx}
+          {#each data.items as item, idx (`${item.label}-${idx}`)}
             {@const isHovered = hoveredIndex === idx}
             {@const isPositive = item.deltaPercentage && item.deltaPercentage > 0}
             {@const isNegative = item.deltaPercentage && item.deltaPercentage < 0}

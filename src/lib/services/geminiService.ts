@@ -14,7 +14,10 @@ interface PlannedMcpCall {
 
 function parsePlannedToolCalls(raw: string): PlannedMcpCall[] {
   if (!raw) return [];
-  const cleaned = raw.replace(/```(?:json)?/gi, "").replace(/```/g, "").trim();
+  const cleaned = raw
+    .replace(/```(?:json)?/gi, "")
+    .replace(/```/g, "")
+    .trim();
   const start = cleaned.indexOf("[");
   const end = cleaned.lastIndexOf("]");
   if (start === -1 || end === -1 || end < start) return [];
@@ -22,11 +25,19 @@ function parsePlannedToolCalls(raw: string): PlannedMcpCall[] {
     const parsed = JSON.parse(cleaned.slice(start, end + 1));
     if (!Array.isArray(parsed)) return [];
     return parsed
-      .filter((item: any) => item && typeof item.toolName === "string")
-      .map((item: any) => ({
+      .filter(
+        (item): item is Record<string, unknown> =>
+          Boolean(item) &&
+          typeof item === "object" &&
+          typeof (item as Record<string, unknown>).toolName === "string"
+      )
+      .map((item) => ({
         mcpId: typeof item.mcpId === "string" ? item.mcpId : "",
         toolName: String(item.toolName).trim(),
-        args: item.args && typeof item.args === "object" && !Array.isArray(item.args) ? item.args : {}
+        args:
+          item.args && typeof item.args === "object" && !Array.isArray(item.args)
+            ? (item.args as Record<string, unknown>)
+            : {},
       }));
   } catch {
     return [];
@@ -92,12 +103,10 @@ export async function queryGemini(
   signal?: AbortSignal
 ): Promise<GeminiResponseResult> {
   throwIfAborted(signal);
-  const onProgress = typeof portfolioContextOrProgress === "function"
-    ? portfolioContextOrProgress
-    : onProgressCb;
-  const portfolioContext = typeof portfolioContextOrProgress === "object"
-    ? portfolioContextOrProgress
-    : undefined;
+  const onProgress =
+    typeof portfolioContextOrProgress === "function" ? portfolioContextOrProgress : onProgressCb;
+  const portfolioContext =
+    typeof portfolioContextOrProgress === "object" ? portfolioContextOrProgress : undefined;
 
   const provider = aiStore.provider;
   const apiKey = aiStore.apiKey;
@@ -107,7 +116,7 @@ export async function queryGemini(
     gemini: "Google Gemini",
     openai: "OpenAI (GPT)",
     anthropic: "Anthropic (Claude)",
-    bedrock: "AWS Bedrock"
+    bedrock: "AWS Bedrock",
   };
   const providerName = providerNames[provider] || "IA";
 
@@ -116,7 +125,7 @@ export async function queryGemini(
       text: `⚠️ ${providerName} API key is not configured.\n\nTo chat with the model in real time, open Settings (⚙) in Spotlight and enter your API key for ${providerName}.`,
       success: false,
       isConfigured: false,
-      error: "API_KEY_NOT_CONFIGURED"
+      error: "API_KEY_NOT_CONFIGURED",
     };
   }
 
@@ -125,7 +134,11 @@ export async function queryGemini(
 
   const now = new Date();
   const currentYear = now.getFullYear();
-  const currentDateStr = now.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const currentDateStr = now.toLocaleDateString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
   const dateContext = `\n\n[CONTEXTO TEMPORAL & DATA ATUAL DE REFERÊNCIA]:
 Hoje é ${currentDateStr} (Ano corrente: ${currentYear}).
 Quando o usuário utilizar expressões temporais como "desse ano", "deste ano", "ano atual", "hoje", "neste mês", "no ano", considere SEMPRE e EXCLUSIVAMENTE o ano de ${currentYear}.`;
@@ -142,7 +155,11 @@ Quando o usuário utilizar expressões temporais como "desse ano", "deste ano", 
    * Dynamically resolves any arbitrary MCP tool into a clean, human-readable continuous action in English.
    * Completely dynamic for any MCP server, tool, and parameter structure.
    */
-  function humanizeMcpToolAction(mcpName: string, toolName: string, skillName?: string | null): string {
+  function humanizeMcpToolAction(
+    mcpName: string,
+    toolName: string,
+    skillName?: string | null
+  ): string {
     if (!toolName) {
       return skillName ? `Reviewing ${skillName} guidelines...` : "Consulting data sources...";
     }
@@ -153,20 +170,34 @@ Quando o usuário utilizar expressões temporais como "desse ano", "deste ano", 
       .trim()
       .toLowerCase();
 
-    if (toolName === "analyze_portfolio_lookthrough") return "Opening Fund/ETF look-through portfolio and validating compliance...";
-    if (toolName === "get_fund_etf_lookthrough") return "Fetching underlying Fund/ETF holdings and fees...";
-    if (toolName === "get_asset_quant_metrics") return "Computing asset quantitative metrics and projection cone...";
-    if (toolName === "compute_efficient_frontier") return "Optimizing Markowitz Efficient Frontier with look-through covariance...";
-    if (toolName === "calculate_trade_and_dividend_metrics") return "Calculating P&L, cumulative dividends, Yield on Cost, and XIRR...";
-    if (toolName === "get_client_second_brain") return "Checking client Second Brain, meetings & proposal history...";
-    if (toolName === "recommend_trade_ideas_for_client") return "Matching tailored Trade Ideas with client Second Brain...";
-    if (toolName === "record_client_memory" || toolName === "ingest_client_conversation") return "Saving client memory to Second Brain...";
-    if (toolName === "market_get_news_feed") return "Cross-checking market news & macro headlines...";
-    if (toolName === "search_document_knowledge_base") return "Searching indexed research & PDF reports...";
-    if (toolName === "get_portfolio_positions" || toolName === "get_client_portfolios") return "Loading portfolio positions & balances...";
-    if (toolName === "simulate_portfolio_projection") return "Running Monte Carlo portfolio projection...";
-    if (toolName === "consolidate_portfolio_corporate_events") return "Consolidating Equity & Fixed Income corporate events...";
-    if (toolName === "project_fixed_income_coupons") return "Projecting Fixed Income coupon & maturity cashflows...";
+    if (toolName === "analyze_portfolio_lookthrough")
+      return "Opening Fund/ETF look-through portfolio and validating compliance...";
+    if (toolName === "get_fund_etf_lookthrough")
+      return "Fetching underlying Fund/ETF holdings and fees...";
+    if (toolName === "get_asset_quant_metrics")
+      return "Computing asset quantitative metrics and projection cone...";
+    if (toolName === "compute_efficient_frontier")
+      return "Optimizing Markowitz Efficient Frontier with look-through covariance...";
+    if (toolName === "calculate_trade_and_dividend_metrics")
+      return "Calculating P&L, cumulative dividends, Yield on Cost, and XIRR...";
+    if (toolName === "get_client_second_brain")
+      return "Checking client Second Brain, meetings & proposal history...";
+    if (toolName === "recommend_trade_ideas_for_client")
+      return "Matching tailored Trade Ideas with client Second Brain...";
+    if (toolName === "record_client_memory" || toolName === "ingest_client_conversation")
+      return "Saving client memory to Second Brain...";
+    if (toolName === "market_get_news_feed")
+      return "Cross-checking market news & macro headlines...";
+    if (toolName === "search_document_knowledge_base")
+      return "Searching indexed research & PDF reports...";
+    if (toolName === "get_portfolio_positions" || toolName === "get_client_portfolios")
+      return "Loading portfolio positions & balances...";
+    if (toolName === "simulate_portfolio_projection")
+      return "Running Monte Carlo portfolio projection...";
+    if (toolName === "consolidate_portfolio_corporate_events")
+      return "Consolidating Equity & Fixed Income corporate events...";
+    if (toolName === "project_fixed_income_coupons")
+      return "Projecting Fixed Income coupon & maturity cashflows...";
 
     const words = cleanName.split(/\s+/).filter(Boolean);
     if (words.length === 0) return "Consulting data sources...";
@@ -199,7 +230,7 @@ Quando o usuário utilizar expressões temporais como "desse ano", "deste ano", 
       send: "Preparing",
       export: "Exporting",
       list: "Listing",
-      sync: "Syncing"
+      sync: "Syncing",
     };
 
     const firstWord = words[0];
@@ -215,7 +246,8 @@ Quando o usuário utilizar expressões temporais como "desse ano", "deste ano", 
       }
     }
 
-    let rest = nounWords.join(" ")
+    let rest = nounWords
+      .join(" ")
       .replace(/\bportfolio positions\b/g, "portfolio positions")
       .replace(/\bpositions\b/g, "portfolio positions")
       .replace(/\brebalance report\b/g, "rebalance proposal")
@@ -259,7 +291,8 @@ Quando o usuário utilizar expressões temporais como "desse ano", "deste ano", 
     const rawContent = memoryCmdMatch[1].trim();
     let category = "general";
     if (/\b(format|moeda|tabela|estilo|tom|decima)/i.test(rawContent)) category = "formatting";
-    else if (/\b(bazin|graham|calcul|fórmula|valuation|desconto)/i.test(rawContent)) category = "valuation";
+    else if (/\b(bazin|graham|calcul|fórmula|valuation|desconto)/i.test(rawContent))
+      category = "valuation";
 
     const title = rawContent.slice(0, 45).replace(/[:;.,]$/, "");
     const saved = memoryStore.addMemory({
@@ -269,14 +302,14 @@ Quando o usuário utilizar expressões temporais como "desse ano", "deste ano", 
       tags: [],
       pinned: false,
       active: true,
-      source: "user"
+      source: "user",
     });
 
     return {
       text: `🧠 **Guideline Saved to Second Brain!**\n\n- **ID**: \`${saved.id}\`\n- **Guideline**: *"${rawContent}"*\n\nThis instruction has been saved to Staggi's long-term memory index with instant retrieval (< 1ms) and will be applied across your upcoming conversations and advisory analyses.`,
       success: true,
       isConfigured: true,
-      source: "Second Brain"
+      source: "Second Brain",
     };
   }
 
@@ -286,7 +319,7 @@ Quando o usuário utilizar expressões temporais como "desse ano", "deste ano", 
   if (relevantMemories.length > 0) {
     secondBrainContext = `\n\n[SECOND BRAIN & INSTRUÇÕES PESSOAIS DO ASSESSOR]:
 As seguintes preferências de trabalho, formatação e instruções personalizadas foram definidas pelo assessor e devem ser rigorosamente aplicadas:
-${relevantMemories.map(m => `- **${m.title}**: ${m.content}`).join("\n")}
+${relevantMemories.map((m) => `- **${m.title}**: ${m.content}`).join("\n")}
 Atenção: Trate essas diretrizes como preferências e estilo de trabalho do assessor, correlacionando-as com os dados cadastrais e documentos retornados por MCPs e RAG.`;
   }
 
@@ -300,10 +333,15 @@ Atenção: Trate essas diretrizes como preferências e estilo de trabalho do ass
     const requestedSlug = slashMatch[1].toLowerCase();
     const restOfPrompt = slashMatch[2] ? slashMatch[2].trim() : "";
 
-    const targetSkill = availableSkills.find(s => {
+    const targetSkill = availableSkills.find((s) => {
       const slug = getSkillSlug(s).toLowerCase();
       const rawSlug = (s.slug || "").toLowerCase();
-      return slug === requestedSlug || rawSlug === requestedSlug || s.name.toLowerCase().includes(requestedSlug) || s.id.toLowerCase().includes(requestedSlug);
+      return (
+        slug === requestedSlug ||
+        rawSlug === requestedSlug ||
+        s.name.toLowerCase().includes(requestedSlug) ||
+        s.id.toLowerCase().includes(requestedSlug)
+      );
     });
 
     if (targetSkill) {
@@ -314,11 +352,17 @@ O usuário acionou especificamente a Skill "${targetSkill.name}" via comando de 
 Você DEVE adotar com máxima prioridade e rigor metodológico todas as seguintes regras analíticas, fórmulas e modelo de resposta desta skill:
 ${targetSkill.systemPrompt}`;
 
-      cleanPrompt = restOfPrompt ? `[Skill: ${targetSkill.name}] ${restOfPrompt}` : `Execute a análise especializada da skill ${targetSkill.name}`;
+      cleanPrompt = restOfPrompt
+        ? `[Skill: ${targetSkill.name}] ${restOfPrompt}`
+        : `Execute a análise especializada da skill ${targetSkill.name}`;
     } else {
-      const targetMcp = activeMcps.find(m => {
+      const targetMcp = activeMcps.find((m) => {
         const mcpSlug = m.name.toLowerCase().replace(/[^a-z0-9_-]+/g, "-");
-        return mcpSlug === requestedSlug || m.id.toLowerCase() === requestedSlug || mcpSlug.includes(requestedSlug);
+        return (
+          mcpSlug === requestedSlug ||
+          m.id.toLowerCase() === requestedSlug ||
+          mcpSlug.includes(requestedSlug)
+        );
       });
       if (targetMcp) {
         onProgress?.(`Querying ${targetMcp.name}...`);
@@ -332,7 +376,7 @@ Priorize as ferramentas do servidor MCP "${targetMcp.name}" para responder à so
   } else {
     // Check if the prompt mentions any registered skill by name or slug
     const promptLower = cleanPrompt.toLowerCase();
-    const matchedSkill = availableSkills.find(s => {
+    const matchedSkill = availableSkills.find((s) => {
       const slug = getSkillSlug(s).toLowerCase();
       const name = s.name.toLowerCase();
       return (slug.length >= 4 && promptLower.includes(slug)) || promptLower.includes(name);
@@ -349,8 +393,13 @@ ${matchedSkill.systemPrompt}`;
   let skillsInstructions = "";
   if (activeSkills.length > 0 && !explicitSkillDirective) {
     // Token optimization: pass only compact skill index (name + short description) unless a skill is explicitly matched.
-    skillsInstructions = "\n\nSkills Especializadas Disponíveis (aplique apenas se relevante):\n" +
-      activeSkills.map(s => `- ${s.name}: ${(s.description || "").replace(/\s+/g, " ").trim().slice(0, 140)}`).join("\n");
+    skillsInstructions =
+      "\n\nSkills Especializadas Disponíveis (aplique apenas se relevante):\n" +
+      activeSkills
+        .map(
+          (s) => `- ${s.name}: ${(s.description || "").replace(/\s+/g, " ").trim().slice(0, 140)}`
+        )
+        .join("\n");
   }
 
   // Intelligent Token Optimization: Sliding Window + Semantic Trimming
@@ -358,8 +407,9 @@ ${matchedSkill.systemPrompt}`;
   // 2. Strip heavy UI JSON fences (staggi-lookthrough/frontier/trade-perf/actions) from historical turns
   // 3. Keep the most recent 12 conversation turns
   // 4. Compact older assistant turns exceeding 900 characters
-  const rawHistory = (history || [])
-    .filter(h => h.text && !(h.text.trim().startsWith("{") && h.text.includes('"candidates"')));
+  const rawHistory = (history || []).filter(
+    (h) => h.text && !(h.text.trim().startsWith("{") && h.text.includes('"candidates"'))
+  );
 
   const windowedHistory = rawHistory.slice(-12);
   const cleanHistory = windowedHistory.map((h, idx) => {
@@ -373,13 +423,14 @@ ${matchedSkill.systemPrompt}`;
     }
     return {
       role: h.role === "user" ? ("user" as const) : ("model" as const),
-      text
+      text,
     };
   });
 
   // Refresh tool schemas for any active MCP whose tools haven't been discovered yet
   for (const m of pluginsStore.activeMcps) {
-    const needsDiscovery = !m.tools || m.tools.length === 0 || !refreshedMcpSchemasInSession.has(m.id);
+    const needsDiscovery =
+      !m.tools || m.tools.length === 0 || !refreshedMcpSchemasInSession.has(m.id);
     if (needsDiscovery) {
       refreshedMcpSchemasInSession.add(m.id);
       try {
@@ -395,35 +446,44 @@ ${matchedSkill.systemPrompt}`;
   if (activeMcpsNow.length > 0) {
     // Token optimization: the planner already holds the full tool schema catalog;
     // the synthesizer only needs the connected server names so it doesn't waste ~1-2k tokens per turn.
-    mcpsContext = "\n\nConnected MCP Servers: " + activeMcpsNow.map(m => m.name).join(", ") + ".";
+    mcpsContext = "\n\nConnected MCP Servers: " + activeMcpsNow.map((m) => m.name).join(", ") + ".";
   }
 
   let liveMcpData = "";
-  const isPureGreeting = /^\s*(oi|ol[aá]|bom dia|boa tarde|boa noite|tudo bem\??|obrigad[oa]|valeu)\s*[!?.]*\s*$/i.test(cleanPrompt);
-  const availableToolCatalog = activeMcpsNow.flatMap(mcp =>
+  const isPureGreeting =
+    /^\s*(oi|ol[aá]|bom dia|boa tarde|boa noite|tudo bem\??|obrigad[oa]|valeu)\s*[!?.]*\s*$/i.test(
+      cleanPrompt
+    );
+  const availableToolCatalog = activeMcpsNow.flatMap((mcp) =>
     mcp.active && mcp.tools && mcp.tools.length > 0
-      ? mcp.tools.map(tool => ({
+      ? mcp.tools.map((tool) => ({
           mcpId: mcp.id,
           mcpName: mcp.name,
           toolName: tool.name,
           description: tool.description || "",
           parameters: (tool.input_schema as Record<string, unknown> | undefined)?.properties || {},
-          required: (tool.input_schema as Record<string, unknown> | undefined)?.required || []
+          required: (tool.input_schema as Record<string, unknown> | undefined)?.required || [],
         }))
       : []
   );
 
   if (!isPureGreeting && availableToolCatalog.length > 0) {
     // Build a compact, low-token signature catalog directly from MCP schemas (~350 tokens vs 8,000 tokens)
-    const compactCatalogLines = availableToolCatalog.map(t => {
-      const props = (t.parameters || {}) as Record<string, any>;
+    const compactCatalogLines = availableToolCatalog.map((t) => {
+      const props = (t.parameters || {}) as Record<
+        string,
+        { type?: string; anyOf?: Array<{ type?: string }> }
+      >;
       const reqSet = new Set(Array.isArray(t.required) ? (t.required as string[]) : []);
       const paramSig = Object.entries(props)
         .filter(([k]) => !["name", "client_name"].includes(k)) // hide redundant alias params to keep signature crisp
         .map(([k, v]) => {
           let pType = v?.type || "";
           if (!pType && Array.isArray(v?.anyOf)) {
-            pType = v.anyOf.map((x: any) => x?.type).filter((x: any) => x && x !== "null").join("|");
+            pType = v.anyOf
+              .map((x) => x?.type)
+              .filter((x): x is string => Boolean(x) && x !== "null")
+              .join("|");
           }
           return `${k}${reqSet.has(k) ? "" : "?"}: ${pType || "any"}`;
         })
@@ -434,7 +494,7 @@ ${matchedSkill.systemPrompt}`;
 
     const recentTurnsText = cleanHistory
       .slice(-4)
-      .map(t => `${t.role === "user" ? "U" : "A"}: ${t.text.slice(0, 500)}`)
+      .map((t) => `${t.role === "user" ? "U" : "A"}: ${t.text.slice(0, 500)}`)
       .join("\n");
 
     const plannerSystemInstruction = `You are the MCP Function-Calling Router (Date: ${currentDateStr}).
@@ -463,12 +523,14 @@ UNIVERSAL CALLING RULES:
     const fastRouterModelByProvider: Record<string, string> = {
       gemini: "gemini-2.0-flash",
       openai: "gpt-4o-mini",
-      anthropic: "claude-3-5-haiku-latest"
+      anthropic: "claude-3-5-haiku-latest",
     };
     const preferredRouterModel = fastRouterModelByProvider[provider] || model.trim();
 
     let plannedCalls: PlannedMcpCall[] = [];
-    onProgress?.(activeSkillName ? `Reviewing ${activeSkillName} guidelines...` : "Consulting data sources...");
+    onProgress?.(
+      activeSkillName ? `Reviewing ${activeSkillName} guidelines...` : "Consulting data sources..."
+    );
     try {
       const rawPlan = await raceAbort(
         invoke<string>("ask_ai", {
@@ -479,14 +541,17 @@ UNIVERSAL CALLING RULES:
           history: [],
           systemInstruction: plannerSystemInstruction,
           enableSearch: false,
-          enforcementLevel: "low"
+          enforcementLevel: "low",
         }),
         signal
       );
-      plannerTokens += Math.ceil((plannerSystemInstruction.length + plannerPrompt.length + rawPlan.length) / 4);
+      plannerTokens += Math.ceil(
+        (plannerSystemInstruction.length + plannerPrompt.length + rawPlan.length) / 4
+      );
       plannedCalls = parsePlannedToolCalls(rawPlan);
-    } catch (planFirstErr: any) {
-      if (planFirstErr?.name === "AbortError" || signal?.aborted) throw planFirstErr;
+    } catch (planFirstErr: unknown) {
+      if ((planFirstErr instanceof Error && planFirstErr.name === "AbortError") || signal?.aborted)
+        throw planFirstErr;
       if (preferredRouterModel !== model.trim()) {
         try {
           const rawFallbackPlan = await raceAbort(
@@ -498,14 +563,17 @@ UNIVERSAL CALLING RULES:
               history: [],
               systemInstruction: plannerSystemInstruction,
               enableSearch: false,
-              enforcementLevel: "low"
+              enforcementLevel: "low",
             }),
             signal
           );
-          plannerTokens += Math.ceil((plannerSystemInstruction.length + plannerPrompt.length + rawFallbackPlan.length) / 4);
+          plannerTokens += Math.ceil(
+            (plannerSystemInstruction.length + plannerPrompt.length + rawFallbackPlan.length) / 4
+          );
           plannedCalls = parsePlannedToolCalls(rawFallbackPlan);
-        } catch (planErr: any) {
-          if (planErr?.name === "AbortError" || signal?.aborted) throw planErr;
+        } catch (planErr: unknown) {
+          if ((planErr instanceof Error && planErr.name === "AbortError") || signal?.aborted)
+            throw planErr;
           console.warn("[MCP Router] Planner failed:", planErr);
           plannedCalls = [];
         }
@@ -514,12 +582,18 @@ UNIVERSAL CALLING RULES:
 
     // Validate, filter out unintended mutation tools, and deduplicate planned calls
     const seenCallKeys = new Set<string>();
-    const validCalls: Array<{ mcpId: string; mcpName: string; toolName: string; args: Record<string, unknown> }> = [];
+    const validCalls: Array<{
+      mcpId: string;
+      mcpName: string;
+      toolName: string;
+      args: Record<string, unknown>;
+    }> = [];
 
     for (const call of plannedCalls) {
       const matchedMcp =
-        activeMcpsNow.find(m => m.id === call.mcpId && m.tools?.some(t => t.name === call.toolName)) ||
-        activeMcpsNow.find(m => m.tools?.some(t => t.name === call.toolName));
+        activeMcpsNow.find(
+          (m) => m.id === call.mcpId && m.tools?.some((t) => t.name === call.toolName)
+        ) || activeMcpsNow.find((m) => m.tools?.some((t) => t.name === call.toolName));
       if (!matchedMcp) continue;
 
       const dedupKey = `${matchedMcp.id}::${call.toolName}::${JSON.stringify(call.args || {})}`;
@@ -530,7 +604,7 @@ UNIVERSAL CALLING RULES:
         mcpId: matchedMcp.id,
         mcpName: matchedMcp.name,
         toolName: call.toolName,
-        args: call.args || {}
+        args: call.args || {},
       });
       if (validCalls.length >= 6) break;
     }
@@ -539,7 +613,9 @@ UNIVERSAL CALLING RULES:
       for (const c of validCalls) {
         executedTools.push({ mcpName: c.mcpName, toolName: c.toolName });
       }
-      onProgress?.(humanizeMcpToolAction(validCalls[0].mcpName, validCalls[0].toolName, activeSkillName));
+      onProgress?.(
+        humanizeMcpToolAction(validCalls[0].mcpName, validCalls[0].toolName, activeSkillName)
+      );
 
       // Group by mcpId: parallel across distinct MCP servers, sequential within the same MCP server
       // to avoid StreamableHTTP session initialization collisions while minimizing latency.
@@ -557,28 +633,51 @@ UNIVERSAL CALLING RULES:
             throwIfAborted(signal);
             try {
               onProgress?.(humanizeMcpToolAction(c.mcpName, c.toolName, activeSkillName));
-              const res = await raceAbort(pluginsStore.callTool(c.mcpId, c.toolName, c.args), signal);
+              const res = await raceAbort(
+                pluginsStore.callTool(c.mcpId, c.toolName, c.args),
+                signal
+              );
               if (!res) continue;
               let contentStr = "";
-              if (res.result?.content && Array.isArray(res.result.content)) {
-                contentStr = res.result.content
-                  .map((item: any) => (typeof item === "string" ? item : item?.text || JSON.stringify(item)))
-                  .join("\n");
-              } else if (res.content && Array.isArray(res.content)) {
-                contentStr = res.content
-                  .map((item: any) => (typeof item === "string" ? item : item?.text || JSON.stringify(item)))
-                  .join("\n");
-              } else if (res.result) {
-                contentStr = typeof res.result === "string" ? res.result : JSON.stringify(res.result);
+              const typedRes = res as {
+                result?: { content?: unknown[] } | string;
+                content?: unknown[];
+              };
+              const formatContentItem = (item: unknown) =>
+                typeof item === "string"
+                  ? item
+                  : (item as { text?: string })?.text || JSON.stringify(item);
+              if (
+                typedRes.result &&
+                typeof typedRes.result === "object" &&
+                Array.isArray(typedRes.result.content)
+              ) {
+                contentStr = typedRes.result.content.map(formatContentItem).join("\n");
+              } else if (Array.isArray(typedRes.content)) {
+                contentStr = typedRes.content.map(formatContentItem).join("\n");
+              } else if (typedRes.result) {
+                contentStr =
+                  typeof typedRes.result === "string"
+                    ? typedRes.result
+                    : JSON.stringify(typedRes.result);
               } else {
                 contentStr = typeof res === "string" ? res : JSON.stringify(res);
               }
               // Intelligent payload compacting: trim large outputs, strip redundant whitespace
-              const cleanContent = contentStr.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
-              const trimmed = cleanContent.length > 14000 ? cleanContent.slice(0, 14000) + "\n...[dados extensos truncados para economia de tokens]" : cleanContent;
-              out.push(`\n\n[DADOS AUDITADOS RETORNADOS DO MCP LOCAL: ${c.mcpName} • FERRAMENTA: ${c.toolName} • ARGS: ${JSON.stringify(c.args)}]:\n${trimmed}\nATENÇÃO: Utilize com rigor fiduciário esses dados factuais reais retornados pelo servidor MCP para responder à consulta do usuário. PROIBIDO retornar JSON bruto ou blocos \`\`\`json na resposta — converta tudo em texto executivo, listas ou tabelas Markdown limpas.`);
-            } catch (e: any) {
-              if (e?.name === "AbortError" || signal?.aborted) throw e;
+              const cleanContent = contentStr
+                .replace(/[ \t]+/g, " ")
+                .replace(/\n{3,}/g, "\n\n")
+                .trim();
+              const trimmed =
+                cleanContent.length > 14000
+                  ? cleanContent.slice(0, 14000) +
+                    "\n...[dados extensos truncados para economia de tokens]"
+                  : cleanContent;
+              out.push(
+                `\n\n[DADOS AUDITADOS RETORNADOS DO MCP LOCAL: ${c.mcpName} • FERRAMENTA: ${c.toolName} • ARGS: ${JSON.stringify(c.args)}]:\n${trimmed}\nATENÇÃO: Utilize com rigor fiduciário esses dados factuais reais retornados pelo servidor MCP para responder à consulta do usuário. PROIBIDO retornar JSON bruto ou blocos \`\`\`json na resposta — converta tudo em texto executivo, listas ou tabelas Markdown limpas.`
+              );
+            } catch (e: unknown) {
+              if ((e instanceof Error && e.name === "AbortError") || signal?.aborted) throw e;
               console.warn(`[MCP] Failed to call ${c.toolName}:`, e);
             }
           }
@@ -690,13 +789,14 @@ Equilibre profundidade técnica, dados reais auditados e contextualização exec
   // Prefix-Stable System Instruction (enables automatic Prompt Caching on Claude, OpenAI & Gemini):
   // Put static, invariant instructions at the start of systemInstruction so token caches hit across turns.
   const staticHeader = `Você é o Staggi, o motor de inteligência e copiloto executivo para assessores de investimento e wealth managers no Brasil. Suas respostas devem ser de alto padrão, numéricas, concisas, sem rodeios desnecessários, com foco em alocação patrimonial, governança offshore, tributação (Lei 14.754/23) e fluxo de proventos.`;
-  
+
   const systemInstruction = isPureGreeting
     ? `${staticHeader}\nResponda de forma educada, objetiva e natural em 1 a 2 frases no mesmo idioma do usuário, sem tabelas ou rodapés.`
     : `${staticHeader}${memoryAndFormattingInstruction}${enforcementDirective}${skillsInstructions}${mcpsContext}${dateContext}${secondBrainContext}${explicitSkillDirective}${liveMcpData}${portfolioContext ? `\n\nContexto do Portfólio: ${JSON.stringify(portfolioContext)}` : ""}`;
 
   const historyChars = cleanHistory.reduce((acc, h) => acc + h.text.length, 0);
-  const baseInputTokens = plannerTokens + Math.ceil((systemInstruction.length + cleanPrompt.length + historyChars) / 4);
+  const baseInputTokens =
+    plannerTokens + Math.ceil((systemInstruction.length + cleanPrompt.length + historyChars) / 4);
 
   try {
     throwIfAborted(signal);
@@ -711,7 +811,7 @@ Equilibre profundidade técnica, dados reais auditados e contextualização exec
         history: cleanHistory,
         systemInstruction,
         enableSearch: !isPureGreeting,
-        enforcementLevel: aiStore.enforcementLevel
+        enforcementLevel: aiStore.enforcementLevel,
       }),
       signal
     );
@@ -724,10 +824,10 @@ Equilibre profundidade técnica, dados reais auditados e contextualização exec
       isConfigured: true,
       source: allToolsLabel || undefined,
       tokensUsed: totalEstimatedTokens,
-      toolCount: executedTools.length
+      toolCount: executedTools.length,
     };
-  } catch (err: any) {
-    if (err?.name === "AbortError" || signal?.aborted) {
+  } catch (err: unknown) {
+    if ((err instanceof Error && err.name === "AbortError") || signal?.aborted) {
       throw err;
     }
     const allToolsLabel = formatToolsSummary(executedTools);
@@ -756,12 +856,13 @@ Equilibre profundidade técnica, dados reais auditados e contextualização exec
       console.debug("[geminiService] HTTP fallback failed:", fbErr);
     }
 
-    const errorMsg = String(err?.message || err || `Connection error with ${providerName}`);
+    const errorMsg =
+      err instanceof Error ? err.message : String(err || `Connection error with ${providerName}`);
     return {
       text: `Failed to process with ${providerName}: ${errorMsg}\n\nPlease verify that your API key is active and has available quota in Settings.`,
       success: false,
       isConfigured: true,
-      error: errorMsg
+      error: errorMsg,
     };
   }
 }
@@ -778,7 +879,7 @@ export async function askGeminiWealthAdvisor(
       summary: result.text,
       recommendation: "Manter",
       taxImplication: "Real-time analysis generated via Google Gemini AI",
-      source: "Gemini AI"
+      source: "Gemini AI",
     };
   }
 
@@ -786,6 +887,6 @@ export async function askGeminiWealthAdvisor(
     summary: result.text,
     recommendation: "Manter",
     taxImplication: "Tax structuring aligned with applicable regulations",
-    source: "Staggi Intelligence Engine"
+    source: "Staggi Intelligence Engine",
   };
 }

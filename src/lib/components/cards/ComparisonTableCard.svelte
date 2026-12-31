@@ -85,7 +85,7 @@
     <table class="w-full border-collapse text-left text-xs">
       <thead>
         <tr class="bg-white/[0.06] border-b border-white/[0.08]">
-          {#each data.headers as header, colIdx}
+          {#each data.headers as header, colIdx (`${header}-${colIdx}`)}
             <th
               class="p-3 font-semibold text-zinc-200 {colIdx === 0
                 ? 'sticky left-0 bg-[#262626] z-20 min-w-[160px] border-r border-white/[0.08]'
@@ -104,7 +104,7 @@
         </tr>
       </thead>
       <tbody class="divide-y divide-white/[0.04]">
-        {#each data.rows as row}
+        {#each data.rows as row, rowIdx (`${row.metric}-${rowIdx}`)}
           <tr class="hover:bg-white/[0.02] transition-colors">
             <td
               class="p-3 font-semibold text-zinc-100 sticky left-0 bg-[#232323] z-10 border-r border-white/[0.08] text-xs"
@@ -115,7 +115,7 @@
               </div>
             </td>
 
-            {#each row.values as val}
+            {#each row.values as val, valIdx (`${valIdx}-${val}`)}
               {@const recBadge = getRecommendationBadge(val)}
               <td class="p-3 text-zinc-300 align-top leading-relaxed text-xs">
                 {#if recBadge}

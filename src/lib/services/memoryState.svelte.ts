@@ -128,8 +128,9 @@ function loadStoredMemories(): MemoryItem[] {
   if (Array.isArray(parsed) && parsed.length > 0) {
     // Filter out any initial seed memories so the second brain stays completely clean/empty unless added by user
     const userOnly = parsed.filter(
-      (m: any) =>
-        m &&
+      (m): m is MemoryItem =>
+        Boolean(m) &&
+        typeof m === "object" &&
         m.source !== "system" &&
         !m.id?.startsWith("mem-pref-") &&
         !m.id?.startsWith("mem-mandate-") &&
@@ -139,7 +140,7 @@ function loadStoredMemories(): MemoryItem[] {
         !m.id?.startsWith("mem-client-")
     );
 
-    return userOnly.map((m: any) => ({
+    return userOnly.map((m) => ({
       ...m,
       category: m.category || "general",
     }));
@@ -355,8 +356,8 @@ class MemoryStore {
       this.memories = valid;
       this.save();
       return { success: true, count: valid.length };
-    } catch (e: any) {
-      return { success: false, count: 0, error: String(e?.message || e) };
+    } catch (e: unknown) {
+      return { success: false, count: 0, error: e instanceof Error ? e.message : String(e) };
     }
   }
 }

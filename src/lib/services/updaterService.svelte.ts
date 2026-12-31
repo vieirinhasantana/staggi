@@ -100,9 +100,10 @@ class UpdaterService {
           );
         }
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.warn("[Updater] Update check failed:", err);
-      const rawErr = typeof err === "string" ? err : err?.message || (err ? String(err) : "");
+      const rawErr =
+        typeof err === "string" ? err : err instanceof Error ? err.message : err ? String(err) : "";
       this.errorMessage = rawErr.toLowerCase().includes("platform")
         ? "An update for your operating system is still being published. Please try again in a few minutes."
         : rawErr ||
@@ -143,9 +144,10 @@ class UpdaterService {
       });
 
       this.status = "downloaded";
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("[Updater] Error downloading or installing update:", err);
-      this.errorMessage = err?.message || "Failed to download the new version files.";
+      this.errorMessage =
+        err instanceof Error ? err.message : "Failed to download the new version files.";
       this.status = "error";
     }
   }
@@ -153,7 +155,7 @@ class UpdaterService {
   async relaunch() {
     try {
       await invoke("restart_app");
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("[Updater] Falha ao reiniciar aplicativo:", err);
       window.location.reload();
     }

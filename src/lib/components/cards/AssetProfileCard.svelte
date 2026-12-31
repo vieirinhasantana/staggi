@@ -171,7 +171,7 @@
 
   {#if data.fields.length > 0}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-      {#each data.fields as field}
+      {#each data.fields as field, idx (`${field.label}-${idx}`)}
         <div
           class="p-3 rounded-xl bg-[#262626]/75 border border-white/[0.06] hover:border-white/[0.12] transition-all space-y-1"
         >

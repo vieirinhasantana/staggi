@@ -82,7 +82,7 @@
   <div class="rounded-xl bg-[#151515] border border-white/[0.07] p-3">
     <svg viewBox="0 0 {W} {H}" class="w-full h-auto overflow-visible">
       <!-- Grid lines -->
-      {#each [0.25, 0.5, 0.75] as frac}
+      {#each [0.25, 0.5, 0.75] as frac (frac)}
         <line
           x1={PAD_L}
           x2={W - PAD_R}

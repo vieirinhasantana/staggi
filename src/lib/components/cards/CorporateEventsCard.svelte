@@ -97,7 +97,7 @@
   <div
     class="rounded-xl bg-[#1c1c1c]/70 border border-white/[0.06] divide-y divide-white/[0.06] overflow-hidden"
   >
-    {#each eventsData.events as item}
+    {#each eventsData.events as item (item.number)}
       <div class="p-3.5 space-y-2 hover:bg-white/[0.02] transition-colors">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div class="flex items-center gap-2">
@@ -124,7 +124,7 @@
 
         {#if item.details.length > 0}
           <div class="flex items-center gap-2 flex-wrap pl-7 pt-1">
-            {#each item.details as detail}
+            {#each item.details as detail, dIdx (`${detail.label}-${dIdx}`)}
               {@const IconComp = getDetailIcon(detail.label)}
               <div
                 class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/[0.06] text-[10px]"

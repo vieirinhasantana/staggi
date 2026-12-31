@@ -340,7 +340,7 @@
           {/if}
         </div>
       {:else}
-        {#each groupedSessions as group}
+        {#each groupedSessions as group (group.label)}
           <div class="space-y-1.5">
             <div
               class="flex items-center gap-2 px-1 text-[10px] text-zinc-400 font-semibold tracking-wider uppercase"

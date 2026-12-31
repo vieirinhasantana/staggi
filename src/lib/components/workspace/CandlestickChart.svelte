@@ -68,7 +68,7 @@
       role="img"
       aria-label="{series.symbol} candlestick chart"
     >
-      {#each candles.items as c}
+      {#each candles.items as c, idx (idx)}
         <line
           x1={c.x}
           y1={c.yH}

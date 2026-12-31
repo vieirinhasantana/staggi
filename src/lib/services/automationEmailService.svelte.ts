@@ -395,7 +395,9 @@ Staggi Wealth Management • advisory@staggi.com.br
           throw new Error(mcpResult.error.message || JSON.stringify(mcpResult.error));
         }
         if (mcpResult?.result?.isError) {
-          const errText = mcpResult.result.content?.[0]?.text || "Error returned by the email tool";
+          const first = mcpResult.result.content?.[0];
+          const errText =
+            (typeof first === "string" ? first : first?.text) || "Error returned by the email tool";
           throw new Error(errText);
         }
 
@@ -407,7 +409,7 @@ Staggi Wealth Management • advisory@staggi.com.br
           message: `Formal email sent successfully via ${mcpWithEmail.name} to ${recipient}.`,
           htmlContent,
         };
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.warn(
           "[AutomationEmailService] MCP send_automation_report_email failed, fallback to local:",
           err

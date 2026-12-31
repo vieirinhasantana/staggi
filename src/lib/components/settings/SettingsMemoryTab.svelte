@@ -326,7 +326,7 @@
                 {#if mem.tags && mem.tags.length > 0}
                   <div class="flex items-center gap-1.5 flex-wrap pt-0.5 text-[10px] text-zinc-500">
                     <Tag class="w-3 h-3 text-zinc-500" />
-                    {#each mem.tags as tag}
+                    {#each mem.tags as tag (tag)}
                       <span
                         class="px-1.5 py-0.5 rounded bg-white/[0.04] text-zinc-400 font-mono text-[9px]"
                       >

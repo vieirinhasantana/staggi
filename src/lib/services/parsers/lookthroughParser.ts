@@ -29,7 +29,7 @@ export function parseLookthroughExposure(text: string): ParsedLookthroughExposur
 
       const classes: LookthroughClassRow[] =
         checks.length > 0
-          ? checks.map((c: any) => ({
+          ? checks.map((c: Record<string, unknown>) => ({
               assetClass: String(c.asset_class || c.assetClass || "Asset"),
               surfacePct: parsePct(c.surface_weight_pct ?? c.surfacePct),
               effectivePct: parsePct(c.effective_lookthrough_pct ?? c.effectivePct),
@@ -45,19 +45,23 @@ export function parseLookthroughExposure(text: string): ParsedLookthroughExposur
       const rawIssuers = Array.isArray(obj.top_effective_issuers || obj.issuers)
         ? obj.top_effective_issuers || obj.issuers
         : [];
-      const issuers: LookthroughIssuerRow[] = rawIssuers.slice(0, 10).map((im: any) => ({
-        ticker: String(im.ticker || ""),
-        name: String(im.name || im.ticker || ""),
-        directPct: parsePct(im.direct_weight_pct ?? im.directPct),
-        indirectPct: parsePct(im.indirect_weight_pct ?? im.indirectPct),
-        effectivePct: parsePct(im.effective_total_weight_pct ?? im.effectivePct),
-        doubleExposure: Boolean(im.double_exposure ?? im.doubleExposure),
-        sources: Array.isArray(im.contributing_sources)
-          ? im.contributing_sources
-              .map((s: any) => s.source?.split(" (")[0] || s.source)
-              .join(" + ")
-          : im.sources,
-      }));
+      const issuers: LookthroughIssuerRow[] = rawIssuers
+        .slice(0, 10)
+        .map((im: Record<string, unknown>) => ({
+          ticker: String(im.ticker || ""),
+          name: String(im.name || im.ticker || ""),
+          directPct: parsePct(im.direct_weight_pct ?? im.directPct),
+          indirectPct: parsePct(im.indirect_weight_pct ?? im.indirectPct),
+          effectivePct: parsePct(im.effective_total_weight_pct ?? im.effectivePct),
+          doubleExposure: Boolean(im.double_exposure ?? im.doubleExposure),
+          sources: Array.isArray(im.contributing_sources)
+            ? im.contributing_sources
+                .map((s: { source?: string }) => s.source?.split(" (")[0] || s.source)
+                .join(" + ")
+            : typeof im.sources === "string"
+              ? im.sources
+              : undefined,
+        }));
 
       const isCompliant =
         obj.is_compliant !== undefined ? Boolean(obj.is_compliant) : !obj.rebalance_needed;

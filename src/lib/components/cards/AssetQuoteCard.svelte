@@ -213,7 +213,7 @@
         />
 
         <!-- Interactive points -->
-        {#each chartGeometry.points as pt, idx}
+        {#each chartGeometry.points as pt, idx (idx)}
           <circle
             cx={pt.x}
             cy={pt.y}

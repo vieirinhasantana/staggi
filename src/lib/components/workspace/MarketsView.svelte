@@ -221,7 +221,7 @@
         <div class="pt-2">
           <div class="mb-1.5 text-[11px] font-semibold text-white/45">Top Movers</div>
           <div class="divide-y divide-white/[0.06]">
-            {#each overview.movers.slice(0, 3) as mover}
+            {#each overview.movers.slice(0, 3) as mover (mover.instrument.symbol)}
               <button
                 type="button"
                 onclick={() => (selectedSymbol = mover.instrument.symbol)}
@@ -270,7 +270,7 @@
 
       <div class="flex items-center justify-between gap-2">
         <div class="inline-flex rounded-lg bg-white/[0.05] p-0.5">
-          {#each ["1mo", "3mo", "6mo", "1y"] as r}
+          {#each ["1mo", "3mo", "6mo", "1y"] as r (r)}
             <button
               type="button"
               onclick={() => (rangeKey = r)}

@@ -1,13 +1,6 @@
 <script lang="ts">
   import type { AdvisorTodayBrief } from "$lib/types";
-  import {
-    CheckSquare,
-    TrendingUp,
-    Calendar,
-    CalendarClock,
-    Banknote,
-    ExternalLink,
-  } from "@lucide/svelte";
+  import { CheckSquare, TrendingUp, Calendar, CalendarClock, ExternalLink } from "@lucide/svelte";
 
   type TodayTab = "all" | "priority" | "breaches" | "tasks" | "cash" | "care";
 

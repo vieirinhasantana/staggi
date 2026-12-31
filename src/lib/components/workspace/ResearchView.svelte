@@ -35,7 +35,7 @@
 
 <div class="space-y-4 px-1 py-1">
   <div class="inline-flex flex-wrap rounded-lg bg-white/[0.05] p-0.5">
-    {#each categories as cat}
+    {#each categories as cat (cat)}
       <button
         type="button"
         onclick={() => (selectedCategory = cat)}

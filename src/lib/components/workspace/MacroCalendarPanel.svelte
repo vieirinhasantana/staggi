@@ -89,7 +89,7 @@
               Book Exposure (Top by NAV)
             </div>
             <div class="flex flex-wrap gap-1.5">
-              {#each evt.affected_clients as c}
+              {#each evt.affected_clients as c (c.client_id)}
                 <button
                   type="button"
                   onclick={() =>

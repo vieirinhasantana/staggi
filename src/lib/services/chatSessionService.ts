@@ -54,9 +54,12 @@ export function saveAllSessions(sessions: ChatSession[]): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(pruned));
-  } catch (err: any) {
+  } catch (err: unknown) {
     // If quota exceeded, prune older half of sessions and retry gracefully
-    if (err?.name === "QuotaExceededError" || String(err).includes("quota")) {
+    if (
+      (err instanceof Error && err.name === "QuotaExceededError") ||
+      String(err).includes("quota")
+    ) {
       try {
         const reduced = pruned.slice(0, Math.floor(MAX_SESSIONS / 2)).map((s) => ({
           ...s,

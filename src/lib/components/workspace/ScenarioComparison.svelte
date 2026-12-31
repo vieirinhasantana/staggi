@@ -38,7 +38,7 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-white/[0.06]">
-          {#each scenarios as sc}
+          {#each scenarios as sc (sc.name)}
             <tr>
               <td class="px-3 py-2">
                 <div class="font-medium text-[#F3F4F6]">{sc.name}</div>

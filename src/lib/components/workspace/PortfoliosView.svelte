@@ -131,7 +131,7 @@
       {#if selectedPortfolio.allocations.length > 0}
         <div class="space-y-2">
           <div class="text-[12px] font-semibold text-white/50">Allocation</div>
-          {#each selectedPortfolio.allocations as alloc}
+          {#each selectedPortfolio.allocations as alloc (alloc.label)}
             <div class="space-y-1">
               <div class="flex justify-between text-xs">
                 <span class="text-white/85">{alloc.label}</span>
@@ -152,7 +152,7 @@
         <div>
           <div class="mb-2 text-[12px] font-semibold text-white/50">Top Positions</div>
           <div class="divide-y divide-white/[0.06]">
-            {#each selectedPortfolio.holdings as h}
+            {#each selectedPortfolio.holdings as h (h.symbol)}
               <div class="flex items-center justify-between py-2 text-xs">
                 <div>
                   <div class="font-medium text-white/95">{h.symbol}</div>

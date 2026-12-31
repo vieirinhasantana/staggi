@@ -86,8 +86,11 @@
           res.error || "Could not detect metadata automatically."
         );
       }
-    } catch (e: any) {
-      toastStore.error("Discovery Error", String(e || "Request failed"));
+    } catch (e: unknown) {
+      toastStore.error(
+        "Discovery Error",
+        e instanceof Error ? e.message : String(e || "Request failed")
+      );
     } finally {
       isDiscoveringAuth = false;
     }
@@ -149,8 +152,11 @@
         "Access token obtained and authentication linked successfully."
       );
       onClose();
-    } catch (e: any) {
-      toastStore.error("OAuth 2.1 Failed", String(e?.message || e || "Authorization flow error"));
+    } catch (e: unknown) {
+      toastStore.error(
+        "OAuth 2.1 Failed",
+        e instanceof Error ? e.message : String(e || "Authorization flow error")
+      );
     } finally {
       isAuthorizingMcpId = null;
     }
@@ -164,8 +170,11 @@
       manualOAuthCode = "";
       showManualOAuthInput = false;
       onClose();
-    } catch (e: any) {
-      toastStore.error("Invalid Code", String(e?.message || e || "Failed to exchange code"));
+    } catch (e: unknown) {
+      toastStore.error(
+        "Invalid Code",
+        e instanceof Error ? e.message : String(e || "Failed to exchange code")
+      );
     }
   }
 
@@ -174,8 +183,11 @@
     try {
       await pluginsStore.refreshOAuth2Token(mcpId);
       toastStore.success("Token Refreshed", "New access token obtained via refresh token.");
-    } catch (e: any) {
-      toastStore.error("Refresh Error", String(e?.message || e || "Refresh failed"));
+    } catch (e: unknown) {
+      toastStore.error(
+        "Refresh Error",
+        e instanceof Error ? e.message : String(e || "Refresh failed")
+      );
     } finally {
       isRefreshingMcpId = null;
     }

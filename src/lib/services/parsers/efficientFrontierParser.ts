@@ -11,7 +11,10 @@ function toNum(v: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-function mapPoint(raw: any, fallbackLabel: string): FrontierPlotPoint {
+function mapPoint(
+  raw: Record<string, unknown> | undefined,
+  fallbackLabel: string
+): FrontierPlotPoint {
   return {
     label: String(raw?.label || fallbackLabel),
     volatilityPct: toNum(raw?.volatility_pct ?? raw?.volatilityPct),
@@ -39,7 +42,7 @@ export function parseEfficientFrontier(text: string): ParsedEfficientFrontier | 
         ? obj.weight_comparison_table || obj.weightsTable
         : [];
 
-      const weightsTable: FrontierWeightRow[] = weightsRaw.map((w: any) => ({
+      const weightsTable: FrontierWeightRow[] = weightsRaw.map((w: Record<string, unknown>) => ({
         ticker: String(w.ticker || ""),
         currentPct: toNum(w.current_weight_pct ?? w.currentPct),
         minVarPct: toNum(w.min_variance_weight_pct ?? w.minVarPct),
@@ -68,8 +71,12 @@ export function parseEfficientFrontier(text: string): ParsedEfficientFrontier | 
           obj.max_sharpe_portfolio || obj.maxSharpePortfolio,
           "Máximo Sharpe"
         ),
-        frontierCurve: curveRaw.map((p: any, idx: number) => mapPoint(p, `F${idx + 1}`)),
-        individualAssets: indivRaw.map((a: any) => mapPoint(a, String(a?.label || "Asset"))),
+        frontierCurve: curveRaw.map((p: Record<string, unknown>, idx: number) =>
+          mapPoint(p, `F${idx + 1}`)
+        ),
+        individualAssets: indivRaw.map((a: Record<string, unknown>) =>
+          mapPoint(a, String(a?.label || "Asset"))
+        ),
         weightsTable,
       };
     } catch {

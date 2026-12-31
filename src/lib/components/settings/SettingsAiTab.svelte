@@ -211,11 +211,11 @@
         t("toasts.authSuccessTitle"),
         msg || t("toasts.authSuccessDesc", { provider: aiStore.provider.toUpperCase() })
       );
-    } catch (err: any) {
+    } catch (err: unknown) {
       aiStore.setValidated(aiStore.provider, false);
       toastStore.error(
         t("toasts.authErrorTitle"),
-        err?.message || String(err || "Authentication failed")
+        err instanceof Error ? err.message : String(err || "Authentication failed")
       );
     } finally {
       isTestingAi = false;
@@ -383,7 +383,7 @@
                 onchange={syncBedrockInputs}
                 class="w-full appearance-none rounded-lg bg-[#121214] border border-white/[0.1] pl-3 pr-8 py-2 text-xs text-zinc-100 focus:outline-none focus:border-white/30 cursor-pointer"
               >
-                {#each AWS_REGIONS as reg}
+                {#each AWS_REGIONS as reg (reg.id)}
                   <option value={reg.id} class="bg-[#1c1c1e] text-zinc-100">
                     {reg.name}
                   </option>
@@ -486,7 +486,7 @@
               onchange={(e) => aiStore.setModel((e.target as HTMLSelectElement).value)}
               class="w-full appearance-none rounded-lg bg-[#121214] border border-white/[0.1] pl-3 pr-8 py-2 text-xs text-zinc-100 focus:outline-none focus:border-white/30 cursor-pointer"
             >
-              {#each aiStore.availableModelOptions as opt}
+              {#each aiStore.availableModelOptions as opt (opt.id)}
                 <option value={opt.id} class="bg-[#1c1c1e] text-zinc-100">
                   {opt.name}
                 </option>

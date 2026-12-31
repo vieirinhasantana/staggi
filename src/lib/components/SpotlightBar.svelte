@@ -22,8 +22,7 @@
   } from "@lucide/svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { onDestroy } from "svelte";
-  import { fly } from "svelte/transition";
-  import { cubicOut } from "svelte/easing";
+  import SlashCommandMenu from "./SlashCommandMenu.svelte";
   import { toastStore } from "$lib/services/toastService.svelte";
   import { startThresholdWindowDrag } from "$lib/utils/windowDrag";
   import {
@@ -108,8 +107,8 @@
   let isPreparingModels = $state(false);
   let isTranscribingAudio = $state(false);
   let recordingSeconds = $state(0);
-  let recordingTimer = $state<any>(null);
-  let livePitchTimer = $state<any>(null);
+  let recordingTimer = $state<ReturnType<typeof setInterval> | null>(null);
+  let livePitchTimer = $state<ReturnType<typeof setInterval> | null>(null);
   let liveTranscriptPreview = $state("");
   let isPeekingLive = $state(false);
   let livePitchAssist = $state<{
@@ -193,7 +192,7 @@
               inputVal = `${base}${chunk}`;
               adjustHeight();
             },
-            onError: (err: any) => {
+            onError: (err: unknown) => {
               console.warn("[SpotlightBar] Live speech preview error:", err);
             },
           },
@@ -227,8 +226,11 @@
             "Recording locally. Click again to transcribe."
           );
         }
-      } catch (err: any) {
-        toastStore.error("Microphone Unavailable", String(err?.message || err));
+      } catch (err: unknown) {
+        toastStore.error(
+          "Microphone Unavailable",
+          err instanceof Error ? err.message : String(err)
+        );
         isPreparingModels = false;
         isRecordingMeeting = false;
         if (recordingTimer) clearInterval(recordingTimer);
@@ -296,8 +298,8 @@
             }
           }, 20);
         }
-      } catch (err: any) {
-        toastStore.error("Transcription Failed", String(err?.message || err));
+      } catch (err: unknown) {
+        toastStore.error("Transcription Failed", err instanceof Error ? err.message : String(err));
       } finally {
         isTranscribingAudio = false;
       }
@@ -336,7 +338,7 @@
           handleSend();
         }, 120);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("[SpotlightBar] Error attaching files:", err);
     }
   }
@@ -407,9 +409,9 @@
         }
         return item;
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (!silent) {
-        toastStore.error("Browser Read Failed", String(err?.message || err));
+        toastStore.error("Browser Read Failed", err instanceof Error ? err.message : String(err));
       }
     } finally {
       isCapturingBrowser = false;
@@ -681,10 +683,10 @@
           </span>
         {/if}
       </div>
-      {#each livePitchAssist.detected_vetoes as v}
+      {#each livePitchAssist.detected_vetoes as v, idx (`${v}-${idx}`)}
         <div class="text-[#FF453A] font-medium">{v}</div>
       {/each}
-      {#each livePitchAssist.pitch_bullets as b}
+      {#each livePitchAssist.pitch_bullets as b, idx (`${b}-${idx}`)}
         <div class="text-zinc-300">• {b}</div>
       {/each}
     </div>
@@ -895,90 +897,14 @@
   </div>
 
   {#if isSlashCommandActive && matchingSkills.length > 0 && !isRecordingMeeting && !isPreparingModels && !isTranscribingAudio}
-    <div
-      transition:fly={{ y: -6, duration: 160, easing: cubicOut }}
-      class="absolute left-3 right-3 top-[102%] z-50 rounded-2xl border border-white/[0.14] bg-[#121212]/98 p-2.5 shadow-[0_16px_40px_rgba(0,0,0,0.85)] backdrop-blur-2xl space-y-1.5 text-xs select-none"
-    >
-      <div
-        class="flex items-center justify-between px-2 py-1 border-b border-white/[0.08] text-[11px] text-zinc-400"
-      >
-        <span class="flex items-center gap-1.5 text-white font-semibold">
-          <Zap class="w-3.5 h-3.5 text-white" />
-          Commands & Skills ({matchingSkills.length})
-        </span>
-        <span class="text-[10px] text-zinc-500 font-sans"> ↑↓ Navigate • ↵ or Tab to select </span>
-      </div>
-
-      <div class="max-h-64 overflow-y-auto space-y-1 p-1">
-        {#each matchingSkills as skill, idx}
-          {@const slug = getSkillSlug(skill)}
-          {@const isInstant = INSTANT_VIEW_SLUGS.has(slug.toLowerCase())}
-          {@const mcpBadge = getMcpAccessBadge(skill.mcpDependency)}
-          <div
-            role="button"
-            tabindex="0"
-            onclick={() => selectSkill(skill)}
-            onmouseenter={() => (selectedSlashIndex = idx)}
-            onkeydown={(e) => {
-              if (e.key === "Enter" || e.key === " ") selectSkill(skill);
-            }}
-            class="flex items-start justify-between p-2.5 rounded-xl transition-all cursor-pointer {selectedSlashIndex ===
-            idx
-              ? 'bg-white/[0.06] border border-white/40 text-white shadow-sm'
-              : 'hover:bg-white/[0.05] border border-transparent text-zinc-300'}"
-          >
-            <div class="space-y-1 min-w-0 flex-1">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span
-                  class="px-2 py-0.5 rounded-md text-[11px] font-bold {selectedSlashIndex === idx
-                    ? 'bg-white text-[#0d0d0d] shadow-sm'
-                    : 'bg-transparent border border-white/25 text-white'}"
-                >
-                  /{slug}
-                </span>
-                <span class="font-semibold text-xs text-zinc-100 truncate">{skill.name}</span>
-                <span
-                  class="text-[9px] px-1.5 py-0.5 rounded border {isInstant
-                    ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-                    : 'bg-violet-500/10 text-violet-300 border-violet-500/30'}"
-                >
-                  {isInstant ? "Instant View" : "AI Skill"}
-                </span>
-              </div>
-              <p class="text-[11px] text-zinc-400 font-sans leading-snug line-clamp-2 pl-0.5">
-                {skill.description}
-              </p>
-              <div class="flex items-center gap-1.5 pl-0.5 pt-0.5 text-[10px]">
-                <span
-                  class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border {mcpBadge.isLocal
-                    ? 'bg-white/[0.03] text-zinc-400 border-white/[0.08]'
-                    : mcpBadge.connected
-                      ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25'
-                      : 'bg-amber-500/10 text-amber-300 border-amber-500/25'}"
-                  title={mcpBadge.isLocal
-                    ? "Runs locally without external MCP"
-                    : mcpBadge.connected
-                      ? "Required MCP is active"
-                      : "Required MCP is inactive or not connected"}
-                >
-                  <Server class="w-2.5 h-2.5 shrink-0" />
-                  <span>{mcpBadge.label}</span>
-                  {#if !mcpBadge.isLocal}
-                    <span class="text-[9px] opacity-80">
-                      • {mcpBadge.connected ? "Active" : "Offline"}
-                    </span>
-                  {/if}
-                </span>
-              </div>
-            </div>
-            {#if selectedSlashIndex === idx}
-              <span class="text-[10px] text-white/70 font-sans self-center pl-2 shrink-0">
-                ↵ Select
-              </span>
-            {/if}
-          </div>
-        {/each}
-      </div>
-    </div>
+    <SlashCommandMenu
+      skills={matchingSkills}
+      selectedIndex={selectedSlashIndex}
+      instantViewSlugs={INSTANT_VIEW_SLUGS}
+      {getSkillSlug}
+      {getMcpAccessBadge}
+      onSelect={selectSkill}
+      onHoverIndex={(idx) => (selectedSlashIndex = idx)}
+    />
   {/if}
 </div>

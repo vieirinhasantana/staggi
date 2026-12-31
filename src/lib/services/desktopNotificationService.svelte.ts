@@ -52,8 +52,8 @@ export async function sendTelegramNotification(
       body,
     });
     return { sent: true };
-  } catch (err: any) {
-    return { sent: false, error: String(err?.message || err) };
+  } catch (err: unknown) {
+    return { sent: false, error: err instanceof Error ? err.message : String(err) };
   }
 }
 
@@ -67,18 +67,18 @@ interface PendingAlertItem {
   created_at?: string;
 }
 
-function unwrapToolJson(raw: unknown): any {
+function unwrapToolJson(raw: unknown): Record<string, unknown> | null {
   if (!raw) return null;
   if (typeof raw === "string") {
     try {
-      return JSON.parse(raw);
+      return JSON.parse(raw) as Record<string, unknown>;
     } catch {
       return null;
     }
   }
   const obj = raw as Record<string, unknown>;
   if (obj.structuredContent && typeof obj.structuredContent === "object") {
-    return obj.structuredContent;
+    return obj.structuredContent as Record<string, unknown>;
   }
   const content = obj.content as Array<{ text?: string }> | undefined;
   if (Array.isArray(content) && content[0]?.text) {
