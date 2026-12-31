@@ -5,13 +5,7 @@ import { toastStore } from "./toastService.svelte";
 import { readStorageString, writeStorageString } from "$lib/utils/storage";
 
 export type UpdateStatus =
-  | "idle"
-  | "checking"
-  | "available"
-  | "up-to-date"
-  | "downloading"
-  | "downloaded"
-  | "error";
+  "idle" | "checking" | "available" | "up-to-date" | "downloading" | "downloaded" | "error";
 
 const STORAGE_KEY_AUTO_CHECK = "staggi_updater_auto_check";
 const STORAGE_KEY_LAST_CHECKED = "staggi_updater_last_checked";
@@ -108,19 +102,14 @@ class UpdaterService {
       }
     } catch (err: any) {
       console.warn("[Updater] Update check failed:", err);
-      const rawErr =
-        typeof err === "string"
-          ? err
-          : err?.message || (err ? String(err) : "");
+      const rawErr = typeof err === "string" ? err : err?.message || (err ? String(err) : "");
       this.errorMessage = rawErr.toLowerCase().includes("platform")
         ? "An update for your operating system is still being published. Please try again in a few minutes."
-        : rawErr || "Unable to check for updates right now. Please verify your internet connection.";
+        : rawErr ||
+          "Unable to check for updates right now. Please verify your internet connection.";
       this.status = silent ? "idle" : "error";
       if (!silent) {
-        toastStore.warning(
-          "Update Check",
-          this.errorMessage
-        );
+        toastStore.warning("Update Check", this.errorMessage);
       }
     }
   }
@@ -156,8 +145,7 @@ class UpdaterService {
       this.status = "downloaded";
     } catch (err: any) {
       console.error("[Updater] Error downloading or installing update:", err);
-      this.errorMessage =
-        err?.message || "Failed to download the new version files.";
+      this.errorMessage = err?.message || "Failed to download the new version files.";
       this.status = "error";
     }
   }

@@ -3,7 +3,8 @@ import type { HTMLAttributes, HTMLButtonAttributes, HTMLInputAttributes } from "
 export type ButtonVariant = "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
 export type ButtonSize = "default" | "sm" | "lg" | "icon";
 
-export type BadgeVariant = "default" | "secondary" | "destructive" | "outline" | "success" | "warning";
+export type BadgeVariant =
+  "default" | "secondary" | "destructive" | "outline" | "success" | "warning";
 
 export type TooltipPosition = "top" | "bottom" | "left" | "right";
 

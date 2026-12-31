@@ -16,29 +16,36 @@ export function generateExecutiveReportHtml(options: ExecutiveReportOptions): st
   });
 
   const cleanedRawMarkdown = options.rawMarkdown
-    ? options.rawMarkdown.replace(/```staggi-(?:lookthrough|frontier|trade-perf)[\s\S]*?```/gi, "").replace(/\\(\$)/g, "$1")
+    ? options.rawMarkdown
+        .replace(/```staggi-(?:lookthrough|frontier|trade-perf)[\s\S]*?```/gi, "")
+        .replace(/\\(\$)/g, "$1")
     : "";
   const parsedBody = cleanedRawMarkdown
     ? marked.parse(cleanedRawMarkdown)
     : options.summary
-    ? marked.parse(options.summary)
-    : "";
+      ? marked.parse(options.summary)
+      : "";
 
-  const metricsHtml = options.metrics && options.metrics.length > 0
-    ? `
+  const metricsHtml =
+    options.metrics && options.metrics.length > 0
+      ? `
       <div class="metrics-grid">
-        ${options.metrics.map(m => `
+        ${options.metrics
+          .map(
+            (m) => `
           <div class="metric-card">
             <div class="metric-label">${m.label}</div>
-            <div class="metric-value ${m.isPositive === true ? 'positive' : m.isPositive === false ? 'negative' : ''}">
+            <div class="metric-value ${m.isPositive === true ? "positive" : m.isPositive === false ? "negative" : ""}">
               ${m.value}
             </div>
-            ${m.badge ? `<div class="metric-badge">${m.badge}</div>` : ''}
+            ${m.badge ? `<div class="metric-badge">${m.badge}</div>` : ""}
           </div>
-        `).join('')}
+        `
+          )
+          .join("")}
       </div>
     `
-    : "";
+      : "";
 
   const chartSection = options.chartSvg
     ? `
@@ -203,13 +210,13 @@ export function generateExecutiveReportHtml(options: ExecutiveReportOptions): st
       </div>
       <div class="header-meta">
         <div><strong>Date:</strong> ${dateStr} at ${timeStr}</div>
-        ${options.clientName ? `<div><strong>Client:</strong> ${options.clientName}</div>` : ''}
-        ${options.auditedSource ? `<div>${options.auditedSource}</div>` : '<div>Fiduciary Audit</div>'}
+        ${options.clientName ? `<div><strong>Client:</strong> ${options.clientName}</div>` : ""}
+        ${options.auditedSource ? `<div>${options.auditedSource}</div>` : "<div>Fiduciary Audit</div>"}
       </div>
     </div>
 
     <h1>${options.title}</h1>
-    ${options.subtitle ? `<p style="color: #64748b; margin-top: -6px;">${options.subtitle}</p>` : ''}
+    ${options.subtitle ? `<p style="color: #64748b; margin-top: -6px;">${options.subtitle}</p>` : ""}
 
     ${verdictSection}
     ${metricsHtml}
@@ -217,7 +224,7 @@ export function generateExecutiveReportHtml(options: ExecutiveReportOptions): st
 
     <div class="content-body">
       ${parsedBody}
-      ${options.tableHtml || ''}
+      ${options.tableHtml || ""}
     </div>
 
     <div class="footer-disclaimer">

@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { pluginsStore, getSkillSlug } from "./pluginsState.svelte";
-import { aiStore, geminiStore } from "./aiProviderState.svelte";
+import { aiStore } from "./aiProviderState.svelte";
+import { fallbackLlmHttpCall } from "./llmHttpFallback";
 import { memoryStore } from "./memoryState.svelte";
 
 const refreshedMcpSchemasInSession = new Set<string>();
@@ -731,94 +732,28 @@ Equilibre profundidade técnica, dados reais auditados e contextualização exec
     }
     const allToolsLabel = formatToolsSummary(executedTools);
     try {
-      if (provider === "openai") {
-        const res = await fetch("https://api.openai.com/v1/chat/completions", {
-          method: "POST",
-          signal,
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${apiKey.trim()}`
-          },
-          body: JSON.stringify({
-            model: model.trim(),
-            messages: [
-              { role: "system", content: systemInstruction },
-              ...cleanHistory.map(h => ({ role: h.role === "user" ? "user" : "assistant", content: h.text })),
-              { role: "user", content: cleanPrompt }
-            ],
-            temperature: 0.2
-          })
-        });
-        if (res.ok) {
-          const json = await res.json();
-          const text = json.choices?.[0]?.message?.content;
-          if (text) {
-            const tokensUsed = Number(json.usage?.total_tokens) || (baseInputTokens + Math.ceil(text.length / 4));
-            return { text, success: true, isConfigured: true, source: allToolsLabel || undefined, tokensUsed, toolCount: executedTools.length };
-          }
-        }
-      } else if (provider === "anthropic") {
-        const res = await fetch("https://api.anthropic.com/v1/messages", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-api-key": apiKey.trim(),
-            "anthropic-version": "2023-06-01"
-          },
-          body: JSON.stringify({
-            model: model.trim(),
-            max_tokens: 4096,
-            system: systemInstruction,
-            messages: [
-              ...cleanHistory.map(h => ({ role: h.role === "user" ? "user" : "assistant", content: h.text })),
-              { role: "user", content: cleanPrompt }
-            ]
-          })
-        });
-        if (res.ok) {
-          const json = await res.json();
-          const text = json.content?.[0]?.text;
-          if (text) {
-            const usageTotal = (Number(json.usage?.input_tokens || 0) + Number(json.usage?.output_tokens || 0));
-            const tokensUsed = usageTotal || (baseInputTokens + Math.ceil(text.length / 4));
-            return { text, success: true, isConfigured: true, source: allToolsLabel || undefined, tokensUsed, toolCount: executedTools.length };
-          }
-        }
-      } else {
-        const cleanModel = model.trim().replace(/^models\//, "");
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${cleanModel}:generateContent?key=${apiKey.trim()}`;
-        const contentsPayload = [
-          ...cleanHistory.map(h => ({
-            role: h.role,
-            parts: [{ text: h.text }]
-          })),
-          {
-            role: "user",
-            parts: [{ text: cleanPrompt }]
-          }
-        ];
-
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            system_instruction: { parts: [{ text: systemInstruction }] },
-            contents: contentsPayload,
-            tools: [{ google_search: {} }]
-          })
-        });
-
-        if (res.ok) {
-          const json = await res.json();
-          const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (text) {
-            const tokensUsed = Number(json.usageMetadata?.totalTokenCount) || (baseInputTokens + Math.ceil(text.length / 4));
-            return { text, success: true, isConfigured: true, source: allToolsLabel || undefined, tokensUsed, toolCount: executedTools.length };
-          }
-        }
+      const fb = await fallbackLlmHttpCall({
+        provider,
+        apiKey,
+        model,
+        systemInstruction,
+        cleanPrompt,
+        history: cleanHistory,
+        baseInputTokens,
+        signal,
+      });
+      if (fb) {
+        return {
+          text: fb.text,
+          success: true,
+          isConfigured: true,
+          source: allToolsLabel || undefined,
+          tokensUsed: fb.tokensUsed,
+          toolCount: executedTools.length,
+        };
       }
-    } catch {
-      //
+    } catch (fbErr) {
+      console.debug("[geminiService] HTTP fallback failed:", fbErr);
     }
 
     const errorMsg = String(err?.message || err || `Connection error with ${providerName}`);

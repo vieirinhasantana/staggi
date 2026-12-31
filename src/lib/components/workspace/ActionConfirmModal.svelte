@@ -45,7 +45,9 @@
       </div>
 
       <p class="mb-3 text-xs text-zinc-400">
-        Target: <span class="font-medium text-zinc-100">{contextLabel || action.target_ref.entity_id}</span>
+        Target: <span class="font-medium text-zinc-100">
+          {contextLabel || action.target_ref.entity_id}
+        </span>
       </p>
 
       <label class="mb-4 block text-xs text-zinc-400">

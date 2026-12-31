@@ -1,15 +1,20 @@
-import type { ParsedPortfolioDistribution, PortfolioAllocationItem } from '$lib/types';
+import type { ParsedPortfolioDistribution, PortfolioAllocationItem } from "$lib/types";
 
 export function parsePortfolioDistribution(rawText: string): ParsedPortfolioDistribution | null {
   if (!rawText || rawText.length < 50) return null;
 
   // Strict keyword matching: must explicitly discuss asset allocation, portfolio breakdown or rebalancing
-  const hasKeywords = /\b(aloca[çc][aã]o\s+de\s+ativos|distribui[çc][aã]o\s+da\s+carteira|distribui[çc][aã]o\s+de\s+ativos|classes?\s+de\s+ativos|rebalanceamento|estrutura\s+alvo|p[oó]s-rebalanceamento|composi[çc][aã]o\s+alvo|pesos?\s+alvo|estrat[eé]gia\s+alvo|asset\s+allocation|portfolio\s+distribution|target\s+allocation|target\s+structure)\b/i.test(rawText);
+  const hasKeywords =
+    /\b(aloca[çc][aã]o\s+de\s+ativos|distribui[çc][aã]o\s+da\s+carteira|distribui[çc][aã]o\s+de\s+ativos|classes?\s+de\s+ativos|rebalanceamento|estrutura\s+alvo|p[oó]s-rebalanceamento|composi[çc][aã]o\s+alvo|pesos?\s+alvo|estrat[eé]gia\s+alvo|asset\s+allocation|portfolio\s+distribution|target\s+allocation|target\s+structure)\b/i.test(
+      rawText
+    );
   if (!hasKeywords) return null;
 
   // Exclude pure account searches, client details lookup, transaction listings or stock quotes
   if (
-    /informações\s+da\s+conta|dados\s+cadastrais|detalhes\s+do\s+cliente|extrato\s+de\s+transações|histórico\s+de\s+aportes/i.test(rawText) &&
+    /informações\s+da\s+conta|dados\s+cadastrais|detalhes\s+do\s+cliente|extrato\s+de\s+transações|histórico\s+de\s+aportes/i.test(
+      rawText
+    ) &&
     !/estrutura\s+alvo|alocação\s+alvo|rebalanceamento/i.test(rawText)
   ) {
     return null;
@@ -21,24 +26,38 @@ export function parsePortfolioDistribution(rawText: string): ParsedPortfolioDist
   }
 
   // Detect rebalancing flag
-  const isRebalancing = /\b(rebalanceamento|estrutura\s+alvo|p[oó]s-rebalanceamento|pos-rebalanceamento|aloca[çc][aã]o\s+alvo|carteira\s+alvo|proposta\s+de\s+rebalanceamento)\b/i.test(rawText);
+  const isRebalancing =
+    /\b(rebalanceamento|estrutura\s+alvo|p[oó]s-rebalanceamento|pos-rebalanceamento|aloca[çc][aã]o\s+alvo|carteira\s+alvo|proposta\s+de\s+rebalanceamento)\b/i.test(
+      rawText
+    );
 
   // Extract client name if present
   let clientName: string | undefined;
-  const clientMatch = rawText.match(/(?:cliente|investidor|titular|carteira\s+de|portf[oó]lio\s+de)\s*[:\-–—]?\s*\*?\*?((?:(?:Dr[a-z]?\.|Sr[a-z]?\.)\s*)?[A-ZÀ-ÿ][A-Za-zÀ-ÿ\s]{2,35})\*?\*?/i);
+  const clientMatch = rawText.match(
+    /(?:cliente|investidor|titular|carteira\s+de|portf[oó]lio\s+de)\s*[:\-–—]?\s*\*?\*?((?:(?:Dr[a-z]?\.|Sr[a-z]?\.)\s*)?[A-ZÀ-ÿ][A-Za-zÀ-ÿ\s]{2,35})\*?\*?/i
+  );
   if (clientMatch) {
     const candidate = clientMatch[1].trim();
-    if (!/^(total|renda|ativos|ações|fiis|resumo|consolidado|alocação|distribuição|estrutura|alvo|pós)/i.test(candidate)) {
+    if (
+      !/^(total|renda|ativos|ações|fiis|resumo|consolidado|alocação|distribuição|estrutura|alvo|pós)/i.test(
+        candidate
+      )
+    ) {
       clientName = candidate;
     }
   }
 
   // Extract total portfolio value if present
   let totalValue: string | undefined;
-  const totalMatch = rawText.match(/(?:patrim[oô]nio\s+total|total\s+da\s+carteira|valor\s+total|patrim[oô]nio|aum(?:\s+total)?|total\s+alvo)\s*[:\-–—]?\s*\*?\*?([R$US€£\s\d.,]+)/i);
+  const totalMatch = rawText.match(
+    /(?:patrim[oô]nio\s+total|total\s+da\s+carteira|valor\s+total|patrim[oô]nio|aum(?:\s+total)?|total\s+alvo)\s*[:\-–—]?\s*\*?\*?([R$US€£\s\d.,]+)/i
+  );
   if (totalMatch) {
     const candidate = totalMatch[1].trim();
-    if (/\d/.test(candidate) && (candidate.includes("R$") || candidate.includes("$") || candidate.length >= 4)) {
+    if (
+      /\d/.test(candidate) &&
+      (candidate.includes("R$") || candidate.includes("$") || candidate.length >= 4)
+    ) {
       totalValue = candidate.replace(/\*+/g, "").trim();
     }
   }
@@ -56,23 +75,26 @@ export function parsePortfolioDistribution(rawText: string): ParsedPortfolioDist
     "#06b6d4", // cyan
     "#a855f7", // purple
     "#84cc16", // lime
-    "#3b82f6"  // blue
+    "#3b82f6", // blue
   ];
 
   const items: PortfolioAllocationItem[] = [];
 
   // Parse lines
-  const lines = rawText.split("\n").map(l => l.trim()).filter(Boolean);
+  const lines = rawText
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
 
   // Check if we have a markdown table
-  const tableLines = lines.filter(l => l.startsWith("|") && l.endsWith("|"));
+  const tableLines = lines.filter((l) => l.startsWith("|") && l.endsWith("|"));
 
   if (tableLines.length >= 3) {
     // Process markdown table
     const headerLine = tableLines[0];
     const headerCols = headerLine
       .split("|")
-      .map(c => c.trim().toLowerCase().replace(/\*\*/g, ""))
+      .map((c) => c.trim().toLowerCase().replace(/\*\*/g, ""))
       .filter(Boolean);
 
     let labelCol = 0;
@@ -89,13 +111,21 @@ export function parsePortfolioDistribution(rawText: string): ParsedPortfolioDist
         valueCol = idx;
       } else if (/(?:ajuste|delta|varia[çc][aã]o|diferen[çc]a|mudan[çc]a|aporte)/i.test(col)) {
         deltaCol = idx;
-      } else if (/(?:aloca[çc][aã]o\s+alvo|alvo|p[oó]s[- ]rebalanceamento|propost|meta|sugerid|nova\s+aloca)/i.test(col)) {
+      } else if (
+        /(?:aloca[çc][aã]o\s+alvo|alvo|p[oó]s[- ]rebalanceamento|propost|meta|sugerid|nova\s+aloca)/i.test(
+          col
+        )
+      ) {
         targetCol = idx;
       } else if (/(?:aloca[çc][aã]o\s+atual|atual|hoje|vigente|posi[çc][aã]o\s+atual)/i.test(col)) {
         currentCol = idx;
-      } else if (/(?:a[çc][aã]o|sugest[aã]o|movimento|opera[çc][aã]o|decis[aã]o|recomend)/i.test(col)) {
+      } else if (
+        /(?:a[çc][aã]o|sugest[aã]o|movimento|opera[çc][aã]o|decis[aã]o|recomend)/i.test(col)
+      ) {
         actionCol = idx;
-      } else if (/(?:ativo|classe|categoria|segmento|instrumento|descri[çc]|posi[çc][aã]o)/i.test(col)) {
+      } else if (
+        /(?:ativo|classe|categoria|segmento|instrumento|descri[çc]|posi[çc][aã]o)/i.test(col)
+      ) {
         labelCol = idx;
       } else if (col.includes("%") || col.includes("alocação") || col.includes("part")) {
         if (genericPctCol === -1) genericPctCol = idx;
@@ -117,7 +147,7 @@ export function parsePortfolioDistribution(rawText: string): ParsedPortfolioDist
 
       const cells = line
         .split("|")
-        .map(c => c.trim().replace(/\*\*/g, ""))
+        .map((c) => c.trim().replace(/\*\*/g, ""))
         .filter(Boolean);
 
       if (cells.length < 2) continue;
@@ -224,13 +254,18 @@ export function parsePortfolioDistribution(rawText: string): ParsedPortfolioDist
         percentage: primaryPct,
         percentageFormatted: `${primaryPct.toFixed(1).replace(".", ",")}%`,
         currentPercentage: currentPct ?? undefined,
-        currentPercentageFormatted: currentPct !== null ? `${currentPct.toFixed(1).replace(".", ",")}%` : undefined,
+        currentPercentageFormatted:
+          currentPct !== null ? `${currentPct.toFixed(1).replace(".", ",")}%` : undefined,
         targetPercentage: targetPct ?? undefined,
-        targetPercentageFormatted: targetPct !== null ? `${targetPct.toFixed(1).replace(".", ",")}%` : undefined,
+        targetPercentageFormatted:
+          targetPct !== null ? `${targetPct.toFixed(1).replace(".", ",")}%` : undefined,
         deltaPercentage: deltaPct ?? undefined,
-        deltaFormatted: deltaPct !== null ? `${deltaPct > 0 ? "+" : ""}${deltaPct.toFixed(1).replace(".", ",")}%` : undefined,
+        deltaFormatted:
+          deltaPct !== null
+            ? `${deltaPct > 0 ? "+" : ""}${deltaPct.toFixed(1).replace(".", ",")}%`
+            : undefined,
         action: rowAction,
-        color: palette[items.length % palette.length]
+        color: palette[items.length % palette.length],
       });
     }
   }
@@ -241,7 +276,9 @@ export function parsePortfolioDistribution(rawText: string): ParsedPortfolioDist
       if (line.includes("---")) continue;
 
       // Matches bullet format like: - **Renda Fixa**: 40% (Atual: 45% -> Alvo: 35%)
-      const listMatch = line.match(/^[-*•]\s*\*?\*?([^:*]+?)\*?\*?\s*:\s*.*?\b(\d+(?:[.,]\d+)?)\s*%/);
+      const listMatch = line.match(
+        /^[-*•]\s*\*?\*?([^:*]+?)\*?\*?\s*:\s*.*?\b(\d+(?:[.,]\d+)?)\s*%/
+      );
       if (listMatch) {
         const label = listMatch[1].trim();
         const primaryPct = parseFloat(listMatch[2].replace(",", "."));
@@ -259,7 +296,9 @@ export function parsePortfolioDistribution(rawText: string): ParsedPortfolioDist
         const currMatch = line.match(/(?:atual|vigente)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*%/i);
         if (currMatch) currentPct = parseFloat(currMatch[1].replace(",", "."));
 
-        const targetMatch = line.match(/(?:alvo|propost[ao]|p[oó]s)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*%/i);
+        const targetMatch = line.match(
+          /(?:alvo|propost[ao]|p[oó]s)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*%/i
+        );
         if (targetMatch) targetPct = parseFloat(targetMatch[1].replace(",", "."));
 
         const deltaMatch = line.match(/([-+]?\d+(?:[.,]\d+)?)\s*%/);
@@ -273,12 +312,19 @@ export function parsePortfolioDistribution(rawText: string): ParsedPortfolioDist
           percentage: targetPct ?? primaryPct,
           percentageFormatted: `${(targetPct ?? primaryPct).toFixed(1).replace(".", ",")}%`,
           currentPercentage: currentPct,
-          currentPercentageFormatted: currentPct ? `${currentPct.toFixed(1).replace(".", ",")}%` : undefined,
+          currentPercentageFormatted: currentPct
+            ? `${currentPct.toFixed(1).replace(".", ",")}%`
+            : undefined,
           targetPercentage: targetPct,
-          targetPercentageFormatted: targetPct ? `${targetPct.toFixed(1).replace(".", ",")}%` : undefined,
+          targetPercentageFormatted: targetPct
+            ? `${targetPct.toFixed(1).replace(".", ",")}%`
+            : undefined,
           deltaPercentage: deltaPct,
-          deltaFormatted: deltaPct !== undefined ? `${deltaPct > 0 ? "+" : ""}${deltaPct.toFixed(1).replace(".", ",")}%` : undefined,
-          color: palette[items.length % palette.length]
+          deltaFormatted:
+            deltaPct !== undefined
+              ? `${deltaPct > 0 ? "+" : ""}${deltaPct.toFixed(1).replace(".", ",")}%`
+              : undefined,
+          color: palette[items.length % palette.length],
         });
       }
     }
@@ -292,7 +338,9 @@ export function parsePortfolioDistribution(rawText: string): ParsedPortfolioDist
 
   // Build clean, executive title
   let title = "Distribuição e Alocação de Portfólio";
-  const titleHeaderMatch = rawText.match(/#{1,3}\s*([^\n]+(?:estrutura\s+alvo|rebalanceamento|aloca[çc][aã]o|distribui[çc][aã]o)[^\n]*)/i);
+  const titleHeaderMatch = rawText.match(
+    /#{1,3}\s*([^\n]+(?:estrutura\s+alvo|rebalanceamento|aloca[çc][aã]o|distribui[çc][aã]o)[^\n]*)/i
+  );
 
   if (titleHeaderMatch) {
     title = titleHeaderMatch[1].replace(/\*+/g, "").trim();
@@ -304,7 +352,9 @@ export function parsePortfolioDistribution(rawText: string): ParsedPortfolioDist
     title = `Distribuição de Carteira • ${clientName}`;
   }
 
-  const hasRebalancingData = isRebalancing || items.some(i => i.currentPercentage !== undefined && i.targetPercentage !== undefined);
+  const hasRebalancingData =
+    isRebalancing ||
+    items.some((i) => i.currentPercentage !== undefined && i.targetPercentage !== undefined);
 
   return {
     title,
@@ -314,6 +364,6 @@ export function parsePortfolioDistribution(rawText: string): ParsedPortfolioDist
     intro: hasRebalancingData
       ? "Estrutura patrimonial alvo otimizada pós-rebalanceamento conforme mandato de alocação estratégica."
       : "Alocação patrimonial consolidada por classes de ativos e posições estratégicas.",
-    isRebalancing: hasRebalancingData
+    isRebalancing: hasRebalancingData,
   };
 }

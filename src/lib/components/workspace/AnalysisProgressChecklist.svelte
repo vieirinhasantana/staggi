@@ -1,6 +1,14 @@
 <script lang="ts">
   import type { AnalysisRunState } from "$lib/types";
-  import { CheckCircle2, Circle, Loader2, AlertCircle, PauseCircle, XCircle, RotateCcw } from "@lucide/svelte";
+  import {
+    CheckCircle2,
+    Circle,
+    Loader2,
+    AlertCircle,
+    PauseCircle,
+    XCircle,
+    RotateCcw,
+  } from "@lucide/svelte";
 
   interface Props {
     run: AnalysisRunState;
@@ -38,7 +46,9 @@
   <div class="mb-3 flex items-center justify-between gap-2">
     <div>
       <div class="text-xs font-semibold text-[#F3F4F6]">
-        {run.analysis_type === "live_execution" ? activeStepTitle : `Analyzing portfolio · ${run.subject_id}`}
+        {run.analysis_type === "live_execution"
+          ? activeStepTitle
+          : `Analyzing portfolio · ${run.subject_id}`}
       </div>
       <div class="text-[11px] text-[#A6A4B4] tabular-nums">
         {run.completed_steps} of {run.total_steps} steps completed
@@ -106,7 +116,13 @@
         </span>
 
         <div class="min-w-0 flex-1">
-          <div class={step.status === "completed" ? "text-[#F3F4F6]" : step.status === "running" ? "font-medium text-[#F3F4F6]" : "text-[#A6A4B4]"}>
+          <div
+            class={step.status === "completed"
+              ? "text-[#F3F4F6]"
+              : step.status === "running"
+                ? "font-medium text-[#F3F4F6]"
+                : "text-[#A6A4B4]"}
+          >
             {stepLabel(step.step_key)}
           </div>
           {#if step.summary && step.status !== "pending"}

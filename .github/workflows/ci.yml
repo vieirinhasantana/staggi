@@ -37,6 +37,12 @@ jobs:
       - name: TypeScript & Svelte 5 Type Check
         run: bun run check
 
+      - name: ESLint Check
+        run: bun run lint -- --quiet
+
+      - name: Unit Tests (Vitest)
+        run: bun run test
+
       - name: Production Web Build
         run: bun run build
 

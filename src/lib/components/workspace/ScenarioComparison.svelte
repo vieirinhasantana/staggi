@@ -16,7 +16,9 @@
   let {
     title = "Scenario & Stress Comparison",
     scenarios = [],
-    limitations = ["Deterministic shock model; second-order convexity and liquidity slippage excluded."],
+    limitations = [
+      "Deterministic shock model; second-order convexity and liquidity slippage excluded.",
+    ],
   }: Props = $props();
 </script>
 
@@ -43,7 +45,11 @@
                 <div class="text-[10px] text-[#A6A4B4]">{sc.assumptions.join(" · ")}</div>
               </td>
               <td class="px-3 py-2 text-[#A6A4B4]">{sc.shock}</td>
-              <td class="px-3 py-2 text-right tabular-nums font-semibold {sc.impactPct >= 0 ? 'text-[#36B37E]' : 'text-[#E05D63]'}">
+              <td
+                class="px-3 py-2 text-right tabular-nums font-semibold {sc.impactPct >= 0
+                  ? 'text-[#36B37E]'
+                  : 'text-[#E05D63]'}"
+              >
                 {sc.impactPct >= 0 ? "+" : ""}{sc.impactPct.toFixed(2)}%
               </td>
             </tr>

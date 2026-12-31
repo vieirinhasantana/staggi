@@ -29,47 +29,8 @@ export type {
   SkillDefinition,
 };
 
-function generateRandomString(length: number = 64): string {
-  const charset = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";
-  let result = "";
-  if (typeof window !== "undefined" && window.crypto) {
-    const randomValues = new Uint8Array(length);
-    window.crypto.getRandomValues(randomValues);
-    for (let i = 0; i < length; i++) {
-      result += charset[randomValues[i] % charset.length];
-    }
-  } else {
-    for (let i = 0; i < length; i++) {
-      result += charset[Math.floor(Math.random() * charset.length)];
-    }
-  }
-  return result;
-}
-
-async function sha256(plain: string): Promise<ArrayBuffer> {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(plain);
-  return await window.crypto.subtle.digest("SHA-256", data);
-}
-
-function base64UrlEncode(buffer: ArrayBuffer): string {
-  let binary = "";
-  const bytes = new Uint8Array(buffer);
-  for (let i = 0; i < bytes.byteLength; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  return btoa(binary)
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
-}
-
-export async function createPKCEPair(): Promise<{ verifier: string; challenge: string }> {
-  const verifier = generateRandomString(64);
-  const hash = await sha256(verifier);
-  const challenge = base64UrlEncode(hash);
-  return { verifier, challenge };
-}
+import { createPKCEPair, generateRandomString } from "./oauthPkce";
+export { createPKCEPair };
 
 export function getSkillSlug(skill: SkillDefinition): string {
   if (skill.slug && skill.slug.trim()) {
@@ -80,12 +41,14 @@ export function getSkillSlug(skill: SkillDefinition): string {
       .replace(/[^a-z0-9_-]+/g, "-")
       .replace(/^-+|-+$/g, "");
   }
-  return skill.name
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9_-]+/g, "-")
-    .replace(/^-+|-+$/g, "") || "skill";
+  return (
+    skill.name
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9_-]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "skill"
+  );
 }
 
 const MCPS_STORAGE_KEY = "staggi_mcps_config_v1";
@@ -98,65 +61,65 @@ function loadStoredMcps(): McpServerItem[] {
     return DEFAULT_MCPS;
   }
   if (Array.isArray(parsed)) {
-      const obsoleteIds = new Set([
-        "mcp-tax",
-        "mcp-financedatabase",
-        "mcp-equibles-etf",
-        "mcp-bonds",
-        "mcp-treasury-yields",
-        "mcp-tickerinside",
-        "mcp-bloomberg",
-        "mcp-investidor10",
-        "mcp-custodia",
-      ]);
-      const obsoleteNames = new Set([
-        "mcp-tax-engine",
-        "mcp-financedatabase",
-        "mcp-equibles-etf-holdings",
-        "mcp-bond-intelligence",
-        "mcp-treasury-yields",
-        "mcp-tickerinside-insider",
-        "mcp-bloomberg-terminal",
-        "mcp-investidor10",
-        "mcp-custodia-offshore",
-      ]);
+    const obsoleteIds = new Set([
+      "mcp-tax",
+      "mcp-financedatabase",
+      "mcp-equibles-etf",
+      "mcp-bonds",
+      "mcp-treasury-yields",
+      "mcp-tickerinside",
+      "mcp-bloomberg",
+      "mcp-investidor10",
+      "mcp-custodia",
+    ]);
+    const obsoleteNames = new Set([
+      "mcp-tax-engine",
+      "mcp-financedatabase",
+      "mcp-equibles-etf-holdings",
+      "mcp-bond-intelligence",
+      "mcp-treasury-yields",
+      "mcp-tickerinside-insider",
+      "mcp-bloomberg-terminal",
+      "mcp-investidor10",
+      "mcp-custodia-offshore",
+    ]);
 
-      const filtered = parsed.filter(
-        (m) => m && !obsoleteIds.has(m.id) && !obsoleteNames.has(m.name)
-      );
+    const filtered = parsed.filter(
+      (m) => m && !obsoleteIds.has(m.id) && !obsoleteNames.has(m.name)
+    );
 
-      const hasYahoo = filtered.some((m) => m.id === "mcp-yahoo" || m.name === "mcp-yahoo-finance");
+    const hasYahoo = filtered.some((m) => m.id === "mcp-yahoo" || m.name === "mcp-yahoo-finance");
 
-      const result = [...filtered];
-      if (!hasYahoo) {
-        result.push(DEFAULT_MCPS[0]);
-      }
-
-      const updated = result.map((m) => {
-        if (m.id === "mcp-yahoo" || m.name === "mcp-yahoo-finance") {
-          return {
-            ...m,
-            id: "mcp-yahoo",
-            name: "mcp-yahoo-finance",
-            transport: "builtin (Native MCP)",
-            endpoint: "builtin://yahoo-finance",
-            tools: DEFAULT_MCPS[0].tools || [],
-          };
-        }
-        // Normalize legacy transport: if set to sse but endpoint is not an SSE route, switch to http
-        if (m.transport === "sse" && m.endpoint && !m.endpoint.includes("/sse")) {
-          return {
-            ...m,
-            transport: "http",
-          };
-        }
-        return m;
-      });
-
-      writeStorageJson(MCPS_STORAGE_KEY, updated);
-      return updated;
+    const result = [...filtered];
+    if (!hasYahoo) {
+      result.push(DEFAULT_MCPS[0]);
     }
-    return DEFAULT_MCPS;
+
+    const updated = result.map((m) => {
+      if (m.id === "mcp-yahoo" || m.name === "mcp-yahoo-finance") {
+        return {
+          ...m,
+          id: "mcp-yahoo",
+          name: "mcp-yahoo-finance",
+          transport: "builtin (Native MCP)",
+          endpoint: "builtin://yahoo-finance",
+          tools: DEFAULT_MCPS[0].tools || [],
+        };
+      }
+      // Normalize legacy transport: if set to sse but endpoint is not an SSE route, switch to http
+      if (m.transport === "sse" && m.endpoint && !m.endpoint.includes("/sse")) {
+        return {
+          ...m,
+          transport: "http",
+        };
+      }
+      return m;
+    });
+
+    writeStorageJson(MCPS_STORAGE_KEY, updated);
+    return updated;
+  }
+  return DEFAULT_MCPS;
 }
 
 function loadStoredSkills(): SkillDefinition[] {
@@ -166,56 +129,59 @@ function loadStoredSkills(): SkillDefinition[] {
     return DEFAULT_SKILLS;
   }
   if (Array.isArray(parsed)) {
-      const obsoleteSkillIds = new Set([
-        "skill-vapi-voice",
-        "skill-etf-screening",
-        "skill-renda-fixa-yield-curve",
-        "skill-insider-smart-money",
-        "skill-valuation",
-        "skill-proventos",
-        "skill-report",
-        "skill-offshore",
-        "skill-bloomberg",
-        "skill-investidor10",
-      ]);
+    const obsoleteSkillIds = new Set([
+      "skill-vapi-voice",
+      "skill-etf-screening",
+      "skill-renda-fixa-yield-curve",
+      "skill-insider-smart-money",
+      "skill-valuation",
+      "skill-proventos",
+      "skill-report",
+      "skill-offshore",
+      "skill-bloomberg",
+      "skill-investidor10",
+    ]);
 
-      const filtered = parsed.filter((s) => s && !obsoleteSkillIds.has(s.id));
-      // Ensure default skills (like pitchbook) are present if user doesn't already have them
-      const existingIds = new Set(filtered.map(s => s.id));
-      const merged = filtered.map(s => {
-        if (s.id === "skill-meeting" && (s.slug === "reuniao" || s.systemPrompt?.includes("ex: PETR4, VALE3"))) {
-          const updatedMeeting = DEFAULT_SKILLS.find(d => d.id === "skill-meeting");
-          return updatedMeeting
-            ? { ...s, slug: "meeting", systemPrompt: updatedMeeting.systemPrompt }
-            : { ...s, slug: "meeting" };
-        }
-        if (s.id === "skill-trade-basket" && s.slug === "proposta") {
-          const updatedProposal = DEFAULT_SKILLS.find(d => d.id === "skill-trade-basket");
-          return updatedProposal
-            ? { ...s, slug: "proposal", systemPrompt: updatedProposal.systemPrompt }
-            : { ...s, slug: "proposal" };
-        }
-        return s;
-      });
-      for (const def of DEFAULT_SKILLS) {
-        if (!existingIds.has(def.id)) {
-          merged.push(def);
-        }
+    const filtered = parsed.filter((s) => s && !obsoleteSkillIds.has(s.id));
+    // Ensure default skills (like pitchbook) are present if user doesn't already have them
+    const existingIds = new Set(filtered.map((s) => s.id));
+    const merged = filtered.map((s) => {
+      if (
+        s.id === "skill-meeting" &&
+        (s.slug === "reuniao" || s.systemPrompt?.includes("ex: PETR4, VALE3"))
+      ) {
+        const updatedMeeting = DEFAULT_SKILLS.find((d) => d.id === "skill-meeting");
+        return updatedMeeting
+          ? { ...s, slug: "meeting", systemPrompt: updatedMeeting.systemPrompt }
+          : { ...s, slug: "meeting" };
       }
-      writeStorageJson(SKILLS_STORAGE_KEY, merged);
-      return merged;
+      if (s.id === "skill-trade-basket" && s.slug === "proposta") {
+        const updatedProposal = DEFAULT_SKILLS.find((d) => d.id === "skill-trade-basket");
+        return updatedProposal
+          ? { ...s, slug: "proposal", systemPrompt: updatedProposal.systemPrompt }
+          : { ...s, slug: "proposal" };
+      }
+      return s;
+    });
+    for (const def of DEFAULT_SKILLS) {
+      if (!existingIds.has(def.id)) {
+        merged.push(def);
+      }
     }
-    return DEFAULT_SKILLS;
+    writeStorageJson(SKILLS_STORAGE_KEY, merged);
+    return merged;
+  }
+  return DEFAULT_SKILLS;
 }
 
 class PluginsStore {
   mcps = $state<McpServerItem[]>(loadStoredMcps());
   skills = $state<SkillDefinition[]>(loadStoredSkills());
 
-  activeMcps = $derived.by(() => this.mcps.filter(m => m.active));
-  activeSkills = $derived.by(() => this.skills.filter(s => s.active));
-  activeMcpsCount = $derived.by(() => this.mcps.filter(m => m.active).length);
-  activeSkillsCount = $derived.by(() => this.skills.filter(s => s.active).length);
+  activeMcps = $derived.by(() => this.mcps.filter((m) => m.active));
+  activeSkills = $derived.by(() => this.skills.filter((s) => s.active));
+  activeMcpsCount = $derived.by(() => this.mcps.filter((m) => m.active).length);
+  activeSkillsCount = $derived.by(() => this.skills.filter((s) => s.active).length);
   hasStaggiMcp = $derived.by(() =>
     this.activeMcps.some((m) =>
       m.tools?.some(
@@ -305,10 +271,7 @@ class PluginsStore {
           clientSecret: m.oauth2?.clientSecret || undefined,
         };
         const hasAny = Object.values(secretPayload).some(Boolean);
-        saveSecret(
-          `staggi_mcp_secret_${m.id}`,
-          hasAny ? JSON.stringify(secretPayload) : ""
-        );
+        saveSecret(`staggi_mcp_secret_${m.id}`, hasAny ? JSON.stringify(secretPayload) : "");
 
         return {
           ...m,
@@ -332,12 +295,12 @@ class PluginsStore {
   }
 
   toggleMcp(id: string) {
-    this.mcps = this.mcps.map(m => m.id === id ? { ...m, active: !m.active } : m);
+    this.mcps = this.mcps.map((m) => (m.id === id ? { ...m, active: !m.active } : m));
     this.saveMcps();
   }
 
   updateMcp(id: string, updated: Partial<McpServerItem>) {
-    this.mcps = this.mcps.map(m => m.id === id ? { ...m, ...updated } : m);
+    this.mcps = this.mcps.map((m) => (m.id === id ? { ...m, ...updated } : m));
     this.saveMcps();
   }
 
@@ -353,7 +316,7 @@ class PluginsStore {
           console.warn("[PluginsStore] Falha ao renovar token OAuth 2.1 automaticamente:", e);
         }
       }
-      const updated = this.mcps.find(m => m.id === mcp.id);
+      const updated = this.mcps.find((m) => m.id === mcp.id);
       return {
         token: updated?.oauth2?.accessToken || oauth.accessToken,
         header: "Authorization",
@@ -371,7 +334,7 @@ class PluginsStore {
   }
 
   async startOAuth2Flow(mcpId: string): Promise<boolean> {
-    const mcp = this.mcps.find(m => m.id === mcpId);
+    const mcp = this.mcps.find((m) => m.id === mcpId);
     if (!mcp) {
       throw new Error("MCP server not found.");
     }
@@ -399,17 +362,24 @@ class PluginsStore {
         if (disc.success) {
           if (disc.authorization_endpoint) oauth.authorizationUrl = disc.authorization_endpoint;
           if (disc.token_endpoint) oauth.tokenUrl = disc.token_endpoint;
-          if ((!oauth.scopes || oauth.scopes.length === 0) && disc.scopes_supported && disc.scopes_supported.length > 0) {
+          if (
+            (!oauth.scopes || oauth.scopes.length === 0) &&
+            disc.scopes_supported &&
+            disc.scopes_supported.length > 0
+          ) {
             oauth.scopes = disc.scopes_supported;
           }
           // If server supports Dynamic Client Registration (RFC 7591) and no clientId is set
           if (disc.registration_endpoint && !oauth.clientId) {
             try {
-              const regResult = await invoke<DynamicClientRegistrationResult>("mcp_register_oauth_client", {
-                registrationUrl: disc.registration_endpoint,
-                clientName: "Staggi Desktop",
-                redirectUris: [oauth.redirectUri],
-              });
+              const regResult = await invoke<DynamicClientRegistrationResult>(
+                "mcp_register_oauth_client",
+                {
+                  registrationUrl: disc.registration_endpoint,
+                  clientName: "Staggi Desktop",
+                  redirectUris: [oauth.redirectUri],
+                }
+              );
               if (regResult.success && regResult.client_id) {
                 oauth.clientId = regResult.client_id;
                 if (regResult.client_secret) oauth.clientSecret = regResult.client_secret;
@@ -435,11 +405,14 @@ class PluginsStore {
     if (!oauth.clientId) {
       // Try direct dynamic registration on /register
       try {
-        const regResult = await invoke<DynamicClientRegistrationResult>("mcp_register_oauth_client", {
-          registrationUrl: `${cleanBase}/register`,
-          clientName: "Staggi Desktop",
-          redirectUris: [oauth.redirectUri],
-        });
+        const regResult = await invoke<DynamicClientRegistrationResult>(
+          "mcp_register_oauth_client",
+          {
+            registrationUrl: `${cleanBase}/register`,
+            clientName: "Staggi Desktop",
+            redirectUris: [oauth.redirectUri],
+          }
+        );
         if (regResult.success && regResult.client_id) {
           oauth.clientId = regResult.client_id;
           if (regResult.client_secret) oauth.clientSecret = regResult.client_secret;
@@ -514,7 +487,10 @@ class PluginsStore {
     const callbackResult = await loopbackPromise;
 
     if (!callbackResult.success || !callbackResult.code) {
-      const err = callbackResult.error_description || callbackResult.error || "No authorization code returned.";
+      const err =
+        callbackResult.error_description ||
+        callbackResult.error ||
+        "No authorization code returned.";
       throw new Error(err);
     }
 
@@ -533,7 +509,9 @@ class PluginsStore {
     });
 
     if (!tokenResult.success || !tokenResult.access_token) {
-      throw new Error(tokenResult.error_description || tokenResult.error || "Falha ao obter tokens.");
+      throw new Error(
+        tokenResult.error_description || tokenResult.error || "Falha ao obter tokens."
+      );
     }
 
     const expiresAt = tokenResult.expires_in
@@ -560,7 +538,7 @@ class PluginsStore {
   }
 
   async submitManualOAuth2Code(mcpId: string, codeOrUrl: string): Promise<boolean> {
-    const mcp = this.mcps.find(m => m.id === mcpId);
+    const mcp = this.mcps.find((m) => m.id === mcpId);
     if (!mcp || !mcp.oauth2) {
       throw new Error("OAuth 2.1 configuration not found.");
     }
@@ -590,7 +568,11 @@ class PluginsStore {
     });
 
     if (!tokenResult.success || !tokenResult.access_token) {
-      throw new Error(tokenResult.error_description || tokenResult.error || "Failed to exchange authorization code.");
+      throw new Error(
+        tokenResult.error_description ||
+          tokenResult.error ||
+          "Failed to exchange authorization code."
+      );
     }
 
     const expiresAt = tokenResult.expires_in
@@ -614,7 +596,7 @@ class PluginsStore {
   }
 
   async refreshOAuth2Token(mcpId: string): Promise<boolean> {
-    const mcp = this.mcps.find(m => m.id === mcpId);
+    const mcp = this.mcps.find((m) => m.id === mcpId);
     if (!mcp || !mcp.oauth2?.refreshToken) {
       throw new Error("No refresh token available for this server.");
     }
@@ -628,7 +610,9 @@ class PluginsStore {
     });
 
     if (!tokenResult.success || !tokenResult.access_token) {
-      throw new Error(tokenResult.error_description || tokenResult.error || "Falha ao renovar access token.");
+      throw new Error(
+        tokenResult.error_description || tokenResult.error || "Falha ao renovar access token."
+      );
     }
 
     const expiresAt = tokenResult.expires_in
@@ -650,7 +634,7 @@ class PluginsStore {
   }
 
   disconnectOAuth2(mcpId: string) {
-    const mcp = this.mcps.find(m => m.id === mcpId);
+    const mcp = this.mcps.find((m) => m.id === mcpId);
     if (!mcp || !mcp.oauth2) return;
     this.updateMcp(mcpId, {
       oauth2: {
@@ -674,7 +658,7 @@ class PluginsStore {
   }
 
   async testMcp(id: string): Promise<McpTestResult> {
-    const mcp = this.mcps.find(m => m.id === id);
+    const mcp = this.mcps.find((m) => m.id === id);
     if (!mcp) {
       throw new Error("MCP not found");
     }
@@ -712,7 +696,7 @@ class PluginsStore {
             ? "auth_error"
             : "unreachable";
 
-      const updatedTools = res.tools && res.tools.length > 0 ? res.tools : (mcp.tools || []);
+      const updatedTools = res.tools && res.tools.length > 0 ? res.tools : mcp.tools || [];
 
       this.updateMcp(id, {
         lastTestedStatus: testedStatus,
@@ -737,7 +721,7 @@ class PluginsStore {
   }
 
   async callTool(mcpId: string, toolName: string, args: Record<string, unknown> = {}) {
-    const mcp = this.mcps.find(m => m.id === mcpId);
+    const mcp = this.mcps.find((m) => m.id === mcpId);
     if (!mcp) throw new Error("MCP server not found");
 
     const auth = await this.ensureValidAuth(mcp);
@@ -774,14 +758,14 @@ class PluginsStore {
   }
 
   toggleSkill(id: string) {
-    this.skills = this.skills.map(s => s.id === id ? { ...s, active: !s.active } : s);
+    this.skills = this.skills.map((s) => (s.id === id ? { ...s, active: !s.active } : s));
     this.saveSkills();
   }
 
   addMcp(mcp: Omit<McpServerItem, "id">): McpServerItem {
     const newItem: McpServerItem = {
       ...mcp,
-      id: `mcp-${Date.now()}`
+      id: `mcp-${Date.now()}`,
     };
     this.mcps = [...this.mcps, newItem];
     this.saveMcps();
@@ -819,7 +803,8 @@ class PluginsStore {
         authType = "oauth2";
         oauth2Config = {
           issuerUrl: rawOauth.issuer || rawOauth.issuerUrl,
-          authorizationUrl: rawOauth.authorizationUrl || rawOauth.auth_url || rawOauth.authorization_endpoint || "",
+          authorizationUrl:
+            rawOauth.authorizationUrl || rawOauth.auth_url || rawOauth.authorization_endpoint || "",
           tokenUrl: rawOauth.tokenUrl || rawOauth.token_url || rawOauth.token_endpoint || "",
           clientId: rawOauth.clientId || rawOauth.client_id || "",
           clientSecret: rawOauth.clientSecret || rawOauth.client_secret,
@@ -828,19 +813,25 @@ class PluginsStore {
             : typeof rawOauth.scope === "string"
               ? rawOauth.scope.split(" ")
               : [],
-          redirectUri: rawOauth.redirectUri || rawOauth.redirect_uri || "http://localhost:18420/oauth/callback",
+          redirectUri:
+            rawOauth.redirectUri ||
+            rawOauth.redirect_uri ||
+            "http://localhost:18420/oauth/callback",
           accessToken: rawOauth.accessToken || rawOauth.access_token,
           refreshToken: rawOauth.refreshToken || rawOauth.refresh_token,
           expiresAt: rawOauth.expiresAt || rawOauth.expires_at,
         };
       }
 
-      const transport = v.command || v.transport === "stdio"
-        ? "stdio"
-        : (endpoint.includes("/sse") || v.transport === "sse" ? "sse" : "http");
+      const transport =
+        v.command || v.transport === "stdio"
+          ? "stdio"
+          : endpoint.includes("/sse") || v.transport === "sse"
+            ? "sse"
+            : "http";
       const name = key || "mcp-server";
 
-      const existing = this.mcps.find(m => m.name === name || m.endpoint === endpoint);
+      const existing = this.mcps.find((m) => m.name === name || m.endpoint === endpoint);
       if (existing) {
         this.updateMcp(existing.id, {
           name,
@@ -872,19 +863,24 @@ class PluginsStore {
   }
 
   removeMcp(id: string) {
-    this.mcps = this.mcps.filter(m => m.id !== id);
+    this.mcps = this.mcps.filter((m) => m.id !== id);
     this.saveMcps();
   }
 
   addSkill(skill: Omit<SkillDefinition, "id">) {
-    const cleanSlug = skill.slug && skill.slug.trim()
-      ? skill.slug.trim().toLowerCase().replace(/^\/+/, "").replace(/[^a-z0-9_-]+/g, "-")
-      : getSkillSlug(skill as SkillDefinition);
+    const cleanSlug =
+      skill.slug && skill.slug.trim()
+        ? skill.slug
+            .trim()
+            .toLowerCase()
+            .replace(/^\/+/, "")
+            .replace(/[^a-z0-9_-]+/g, "-")
+        : getSkillSlug(skill as SkillDefinition);
 
     const newItem: SkillDefinition = {
       ...skill,
       slug: cleanSlug,
-      id: `skill-${Date.now()}`
+      id: `skill-${Date.now()}`,
     };
     this.skills = [newItem, ...this.skills];
     this.saveSkills();
@@ -892,13 +888,18 @@ class PluginsStore {
   }
 
   updateSkill(id: string, updated: Partial<SkillDefinition>) {
-    this.skills = this.skills.map(s => {
+    this.skills = this.skills.map((s) => {
       if (s.id !== id) return s;
       const merged = { ...s, ...updated };
       if (updated.slug !== undefined || updated.name !== undefined) {
-        merged.slug = merged.slug && merged.slug.trim()
-          ? merged.slug.trim().toLowerCase().replace(/^\/+/, "").replace(/[^a-z0-9_-]+/g, "-")
-          : getSkillSlug(merged);
+        merged.slug =
+          merged.slug && merged.slug.trim()
+            ? merged.slug
+                .trim()
+                .toLowerCase()
+                .replace(/^\/+/, "")
+                .replace(/[^a-z0-9_-]+/g, "-")
+            : getSkillSlug(merged);
       }
       return merged;
     });
@@ -906,13 +907,13 @@ class PluginsStore {
   }
 
   removeSkill(id: string) {
-    this.skills = this.skills.filter(s => s.id !== id);
+    this.skills = this.skills.filter((s) => s.id !== id);
     this.saveSkills();
   }
 
   restoreDefaultSkills() {
-    const defaultIds = new Set(DEFAULT_SKILLS.map(d => d.id));
-    const userCustomSkills = this.skills.filter(s => !defaultIds.has(s.id));
+    const defaultIds = new Set(DEFAULT_SKILLS.map((d) => d.id));
+    const userCustomSkills = this.skills.filter((s) => !defaultIds.has(s.id));
     this.skills = [...userCustomSkills, ...DEFAULT_SKILLS];
     this.saveSkills();
   }

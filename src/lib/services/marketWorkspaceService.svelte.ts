@@ -1,5 +1,8 @@
 import { pluginsStore } from "$lib/services/pluginsState.svelte";
-import { findMcpWithTool as findStaggiMcpId, unwrapMcpPayload as parseMcpJsonResponse } from "$lib/services/mcpBridge";
+import {
+  findMcpWithTool as findStaggiMcpId,
+  unwrapMcpPayload as parseMcpJsonResponse,
+} from "$lib/services/mcpBridge";
 import type {
   AssetDriverSummary,
   EconomicEvent,
@@ -60,7 +63,11 @@ export class MarketWorkspaceService {
               (w) => liveBySymbol.get(w.instrument.symbol.toUpperCase()) ?? w
             );
             for (const q of parsed.data.ticker_strip) {
-              if (!merged.some((m) => m.instrument.symbol.toUpperCase() === q.instrument.symbol.toUpperCase())) {
+              if (
+                !merged.some(
+                  (m) => m.instrument.symbol.toUpperCase() === q.instrument.symbol.toUpperCase()
+                )
+              ) {
                 merged.push(q);
               }
             }
@@ -126,8 +133,20 @@ export class MarketWorkspaceService {
             market_state: "regular",
             observed_at: nowIso,
             available_actions: [
-              { action_key: "asset.open", target_ref: { entity_type: "instrument", entity_id: symbol }, reason_code: "INSPECT", availability: "available", confirmation_level: "none" },
-              { action_key: "asset.analyze", target_ref: { entity_type: "instrument", entity_id: symbol }, reason_code: "ANALYZE", availability: "available", confirmation_level: "none" },
+              {
+                action_key: "asset.open",
+                target_ref: { entity_type: "instrument", entity_id: symbol },
+                reason_code: "INSPECT",
+                availability: "available",
+                confirmation_level: "none",
+              },
+              {
+                action_key: "asset.analyze",
+                target_ref: { entity_type: "instrument", entity_id: symbol },
+                reason_code: "ANALYZE",
+                availability: "available",
+                confirmation_level: "none",
+              },
             ],
           };
           return {
@@ -138,7 +157,10 @@ export class MarketWorkspaceService {
               generated_at: nowIso,
               as_of: nowIso,
               completeness: "complete",
-              freshness: { status: "delayed", explanation: "Yahoo Finance delayed quote via Tauri bridge." },
+              freshness: {
+                status: "delayed",
+                explanation: "Yahoo Finance delayed quote via Tauri bridge.",
+              },
               sources: [
                 {
                   source_id: "yahoo:quote",
@@ -164,7 +186,11 @@ export class MarketWorkspaceService {
     };
   }
 
-  async getTimeSeries(symbol: string, rangeKey = "3mo", interval = "1d"): Promise<StaggiToolResponse<NormalizedTimeSeries | null>> {
+  async getTimeSeries(
+    symbol: string,
+    rangeKey = "3mo",
+    interval = "1d"
+  ): Promise<StaggiToolResponse<NormalizedTimeSeries | null>> {
     const mcpId = findStaggiMcpId("market_get_timeseries");
     if (mcpId) {
       try {
@@ -185,7 +211,10 @@ export class MarketWorkspaceService {
     };
   }
 
-  async getNewsFeed(query = "global markets economy", category?: string): Promise<StaggiToolResponse<NewsStory[]>> {
+  async getNewsFeed(
+    query = "global markets economy",
+    category?: string
+  ): Promise<StaggiToolResponse<NewsStory[]>> {
     const mcpId = findStaggiMcpId("news_get_feed");
     if (mcpId) {
       try {
@@ -196,21 +225,33 @@ export class MarketWorkspaceService {
         console.warn("[MarketWorkspaceService] MCP news_get_feed failed:", err);
       }
     }
-    return { data: [], meta: createUnavailableMeta("News feed unavailable — connect Staggi MCP Server.") };
+    return {
+      data: [],
+      meta: createUnavailableMeta("News feed unavailable — connect Staggi MCP Server."),
+    };
   }
 
-  async getEconomicCalendar(region?: string, importance?: string): Promise<StaggiToolResponse<EconomicEvent[]>> {
+  async getEconomicCalendar(
+    region?: string,
+    importance?: string
+  ): Promise<StaggiToolResponse<EconomicEvent[]>> {
     const mcpId = findStaggiMcpId("calendar_get_events");
     if (mcpId) {
       try {
-        const raw = await pluginsStore.callTool(mcpId, "calendar_get_events", { region, importance });
+        const raw = await pluginsStore.callTool(mcpId, "calendar_get_events", {
+          region,
+          importance,
+        });
         const parsed = parseMcpJsonResponse<EconomicEvent[]>(raw);
         if (parsed?.data) return parsed;
       } catch (err) {
         console.warn("[MarketWorkspaceService] MCP calendar_get_events failed:", err);
       }
     }
-    return { data: [], meta: createUnavailableMeta("Economic calendar unavailable — connect Staggi MCP Server.") };
+    return {
+      data: [],
+      meta: createUnavailableMeta("Economic calendar unavailable — connect Staggi MCP Server."),
+    };
   }
 
   async getMacroDrivers(): Promise<StaggiToolResponse<MacroDriver[]>> {
@@ -224,7 +265,10 @@ export class MarketWorkspaceService {
         console.warn("[MarketWorkspaceService] MCP market_get_macro_snapshot failed:", err);
       }
     }
-    return { data: [], meta: createUnavailableMeta("Macro drivers unavailable — connect Staggi MCP Server.") };
+    return {
+      data: [],
+      meta: createUnavailableMeta("Macro drivers unavailable — connect Staggi MCP Server."),
+    };
   }
 
   async getAssetDriver(symbol: string): Promise<StaggiToolResponse<AssetDriverSummary | null>> {
@@ -252,7 +296,10 @@ export class MarketWorkspaceService {
         console.warn("[MarketWorkspaceService] MCP market_get_strength_and_cot failed:", err);
       }
     }
-    return { data: null, meta: createUnavailableMeta("Market strength & COT unavailable — connect Staggi MCP Server.") };
+    return {
+      data: null,
+      meta: createUnavailableMeta("Market strength & COT unavailable — connect Staggi MCP Server."),
+    };
   }
 
   async getPortfolios(): Promise<StaggiToolResponse<PortfolioSummary[]>> {
@@ -260,9 +307,12 @@ export class MarketWorkspaceService {
     if (mcpId) {
       try {
         const raw = await pluginsStore.callTool(mcpId, "list_clients", { limit: 15 });
-        const content = (raw as Record<string, unknown>)?.content as Array<{ text?: string }> | undefined;
+        const content = (raw as Record<string, unknown>)?.content as
+          Array<{ text?: string }> | undefined;
         const parsed = content?.[0]?.text ? JSON.parse(content[0].text) : raw;
-        const clients = Array.isArray(parsed) ? parsed : (parsed?.clients as Array<Record<string, unknown>> | undefined);
+        const clients = Array.isArray(parsed)
+          ? parsed
+          : (parsed?.clients as Array<Record<string, unknown>> | undefined);
         if (Array.isArray(clients) && clients.length > 0) {
           const nowIso = new Date().toISOString();
           const mapped: PortfolioSummary[] = clients.map((c) => ({
@@ -305,7 +355,10 @@ export class MarketWorkspaceService {
         console.warn("[MarketWorkspaceService] MCP list_clients failed:", err);
       }
     }
-    return { data: [], meta: createUnavailableMeta("Portfolios unavailable — connect Staggi MCP Server.") };
+    return {
+      data: [],
+      meta: createUnavailableMeta("Portfolios unavailable — connect Staggi MCP Server."),
+    };
   }
 
   addToWatchlistLocal(quote: NormalizedQuote): boolean {

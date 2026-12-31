@@ -9,6 +9,9 @@
   let { class: className, children, ...restProps }: Props = $props();
 </script>
 
-<div class={cn("flex items-center p-4 pt-0 border-t border-white/[0.06]", className)} {...restProps}>
+<div
+  class={cn("flex items-center p-4 pt-0 border-t border-white/[0.06]", className)}
+  {...restProps}
+>
   {@render children?.()}
 </div>

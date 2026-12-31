@@ -56,7 +56,11 @@
   function unwrapToolJson(raw: unknown): any {
     if (!raw) return null;
     if (typeof raw === "string") {
-      try { return JSON.parse(raw); } catch { return null; }
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return null;
+      }
     }
     const outer = raw as Record<string, unknown>;
     const obj =
@@ -68,7 +72,11 @@
     }
     const content = obj.content as Array<{ text?: string }> | undefined;
     if (Array.isArray(content) && content[0]?.text) {
-      try { return JSON.parse(content[0].text); } catch { return null; }
+      try {
+        return JSON.parse(content[0].text);
+      } catch {
+        return null;
+      }
     }
     return obj;
   }
@@ -89,7 +97,10 @@
           telegramEnabled = true;
           stopPairingPoll();
           void persistTelegramChannel(true);
-          toastStore.success("Telegram Connected", "Your Telegram account is now paired with Staggi.");
+          toastStore.success(
+            "Telegram Connected",
+            "Your Telegram account is now paired with Staggi."
+          );
         }
       }
     } catch {
@@ -267,7 +278,10 @@
       const raw = await pluginsStore.callTool(mcpId, "send_telegram_test_alert", {});
       const parsed = unwrapToolJson(raw);
       if (parsed?.sent > 0) {
-        toastStore.success("Telegram Sent", `Test alert delivered to ${parsed.sent} paired chat(s).`);
+        toastStore.success(
+          "Telegram Sent",
+          `Test alert delivered to ${parsed.sent} paired chat(s).`
+        );
       } else {
         toastStore.error("Telegram Failed", parsed?.error || "No paired Telegram chats found.");
       }
@@ -279,9 +293,13 @@
 
 <div class="space-y-4">
   <!-- Master Toggle Card -->
-  <div class="rounded-2xl border border-white/[0.1] bg-[#16161a] p-4 flex items-center justify-between gap-4">
+  <div
+    class="rounded-2xl border border-white/[0.1] bg-[#16161a] p-4 flex items-center justify-between gap-4"
+  >
     <div class="flex items-center gap-3">
-      <div class="h-10 w-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+      <div
+        class="h-10 w-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0"
+      >
         <Bell class="w-5 h-5 text-amber-400" />
       </div>
       <div>
@@ -311,19 +329,20 @@
   </div>
 
   <!-- Sensitivity & Thresholds -->
-  <div class="rounded-2xl border border-white/[0.1] bg-[#16161a] p-4 space-y-4 {!enabled ? 'opacity-50 pointer-events-none' : ''}">
+  <div
+    class="rounded-2xl border border-white/[0.1] bg-[#16161a] p-4 space-y-4 {!enabled
+      ? 'opacity-50 pointer-events-none'
+      : ''}"
+  >
     <div class="space-y-2">
       <div class="text-xs font-semibold text-zinc-200">Minimum Alert Severity</div>
       <div class="grid grid-cols-3 gap-2">
-        {#each [
-          { id: "high", label: "High Only", sub: "Critical drift & vetoes" },
-          { id: "medium", label: "Medium & High", sub: "Balanced (Recommended)" },
-          { id: "low", label: "All Alerts", sub: "Every detected signal" },
-        ] as opt (opt.id)}
+        {#each [{ id: "high", label: "High Only", sub: "Critical drift & vetoes" }, { id: "medium", label: "Medium & High", sub: "Balanced (Recommended)" }, { id: "low", label: "All Alerts", sub: "Every detected signal" }] as opt (opt.id)}
           <button
             type="button"
             onclick={() => (minPriority = opt.id as "high" | "medium" | "low")}
-            class="rounded-xl border p-2.5 text-left transition-all cursor-pointer {minPriority === opt.id
+            class="rounded-xl border p-2.5 text-left transition-all cursor-pointer {minPriority ===
+            opt.id
               ? 'bg-amber-500/15 border-amber-500/45 text-amber-100'
               : 'bg-[#101013] border-white/[0.07] text-zinc-400 hover:text-zinc-200 hover:border-white/[0.15]'}"
           >
@@ -351,7 +370,9 @@
           bind:value={cashThreshold}
           class="w-full accent-emerald-500 cursor-pointer"
         />
-        <p class="text-[10px] text-zinc-500">Alert when cash exceeds {cashThreshold}% of portfolio.</p>
+        <p class="text-[10px] text-zinc-500">
+          Alert when cash exceeds {cashThreshold}% of portfolio.
+        </p>
       </div>
 
       <div class="rounded-xl border border-white/[0.08] bg-[#101013] p-3 space-y-2">
@@ -370,33 +391,51 @@
           bind:value={concThreshold}
           class="w-full accent-sky-500 cursor-pointer"
         />
-        <p class="text-[10px] text-zinc-500">Alert when a single position exceeds {concThreshold}%.</p>
+        <p class="text-[10px] text-zinc-500">
+          Alert when a single position exceeds {concThreshold}%.
+        </p>
       </div>
     </div>
 
     <div class="space-y-2 pt-1">
       <div class="text-xs font-semibold text-zinc-200">Trigger Conditions</div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <label class="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#101013] p-3 cursor-pointer hover:border-white/[0.15]">
+        <label
+          class="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#101013] p-3 cursor-pointer hover:border-white/[0.15]"
+        >
           <div class="flex items-center gap-2.5">
             <ShieldAlert class="w-4 h-4 text-rose-400 shrink-0" />
             <div>
               <div class="text-xs font-medium text-zinc-200">Veto & Restriction Conflicts</div>
-              <div class="text-[10px] text-zinc-500">Trigger when a holding violates Second Brain vetoes.</div>
+              <div class="text-[10px] text-zinc-500">
+                Trigger when a holding violates Second Brain vetoes.
+              </div>
             </div>
           </div>
-          <input type="checkbox" bind:checked={vetoConflict} class="accent-emerald-500 h-4 w-4 cursor-pointer" />
+          <input
+            type="checkbox"
+            bind:checked={vetoConflict}
+            class="accent-emerald-500 h-4 w-4 cursor-pointer"
+          />
         </label>
 
-        <label class="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#101013] p-3 cursor-pointer hover:border-white/[0.15]">
+        <label
+          class="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#101013] p-3 cursor-pointer hover:border-white/[0.15]"
+        >
           <div class="flex items-center gap-2.5">
             <Newspaper class="w-4 h-4 text-violet-400 shrink-0" />
             <div>
               <div class="text-xs font-medium text-zinc-200">Market News Impact</div>
-              <div class="text-[10px] text-zinc-500">Trigger when breaking news matches a client's top holding.</div>
+              <div class="text-[10px] text-zinc-500">
+                Trigger when breaking news matches a client's top holding.
+              </div>
             </div>
           </div>
-          <input type="checkbox" bind:checked={newsMatch} class="accent-emerald-500 h-4 w-4 cursor-pointer" />
+          <input
+            type="checkbox"
+            bind:checked={newsMatch}
+            class="accent-emerald-500 h-4 w-4 cursor-pointer"
+          />
         </label>
       </div>
     </div>
@@ -405,14 +444,20 @@
     <div class="rounded-xl border border-white/[0.08] bg-[#101013] p-3.5 space-y-3">
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
-          <div class="h-8 w-8 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center shrink-0">
+          <div
+            class="h-8 w-8 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center shrink-0"
+          >
             <Send class="w-4 h-4 text-sky-400" />
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <span class="text-xs font-semibold text-zinc-100">Telegram Alerts & Instant Views</span>
+              <span class="text-xs font-semibold text-zinc-100">
+                Telegram Alerts & Instant Views
+              </span>
               {#if pairedChats.length > 0}
-                <span class="px-1.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[9px] font-semibold">
+                <span
+                  class="px-1.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[9px] font-semibold"
+                >
                   Connected
                 </span>
               {/if}
@@ -444,15 +489,23 @@
       </div>
 
       {#if !telegramConfiguredOnServer}
-        <div class="rounded-lg bg-amber-500/10 border border-amber-500/25 px-3 py-2 text-[11px] text-amber-200">
-          Official Staggi Telegram Bot is not configured on the MCP server yet (set <code class="font-mono">TELEGRAM_BOT_TOKEN</code> on the server).
+        <div
+          class="rounded-lg bg-amber-500/10 border border-amber-500/25 px-3 py-2 text-[11px] text-amber-200"
+        >
+          Official Staggi Telegram Bot is not configured on the MCP server yet (set <code
+            class="font-mono"
+          >
+            TELEGRAM_BOT_TOKEN
+          </code> on the server).
         </div>
       {/if}
 
       {#if pairedChats.length > 0}
         <div class="space-y-1.5">
           {#each pairedChats as chat (chat.chat_id)}
-            <div class="flex items-center justify-between gap-2 rounded-lg border border-white/[0.07] bg-[#16161a] px-3 py-2 text-xs">
+            <div
+              class="flex items-center justify-between gap-2 rounded-lg border border-white/[0.07] bg-[#16161a] px-3 py-2 text-xs"
+            >
               <div class="min-w-0">
                 <span class="font-medium text-zinc-100">
                   {chat.first_name || chat.username || "Paired Telegram"}
@@ -516,7 +569,8 @@
       <div class="flex items-center justify-between gap-2 pt-0.5">
         <span class="text-[10px] text-zinc-500">
           {#if telegramBotUsername}
-            Bot: <span class="text-zinc-300 font-mono">@{telegramBotUsername}</span> • Whitelisted automatically on Start.
+            Bot: <span class="text-zinc-300 font-mono">@{telegramBotUsername}</span> • Whitelisted automatically
+            on Start.
           {:else}
             1-click pairing links your Telegram account automatically with no manual tokens.
           {/if}
@@ -556,7 +610,9 @@
           if (ok) {
             toastStore.success("Test notification sent to OS Notification Center.");
           } else {
-            toastStore.warning("OS notification permission not granted. Check System Settings -> Notifications.");
+            toastStore.warning(
+              "OS notification permission not granted. Check System Settings -> Notifications."
+            );
           }
         }}
         class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-zinc-200 font-medium text-xs transition-colors cursor-pointer"

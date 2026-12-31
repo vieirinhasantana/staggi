@@ -5,15 +5,9 @@
     Landmark,
     ShieldCheck,
     Globe,
-    FileText,
     Sparkles,
     Check,
     Copy,
-    Tag,
-    Building2,
-    Calendar,
-    Coins,
-    Percent,
     TrendingUp,
   } from "@lucide/svelte";
 
@@ -44,8 +38,14 @@
   });
 
   let isBond = $derived.by(() => {
-    const text = `${data.assetClass || ""} ${data.name || ""} ${data.assetType || ""}`.toLowerCase();
-    return text.includes("bond") || text.includes("renda fixa") || text.includes("dívida") || text.includes("divida");
+    const text =
+      `${data.assetClass || ""} ${data.name || ""} ${data.assetType || ""}`.toLowerCase();
+    return (
+      text.includes("bond") ||
+      text.includes("renda fixa") ||
+      text.includes("dívida") ||
+      text.includes("divida")
+    );
   });
 </script>
 
@@ -158,7 +158,7 @@
         <div class="text-right">
           <span class="text-[10px] text-zinc-400 uppercase block">Recent Change</span>
           <span
-            class="text-xs sm:text-sm font-bold  px-2 py-0.5 rounded-md {data.change.startsWith('-')
+            class="text-xs sm:text-sm font-bold px-2 py-0.5 rounded-md {data.change.startsWith('-')
               ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
               : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'}"
           >
@@ -193,7 +193,8 @@
       <ShieldCheck class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
       <div>
         <strong class="text-emerald-200 font-semibold">Offshore Tax Efficiency (UCITS):</strong>
-        European-domiciled structures (Luxembourg/Ireland) are exempt from US Estate Tax ($60,000 IRS threshold) and offer withholding tax advantages on dividends for non-US investors.
+        European-domiciled structures (Luxembourg/Ireland) are exempt from US Estate Tax ($60,000 IRS
+        threshold) and offer withholding tax advantages on dividends for non-US investors.
       </div>
     </div>
   {/if}
@@ -212,11 +213,15 @@
     </div>
   {/if}
 
-  <div class="flex items-center justify-between pt-2 border-t border-white/[0.06] text-[10px] text-zinc-400 flex-wrap gap-2">
+  <div
+    class="flex items-center justify-between pt-2 border-t border-white/[0.06] text-[10px] text-zinc-400 flex-wrap gap-2"
+  >
     <div class="flex items-center gap-1.5">
       <ShieldCheck class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
       <span class="text-zinc-400">Audited Source:</span>
-      <span class="text-zinc-200 font-medium">{data.mcpSource || "FinanceDatabase Global Directory (300k+ Assets)"} • Official Registry</span>
+      <span class="text-zinc-200 font-medium">
+        {data.mcpSource || "FinanceDatabase Global Directory (300k+ Assets)"} • Official Registry
+      </span>
     </div>
     <span class="text-zinc-500">Multi-Asset Factsheet</span>
   </div>

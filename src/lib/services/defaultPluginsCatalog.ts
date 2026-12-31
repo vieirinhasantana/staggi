@@ -13,20 +13,26 @@ export const DEFAULT_OAUTH_REDIRECT_URI =
   "http://127.0.0.1:18420/oauth/callback";
 
 export const DEFAULT_MCPS: McpServerItem[] = [
-  { 
-    id: "mcp-yahoo", 
-    name: "mcp-yahoo-finance", 
-    type: "Market Data MCP", 
-    transport: "builtin (Native MCP)", 
-    endpoint: "builtin://yahoo-finance", 
-    active: true, 
+  {
+    id: "mcp-yahoo",
+    name: "mcp-yahoo-finance",
+    type: "Market Data MCP",
+    transport: "builtin (Native MCP)",
+    endpoint: "builtin://yahoo-finance",
+    active: true,
     desc: "Real-time quotes, multiples (P/E, P/B), volume, historical prices and dividends via MCP",
     tools: [
-      { name: "get_stock_quote", description: "Real-time quotes and fundamentals (price, multiples, volume)" },
-      { name: "get_historical_dividends", description: "Historical dividend & JCP payments by ticker" },
-      { name: "get_market_news", description: "Market news and sentiment analysis" }
-    ]
-  }
+      {
+        name: "get_stock_quote",
+        description: "Real-time quotes and fundamentals (price, multiples, volume)",
+      },
+      {
+        name: "get_historical_dividends",
+        description: "Historical dividend & JCP payments by ticker",
+      },
+      { name: "get_market_news", description: "Market news and sentiment analysis" },
+    ],
+  },
 ];
 
 export const DEFAULT_SKILLS: SkillDefinition[] = [
@@ -36,8 +42,9 @@ export const DEFAULT_SKILLS: SkillDefinition[] = [
     slug: "today",
     mcpDependency: "staggi-portfolio / Market Intelligence",
     active: true,
-    description: "Morning advisor dashboard: priority clients to contact, market summary, and upcoming events.",
-    systemPrompt: ""
+    description:
+      "Morning advisor dashboard: priority clients to contact, market summary, and upcoming events.",
+    systemPrompt: "",
   },
   {
     id: "skill-overview",
@@ -45,8 +52,9 @@ export const DEFAULT_SKILLS: SkillDefinition[] = [
     slug: "overview",
     mcpDependency: "Market Intelligence",
     active: true,
-    description: "Opens an inline summary of market regime, advisor priorities, news, and macro drivers.",
-    systemPrompt: ""
+    description:
+      "Opens an inline summary of market regime, advisor priorities, news, and macro drivers.",
+    systemPrompt: "",
   },
   {
     id: "skill-markets",
@@ -55,7 +63,7 @@ export const DEFAULT_SKILLS: SkillDefinition[] = [
     mcpDependency: "Market Intelligence",
     active: true,
     description: "Opens an inline watchlist with live quotes and historical price/candle charts.",
-    systemPrompt: ""
+    systemPrompt: "",
   },
   {
     id: "skill-portfolios",
@@ -63,8 +71,9 @@ export const DEFAULT_SKILLS: SkillDefinition[] = [
     slug: "portfolios",
     mcpDependency: "staggi-portfolio",
     active: true,
-    description: "Opens inline client portfolios with allocations, holdings, and analysis checklist.",
-    systemPrompt: ""
+    description:
+      "Opens inline client portfolios with allocations, holdings, and analysis checklist.",
+    systemPrompt: "",
   },
   {
     id: "skill-research",
@@ -73,7 +82,7 @@ export const DEFAULT_SKILLS: SkillDefinition[] = [
     mcpDependency: "Market Intelligence",
     active: true,
     description: "Opens inline market news stories, macro drivers, and economic calendar.",
-    systemPrompt: ""
+    systemPrompt: "",
   },
   {
     id: "skill-pitchbook",
@@ -81,7 +90,8 @@ export const DEFAULT_SKILLS: SkillDefinition[] = [
     slug: "pitchbook",
     mcpDependency: "Yahoo Finance / MCP",
     active: true,
-    description: "Builds a client-ready One-Pager investment thesis (Core Thesis, Moat, Catalysts, Risks & Multiples).",
+    description:
+      "Builds a client-ready One-Pager investment thesis (Core Thesis, Moat, Catalysts, Risks & Multiples).",
     systemPrompt: `DIRETIVA DA SKILL /pitchbook — ONE-PAGER INSTITUCIONAL:
 Quando o usuário acionar /pitchbook ou solicitar um pitchbook/one-pager para um ativo ou carteira:
 1. Estruture a resposta estritamente no padrão executivo de One-Pager de Investment Banking / Wealth Management:
@@ -91,7 +101,7 @@ Quando o usuário acionar /pitchbook ou solicitar um pitchbook/one-pager para um
    - **Principais Riscos & Sensibilidade**: Riscos regulatórios, cambiais, de commodities ou de execução operacional.
    - **Métricas de Valuation & Múltiplos**: Tabela concisa com P/L, EV/EBITDA, P/VP, ROE e Dividend Yield atual vs. histórico.
    - **Veredito Fiduciário**: Alocação recomendada (Sobreponderar / Neutro / Subponderar) e perfil de investidor indicado (Conservador, Moderado ou Agressivo).
-2. Mantenha linguagem matemática, formal e concisa sem prolixidade.`
+2. Mantenha linguagem matemática, formal e concisa sem prolixidade.`,
   },
   {
     id: "skill-portfolio-news",
@@ -99,14 +109,15 @@ Quando o usuário acionar /pitchbook ou solicitar um pitchbook/one-pager para um
     slug: "news",
     mcpDependency: "staggi-portfolio / Market",
     active: true,
-    description: "Fetches news matched to your client book or a specific client with impacted holdings and full article links.",
+    description:
+      "Fetches news matched to your client book or a specific client with impacted holdings and full article links.",
     systemPrompt: `SKILL DIRECTIVE /news — CLIENT & PORTFOLIO NEWS BRIEF:
 When the user invokes /news or /news <client_name_or_account>:
 1. ALWAYS call 'get_client_news_brief(client_id=<client if provided else null>, limit=8)'.
 2. Present each relevant story cleanly in English (or the user's language) with:
    - **Headline** + clickable full-article link: \`[Read full article](url)\` (when \`url\` is present)
    - **Matched Tickers & Book Impact**: list \`matched_tickers\`, \`affected_clients_count\`, and \`affected_clients\` (or client's holding exposure)
-   - **Suggested Action**: 1 concise sentence on whether to monitor, rebalance, or notify the client.`
+   - **Suggested Action**: 1 concise sentence on whether to monitor, rebalance, or notify the client.`,
   },
   {
     id: "skill-meeting",
@@ -114,7 +125,8 @@ When the user invokes /news or /news <client_name_or_account>:
     slug: "meeting",
     mcpDependency: "staggi-portfolio / Meetings",
     active: true,
-    description: "Transcribes live or recorded meetings locally (Parakeet TDT v3 + speaker diarization) and extracts minutes and action items.",
+    description:
+      "Transcribes live or recorded meetings locally (Parakeet TDT v3 + speaker diarization) and extracts minutes and action items.",
     systemPrompt: `DIRETIVA DA SKILL /meeting — ATA, TASKS POR PESSOA & MEMÓRIA FIDUCIÁRIA DE REUNIÃO:
 Quando o usuário acionar /meeting ou solicitar escutar, gravar, processar ou converter reuniões/áudios em tasks:
 1. CAPTURA DUPLA NATIVA & TRANSCRIÇÃO LOCAL (PARAKEET TDT v3 + SORTFORMER):
@@ -134,7 +146,7 @@ Quando o usuário acionar /meeting ou solicitar escutar, gravar, processar ou co
      * **Sentimento de Risco & Vetos**: ativos ou setores explicitamente vetados na fala (se houver).
 4. CONSULTA HISTÓRICA & BUSCA SEMÂNTICA:
    - Use 'search_client_meeting_memory(client_id, query)' para buscar o que foi acordado em reuniões anteriores via pgvector.
-   - Use 'list_client_meeting_history(client_id)' ou 'get_client_meeting_detail(meeting_id)' para atas anteriores.`
+   - Use 'list_client_meeting_history(client_id)' ou 'get_client_meeting_detail(meeting_id)' para atas anteriores.`,
   },
   {
     id: "skill-trade-basket",
@@ -142,7 +154,8 @@ Quando o usuário acionar /meeting ou solicitar escutar, gravar, processar ou co
     slug: "proposal",
     mcpDependency: "staggi-portfolio / Trade Ideas",
     active: true,
-    description: "Builds custom client trade proposals: buys only, sells only, pair rotations, or multi-asset baskets with suitability checks.",
+    description:
+      "Builds custom client trade proposals: buys only, sells only, pair rotations, or multi-asset baskets with suitability checks.",
     systemPrompt: `DIRETIVA DA SKILL /proposal — CESTA DE TRADE IDEAS & PROPOSTA DE INVESTIMENTO:
 Quando o usuário acionar /proposal ou solicitar envio/montagem de trade ideas para um cliente:
 1. TOTAL FLEXIBILIDADE DE COMPOSIÇÃO:
@@ -158,7 +171,7 @@ Quando o usuário acionar /proposal ou solicitar envio/montagem de trade ideas p
      * Para rotação par: envie 'current_asset_ticker="PETR4"' com 'ticker="PRIO3"'.
      * O e-mail calcula automaticamente os volumes consolidados de compra, venda e o saldo líquido em caixa.
 3. CONFERÊNCIA DE SUITABILITY & VETOS:
-   - Antes de ofertar, consulte 'check_investment_suitability(client_id, ticker=...)' ou as preferências do cliente para garantir que nenhum ativo ofertado está na lista de vetos da ata de reuniões do cliente.`
+   - Antes de ofertar, consulte 'check_investment_suitability(client_id, ticker=...)' ou as preferências do cliente para garantir que nenhum ativo ofertado está na lista de vetos da ata de reuniões do cliente.`,
   },
   {
     id: "skill-quant-lookthrough",
@@ -166,7 +179,8 @@ Quando o usuário acionar /proposal ou solicitar envio/montagem de trade ideas p
     slug: "quant",
     mcpDependency: "staggi-portfolio / Quant & Look-Through",
     active: true,
-    description: "Inspects fund/ETF look-through holdings (overlap & compliance), Markowitz Efficient Frontier, asset risk metrics, and XIRR/YoC.",
+    description:
+      "Inspects fund/ETF look-through holdings (overlap & compliance), Markowitz Efficient Frontier, asset risk metrics, and XIRR/YoC.",
     systemPrompt: `DIRETIVA DA SKILL /quant — ANÁLISE QUANTITATIVA, FRONTEIRA EFICIENTE, TRADES & LOOK-THROUGH:
 Quando o usuário acionar /quant ou perguntar sobre enquadramento real de fundos, dupla exposição/concentração, fronteira eficiente, métricas isoladas de ativo ou retorno de trades com dividendos:
 1. ENQUADRAMENTO REAL POR LOOK-THROUGH & DUPLA EXPOSIÇÃO:
@@ -178,7 +192,6 @@ Quando o usuário acionar /quant ou perguntar sobre enquadramento real de fundos
    - Para otimização de carteira/cesta: acione 'compute_efficient_frontier' e inclua o bloco JSON retornado dentro de \`\`\`staggi-frontier ... \`\`\` para renderizar o Gráfico Interativo da Fronteira Eficiente.
    - Para métricas isoladas de um ativo (e não da carteira): acione 'get_asset_quant_metrics(ticker, period)' apresentando Volatilidade, Sharpe, Sortino, Drawdown, Beta, Dividend Yield e Cone P10/P50/P90.
 3. GANHOS DE TRADES, DIVIDENDOS, YIELD ON COST & XIRR:
-   - Acione 'calculate_trade_and_dividend_metrics' (para trades reais da conta ou simulação hipotética) e inclua o bloco JSON retornado dentro de \`\`\`staggi-trade-perf ... \`\`\` para renderizar o Card Executivo de Performance & Proventos.`
-  }
+   - Acione 'calculate_trade_and_dividend_metrics' (para trades reais da conta ou simulação hipotética) e inclua o bloco JSON retornado dentro de \`\`\`staggi-trade-perf ... \`\`\` para renderizar o Card Executivo de Performance & Proventos.`,
+  },
 ];
-

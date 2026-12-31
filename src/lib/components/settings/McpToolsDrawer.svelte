@@ -65,9 +65,7 @@
     try {
       const args: Record<string, unknown> =
         TEST_TOOL_ARGS[toolName] ??
-        (toolName === "get_stock_quote" ||
-        toolName.includes("quote") ||
-        toolName.includes("price")
+        (toolName === "get_stock_quote" || toolName.includes("quote") || toolName.includes("price")
           ? { symbol: "PETR4.SA" }
           : {});
 
@@ -106,9 +104,7 @@
               disabled={executingToolName === tool.name}
               class="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[10px] cursor-pointer transition-colors disabled:opacity-40"
             >
-              <Play
-                class="w-2.5 h-2.5 {executingToolName === tool.name ? 'animate-spin' : ''}"
-              />
+              <Play class="w-2.5 h-2.5 {executingToolName === tool.name ? 'animate-spin' : ''}" />
               <span>{executingToolName === tool.name ? "Running..." : "Test"}</span>
             </button>
           </div>
@@ -134,8 +130,7 @@
                 </button>
               </div>
               <pre
-                class="max-h-48 overflow-y-auto whitespace-pre-wrap leading-relaxed text-zinc-300 custom-scrollbar"
-              >{toolExecutionResult.resultText}</pre>
+                class="max-h-48 overflow-y-auto whitespace-pre-wrap leading-relaxed text-zinc-300 custom-scrollbar">{toolExecutionResult.resultText}</pre>
             </div>
           {/if}
         </div>

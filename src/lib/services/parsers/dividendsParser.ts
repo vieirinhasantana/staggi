@@ -1,20 +1,24 @@
-import type { ParsedAssetDividends, DividendPayoutItem, AnnualDyHistoryItem } from '$lib/types';
+import type { ParsedAssetDividends, DividendPayoutItem, AnnualDyHistoryItem } from "$lib/types";
 
 export function parseAssetDividends(rawText: string): ParsedAssetDividends | null {
   if (!rawText) return null;
 
-  const hasDividendsKeywords = 
+  const hasDividendsKeywords =
     /proventos?\s+(?:declarados|pagos|recentes)/i.test(rawText) ||
     /hist[óo]rico\s+de\s+proventos/i.test(rawText) ||
     /dividend\s*yield\s*\((?:dy\))?\s*hist[óo]rico/i.test(rawText) ||
-    (rawText.includes("JCP") && rawText.includes("Data Ex") && (rawText.includes("Dividendo") || rawText.includes("Div.")));
+    (rawText.includes("JCP") &&
+      rawText.includes("Data Ex") &&
+      (rawText.includes("Dividendo") || rawText.includes("Div.")));
 
   if (!hasDividendsKeywords) return null;
 
   let ticker = "";
   let companyName = "";
 
-  const companyTickerMatch = rawText.match(/(?:Para\s+o|sobre\s+(?:o|a)?)\s*([A-Za-zÀ-ÿ0-9\s]+?)\s*\(([A-Z0-9.]{1,8})\)/i);
+  const companyTickerMatch = rawText.match(
+    /(?:Para\s+o|sobre\s+(?:o|a)?)\s*([A-Za-zÀ-ÿ0-9\s]+?)\s*\(([A-Z0-9.]{1,8})\)/i
+  );
   if (companyTickerMatch) {
     companyName = companyTickerMatch[1].trim();
     ticker = companyTickerMatch[2].trim();
@@ -28,14 +32,22 @@ export function parseAssetDividends(rawText: string): ParsedAssetDividends | nul
 
   if (!ticker) return null;
 
-  const lines = rawText.split("\n").map(l => l.trim()).filter(Boolean);
+  const lines = rawText
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
   if (lines.length < 3) return null;
 
   let intro = "";
   const firstLine = lines[0];
   if (!firstLine.includes("\t") && !firstLine.includes("|") && firstLine.length > 20) {
     intro = firstLine;
-    if (lines.length > 1 && !lines[1].includes("\t") && !lines[1].includes("|") && !lines[1].includes("Proventos Declarados")) {
+    if (
+      lines.length > 1 &&
+      !lines[1].includes("\t") &&
+      !lines[1].includes("|") &&
+      !lines[1].includes("Proventos Declarados")
+    ) {
       intro += " " + lines[1];
     }
   }
@@ -46,11 +58,17 @@ export function parseAssetDividends(rawText: string): ParsedAssetDividends | nul
   let footer: string | undefined;
 
   for (const line of lines) {
-    if (line.includes("Proventos Declarados") || (line.includes("Tipo") && (line.includes("Valor") || line.includes("Data")))) {
+    if (
+      line.includes("Proventos Declarados") ||
+      (line.includes("Tipo") && (line.includes("Valor") || line.includes("Data")))
+    ) {
       mode = "payouts";
       continue;
     }
-    if (line.includes("Dividend Yield (DY)") || (line.includes("Ano") && (line.includes("Dividendos Totais") || line.includes("DY")))) {
+    if (
+      line.includes("Dividend Yield (DY)") ||
+      (line.includes("Ano") && (line.includes("Dividendos Totais") || line.includes("DY")))
+    ) {
       mode = "history";
       continue;
     }
@@ -62,11 +80,14 @@ export function parseAssetDividends(rawText: string): ParsedAssetDividends | nul
 
     let parts: string[];
     if (line.includes("\t")) {
-      parts = line.split("\t").map(p => p.trim());
+      parts = line.split("\t").map((p) => p.trim());
     } else if (line.includes("|")) {
-      parts = line.split("|").map(p => p.trim()).filter(Boolean);
+      parts = line
+        .split("|")
+        .map((p) => p.trim())
+        .filter(Boolean);
     } else {
-      parts = line.split(/\s{2,}/).map(p => p.trim());
+      parts = line.split(/\s{2,}/).map((p) => p.trim());
     }
 
     if (mode === "payouts" && parts.length >= 3) {
@@ -81,7 +102,7 @@ export function parseAssetDividends(rawText: string): ParsedAssetDividends | nul
         type: isJcp ? "JCP" : "Dividendo",
         value: parts[1].startsWith("R$") ? parts[1] : `R$ ${parts[1]}`,
         exDate: parts[2] || "-",
-        payDate: parts[3] || parts[2] || "-"
+        payDate: parts[3] || parts[2] || "-",
       });
     } else if (mode === "history" && parts.length >= 3) {
       const col0 = parts[0].toLowerCase();
@@ -93,7 +114,11 @@ export function parseAssetDividends(rawText: string): ParsedAssetDividends | nul
         year: parts[0],
         totalPaid: parts[1].startsWith("R$") ? parts[1] : `R$ ${parts[1]}`,
         avgPrice: parts[2].startsWith("R$") || parts[2] === "N/D" ? parts[2] : `R$ ${parts[2]}`,
-        dy: parts[3] ? (parts[3].endsWith("%") || parts[3] === "N/D" ? parts[3] : `${parts[3]}%`) : "N/D"
+        dy: parts[3]
+          ? parts[3].endsWith("%") || parts[3] === "N/D"
+            ? parts[3]
+            : `${parts[3]}%`
+          : "N/D",
       });
     }
   }
@@ -108,7 +133,6 @@ export function parseAssetDividends(rawText: string): ParsedAssetDividends | nul
     intro: intro || "Histórico consolidado de proventos distribuídos e evolução de Dividend Yield.",
     payouts,
     annualHistory,
-    footer
+    footer,
   };
 }
-

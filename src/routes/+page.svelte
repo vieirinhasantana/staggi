@@ -1,29 +1,21 @@
 <script lang="ts">
   import SpotlightBar from "$lib/components/SpotlightBar.svelte";
   import ChatMessageItem from "$lib/components/ChatMessageItem.svelte";
-  import SettingsModal from "$lib/components/SettingsModal.svelte";
-  import ChatHistoryDrawer from "$lib/components/ChatHistoryDrawer.svelte";
-  import ActionConfirmModal from "$lib/components/workspace/ActionConfirmModal.svelte";
   import { marketWorkspaceService } from "$lib/services/marketWorkspaceService.svelte";
   import { workflowService } from "$lib/services/workflowService.svelte";
   import { pluginsStore } from "$lib/services/pluginsState.svelte";
   import { createIdempotencyKey, getActionDefinition } from "$lib/services/actionRegistry";
   import { toastStore } from "$lib/services/toastService.svelte";
-  import type {
-    AdvisorReviewItem,
-    AvailableAction,
-    WorkspaceDestination,
-  } from "$lib/types";
+  import type { AdvisorReviewItem, AvailableAction, WorkspaceDestination } from "$lib/types";
   import { queryGemini, type ChatHistoryTurn } from "$lib/services/geminiService";
-  import { 
-    loadAllSessions, 
-    saveAllSessions, 
-    getActiveSessionId, 
-    setActiveSessionId, 
-    createNewSession, 
-    persistSessionMessages, 
+  import {
+    loadAllSessions,
+    getActiveSessionId,
+    setActiveSessionId,
+    createNewSession,
+    persistSessionMessages,
     deleteChatSession,
-    clearAllSessions
+    clearAllSessions,
   } from "$lib/services/chatSessionService";
   import type { ChatMessage, ChatSession, AttachedFile } from "$lib/types";
   import { buildPromptWithAttachments } from "$lib/services/fileAttachmentService";
@@ -33,31 +25,22 @@
   import { renderMarkdown } from "$lib/services/formatMessage";
   import { t } from "$lib/i18n";
   import { onMount } from "svelte";
-  import { fly, fade } from "svelte/transition";
-  import { cubicOut } from "svelte/easing";
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
   import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
   import { startThresholdWindowDrag } from "$lib/utils/windowDrag";
-  import { 
-    Plus, 
-    History, 
-    ChevronDown, 
-    MessageSquare, 
-    Trash2, 
+  import {
+    Plus,
+    History,
+    ChevronDown,
     Check,
     ChevronsUp,
     Pencil,
     X,
-    Calendar,
-    CheckCircle2,
-    AlertTriangle,
-    Eye,
     Clock,
     Copy,
     Send,
-    Play,
-    RefreshCw
+    RefreshCw,
   } from "@lucide/svelte";
 
   let pendingConfirmAction = $state<{ action: AvailableAction; label: string } | null>(null);
@@ -88,9 +71,10 @@
       }
       case "asset.analyze":
       case "assistant.ask_with_context": {
-        const prompt = key === "asset.analyze"
-          ? `Analyze the asset ${contextLabel || id} focusing on fundamentals, macro drivers, and risks.`
-          : `Explain the context and impact of ${contextLabel || id} for client portfolios.`;
+        const prompt =
+          key === "asset.analyze"
+            ? `Analyze the asset ${contextLabel || id} focusing on fundamentals, macro drivers, and risks.`
+            : `Explain the context and impact of ${contextLabel || id} for client portfolios.`;
         await handleSend(prompt);
         break;
       }
@@ -185,13 +169,20 @@
   let messageQueue = $state<QueuedMessage[]>([]);
   let showQueuePopover = $state(false);
   let draftSeq = 0;
-  let spotlightDraft = $state<{ text: string; attachments?: AttachedFile[]; seq: number } | null>(null);
+  let spotlightDraft = $state<{ text: string; attachments?: AttachedFile[]; seq: number } | null>(
+    null
+  );
 
   function handleStopExecution() {
     if (activeAbortController) {
       activeAbortController.abort();
     }
-    toastStore.info("Execution stopped", messageQueue.length > 0 ? "Stopped current run. Advancing to next queued message." : "Current run stopped.");
+    toastStore.info(
+      "Execution stopped",
+      messageQueue.length > 0
+        ? "Stopped current run. Advancing to next queued message."
+        : "Current run stopped."
+    );
   }
 
   function moveQueueItemToFront(index: number) {
@@ -203,7 +194,7 @@
   }
 
   function removeQueueItem(id: string) {
-    messageQueue = messageQueue.filter(q => q.id !== id);
+    messageQueue = messageQueue.filter((q) => q.id !== id);
     if (messageQueue.length === 0) {
       showQueuePopover = false;
     }
@@ -221,7 +212,7 @@
   }
 
   function handleMessageFeedback(messageId: string, rating: "up" | "down" | null, reason?: string) {
-    messages = messages.map(m => {
+    messages = messages.map((m) => {
       if (m.id !== messageId) return m;
       const nextMeta = { ...(m.metadata || {}) };
       if (rating) {
@@ -239,7 +230,7 @@
   }
 
   async function handleEditAndRerun(messageId: string, newText: string) {
-    const idx = messages.findIndex(m => m.id === messageId);
+    const idx = messages.findIndex((m) => m.id === messageId);
     if (idx === -1) return;
     const originalAttachments = messages[idx].attachments;
 
@@ -254,13 +245,9 @@
     await executePrompt(newText, originalAttachments);
   }
 
-  let currentSession = $derived(
-    sessions.find(s => s.id === currentSessionId) || null
-  );
+  let currentSession = $derived(sessions.find((s) => s.id === currentSessionId) || null);
 
-  let currentSessionTitle = $derived(
-    currentSession?.title || t("chat.activeSession")
-  );
+  let currentSessionTitle = $derived(currentSession?.title || t("chat.activeSession"));
 
   function scrollToTop() {
     requestAnimationFrame(() => {
@@ -284,7 +271,7 @@
         ...messageQueue,
         {
           id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          text: trimmed || `Analysis of ${attachments?.map(a => a.name).join(", ")}`,
+          text: trimmed || `Analysis of ${attachments?.map((a) => a.name).join(", ")}`,
           attachments: attachments && attachments.length > 0 ? attachments : undefined,
         },
       ];
@@ -303,16 +290,18 @@
       currentSessionId = newSession.id;
     }
 
-    const displayText = trimmed || (attachments && attachments.length > 0
-      ? `Analysis of ${attachments.map(a => a.name).join(", ")}`
-      : "");
+    const displayText =
+      trimmed ||
+      (attachments && attachments.length > 0
+        ? `Analysis of ${attachments.map((a) => a.name).join(", ")}`
+        : "");
 
     const userMessage: ChatMessage = {
       id: String(Date.now()),
       sender: "user",
       text: displayText,
       time: new Date().toLocaleTimeString().slice(0, 5),
-      attachments: attachments && attachments.length > 0 ? attachments : undefined
+      attachments: attachments && attachments.length > 0 ? attachments : undefined,
     };
 
     // Instant inline workspace views triggered via /overview, /markets, /portfolios, /research
@@ -363,7 +352,8 @@
       status: "running" as const,
       completed_steps: Math.max(0, steps.length - 1),
       total_steps: steps.length,
-      progress_percent: steps.length > 1 ? Math.round(((steps.length - 1) / steps.length) * 100) : 0,
+      progress_percent:
+        steps.length > 1 ? Math.round(((steps.length - 1) / steps.length) * 100) : 0,
       steps: steps.map((label, idx) => ({
         step_id: `step:${idx + 1}`,
         step_key: label,
@@ -394,39 +384,57 @@
     activeAbortController = controller;
     try {
       const historyTurns: ChatHistoryTurn[] = messages
-        .filter(m => !m.isLoading && m.id !== pendingBotId && m.text.trim().length > 0)
+        .filter((m) => !m.isLoading && m.id !== pendingBotId && m.text.trim().length > 0)
         .slice(0, 10)
         .reverse()
-        .map(m => ({
+        .map((m) => ({
           role: m.sender === "user" ? ("user" as const) : ("model" as const),
-          text: m.text
+          text: m.text,
         }));
 
       const onProgress = (statusText: string) => {
         if (controller.signal.aborted) return;
         const cleanStatus = statusText.trim();
-        const isGeneric = /^(consulting data sources|thinking|planning|connecting)/i.test(cleanStatus);
-        if (cleanStatus && !isGeneric && realProgressSteps[realProgressSteps.length - 1] !== cleanStatus) {
+        const isGeneric = /^(consulting data sources|thinking|planning|connecting)/i.test(
+          cleanStatus
+        );
+        if (
+          cleanStatus &&
+          !isGeneric &&
+          realProgressSteps[realProgressSteps.length - 1] !== cleanStatus
+        ) {
           realProgressSteps.push(cleanStatus);
         }
-        messages = messages.map(m =>
+        messages = messages.map((m) =>
           m.id === pendingBotId
             ? {
                 ...m,
                 text: isGeneric && realProgressSteps.length === 0 ? "Thinking..." : cleanStatus,
-                ...(realProgressSteps.length >= 2 ? { analysisRun: buildLiveRun(realProgressSteps) } : {}),
+                ...(realProgressSteps.length >= 2
+                  ? { analysisRun: buildLiveRun(realProgressSteps) }
+                  : {}),
               }
             : m
         );
       };
 
-      const finalPromptToAi = attachments && attachments.length > 0
-        ? buildPromptWithAttachments(trimmed, attachments)
-        : trimmed;
+      const finalPromptToAi =
+        attachments && attachments.length > 0
+          ? buildPromptWithAttachments(trimmed, attachments)
+          : trimmed;
 
-      const isPdfExplicitlyRequested = /(?:\b(?:pdf|download\s+pdf|baixar\s+pdf|gerar\s+pdf|exportar\s+pdf|export\s+pdf|salvar\s+pdf|save\s+pdf)\b)|(?:(?:\b(?:download|baixar|gerar|exportar|export|salvar|save)\b).{0,20}\b(?:pdf|relat[oó]rio|report)\b)/i.test(trimmed);
+      const isPdfExplicitlyRequested =
+        /(?:\b(?:pdf|download\s+pdf|baixar\s+pdf|gerar\s+pdf|exportar\s+pdf|export\s+pdf|salvar\s+pdf|save\s+pdf)\b)|(?:(?:\b(?:download|baixar|gerar|exportar|export|salvar|save)\b).{0,20}\b(?:pdf|relat[oó]rio|report)\b)/i.test(
+          trimmed
+        );
 
-      const geminiResult = await queryGemini(finalPromptToAi, historyTurns, onProgress, undefined, controller.signal);
+      const geminiResult = await queryGemini(
+        finalPromptToAi,
+        historyTurns,
+        onProgress,
+        undefined,
+        controller.signal
+      );
       const fullText = geminiResult.text || "";
 
       const finalBotMessage: ChatMessage = {
@@ -439,13 +447,17 @@
         isStreaming: false,
         metadata: {
           ...(geminiResult.source ? { source: geminiResult.source } : {}),
-          ...(typeof geminiResult.tokensUsed === "number" ? { tokensUsed: geminiResult.tokensUsed } : {}),
-          ...(typeof geminiResult.toolCount === "number" ? { toolCount: geminiResult.toolCount } : {}),
-          isPdfRequested: isPdfExplicitlyRequested
-        }
+          ...(typeof geminiResult.tokensUsed === "number"
+            ? { tokensUsed: geminiResult.tokensUsed }
+            : {}),
+          ...(typeof geminiResult.toolCount === "number"
+            ? { toolCount: geminiResult.toolCount }
+            : {}),
+          isPdfRequested: isPdfExplicitlyRequested,
+        },
       };
 
-      messages = messages.map(m => m.id === pendingBotId ? finalBotMessage : m);
+      messages = messages.map((m) => (m.id === pendingBotId ? finalBotMessage : m));
       sessions = persistSessionMessages(currentSessionId, messages);
       scrollToTop();
     } catch (err: any) {
@@ -453,12 +465,14 @@
       const errorMsg: ChatMessage = {
         id: pendingBotId,
         sender: "staggi",
-        text: wasAborted ? "Execution stopped by user." : `Error processing message: ${err?.message || err}`,
+        text: wasAborted
+          ? "Execution stopped by user."
+          : `Error processing message: ${err?.message || err}`,
         time: new Date().toLocaleTimeString().slice(0, 5),
         type: "text",
-        isLoading: false
+        isLoading: false,
       };
-      messages = messages.map(m => m.id === pendingBotId ? errorMsg : m);
+      messages = messages.map((m) => (m.id === pendingBotId ? errorMsg : m));
       sessions = persistSessionMessages(currentSessionId, messages);
     } finally {
       if (activeAbortController === controller) {
@@ -553,23 +567,27 @@
       if (updaterStore.status === "available") {
         await updaterStore.startDownloadAndInstall();
       }
-    }).then(unlisten => {
-      unlistenUpdates = unlisten;
-    }).catch(() => {});
+    })
+      .then((unlisten) => {
+        unlistenUpdates = unlisten;
+      })
+      .catch(() => {});
 
     let unlistenSpotlight: (() => void) | null = null;
     listen("open-spotlight", () => {
       spotlightFocusSeq += 1;
-    }).then(unlisten => {
-      unlistenSpotlight = unlisten;
-    }).catch(() => {});
+    })
+      .then((unlisten) => {
+        unlistenSpotlight = unlisten;
+      })
+      .catch(() => {});
 
     const savedSessions = loadAllSessions();
     sessions = savedSessions;
 
     const activeId = getActiveSessionId();
     if (activeId) {
-      const found = savedSessions.find(s => s.id === activeId);
+      const found = savedSessions.find((s) => s.id === activeId);
       if (found) {
         currentSessionId = found.id;
         messages = found.messages || [];
@@ -623,7 +641,7 @@
   $effect(() => {
     const expanded = isSettingsOpen || messages.length > 0 || showHistoryDrawer;
     if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
-    const baseH = Math.max(108, Math.min(260, (spotlightWrapEl?.offsetHeight || 110)));
+    const baseH = Math.max(108, Math.min(260, spotlightWrapEl?.offsetHeight || 110));
     const targetH = expanded ? 600 : isSlashMenuOpen ? Math.max(baseH + 280, 380) : baseH;
     getCurrentWindow()
       .setSize(new LogicalSize(800, targetH))
@@ -641,14 +659,20 @@
     : 'bg-[#101014]/[0.96]'} shadow-[inset_0_1px_0_0_rgba(255,255,255,0.14)] p-0 m-0 overflow-hidden select-none"
 >
   {#if isSettingsOpen}
-    <SettingsModal open={isSettingsOpen} initialTab={settingsInitialTab} onClose={() => isSettingsOpen = false} />
+    {#await import("$lib/components/SettingsModal.svelte") then { default: SettingsModal }}
+      <SettingsModal
+        open={isSettingsOpen}
+        initialTab={settingsInitialTab}
+        onClose={() => (isSettingsOpen = false)}
+      />
+    {/await}
   {:else}
     <div bind:this={spotlightWrapEl} class="w-full shrink-0 relative z-30">
       <SpotlightBar
         onSend={handleSend}
         onStop={handleStopExecution}
         onOpenSettings={handleOpenSettings}
-        isGenerating={isGenerating}
+        {isGenerating}
         focusSeq={spotlightFocusSeq}
         draftRequest={spotlightDraft}
         onSlashMenuChange={(open) => (isSlashMenuOpen = open)}
@@ -659,177 +683,206 @@
       <div
         class="w-full flex-1 flex flex-col border-t border-white/[0.08] bg-[#0a0a0d]/25 overflow-hidden relative z-10"
       >
-      <div
-        role="presentation"
-        onmousedown={startThresholdWindowDrag}
-        class="w-full flex items-center justify-between px-4 py-2.5 bg-[#080808]/80 border-b border-white/[0.06] text-[11px] shrink-0 cursor-grab active:cursor-grabbing"
-      >
-        <button
-          type="button"
-          onclick={() => showHistoryDrawer = !showHistoryDrawer}
-          title="Open conversation history panel"
-          class="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-zinc-200 transition-colors cursor-pointer"
+        <div
+          role="presentation"
+          onmousedown={startThresholdWindowDrag}
+          class="w-full flex items-center justify-between px-4 py-2.5 bg-[#080808]/80 border-b border-white/[0.06] text-[11px] shrink-0 cursor-grab active:cursor-grabbing"
         >
-          <History class="w-3.5 h-3.5 text-white/80" />
-          <span class="font-medium max-w-[260px] truncate">{currentSessionTitle}</span>
-          <span class="text-[10px] px-1.5 py-0.2 rounded border border-white/25 text-white">
-            {sessions.length}
-          </span>
-          <ChevronDown class="w-3 h-3 text-zinc-400 transition-transform {showHistoryDrawer ? 'rotate-180' : ''}" />
-        </button>
+          <button
+            type="button"
+            onclick={() => (showHistoryDrawer = !showHistoryDrawer)}
+            title="Open conversation history panel"
+            class="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-zinc-200 transition-colors cursor-pointer"
+          >
+            <History class="w-3.5 h-3.5 text-white/80" />
+            <span class="font-medium max-w-[260px] truncate">{currentSessionTitle}</span>
+            <span class="text-[10px] px-1.5 py-0.2 rounded border border-white/25 text-white">
+              {sessions.length}
+            </span>
+            <ChevronDown
+              class="w-3 h-3 text-zinc-400 transition-transform {showHistoryDrawer
+                ? 'rotate-180'
+                : ''}"
+            />
+          </button>
 
-        <button
-          type="button"
-          onclick={handleNewChat}
-          title="Start new conversation while keeping history saved"
-          class="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-transparent hover:bg-white/[0.08] border border-white/30 text-white font-semibold transition-all cursor-pointer text-[11px]"
-        >
-          <Plus class="w-3.5 h-3.5" />
-          <span>{t("chat.newChat")}</span>
-        </button>
-      </div>
+          <button
+            type="button"
+            onclick={handleNewChat}
+            title="Start new conversation while keeping history saved"
+            class="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-transparent hover:bg-white/[0.08] border border-white/30 text-white font-semibold transition-all cursor-pointer text-[11px]"
+          >
+            <Plus class="w-3.5 h-3.5" />
+            <span>{t("chat.newChat")}</span>
+          </button>
+        </div>
 
-      {#if messageQueue.length > 0}
-        <div class="relative shrink-0 border-b border-white/[0.06] bg-[#0b0b0e] px-4 py-1.5">
-          <div class="flex items-center justify-between gap-2 text-[11px]">
-            <button
-              type="button"
-              onclick={() => (showQueuePopover = !showQueuePopover)}
-              class="flex items-center gap-2 min-w-0 flex-1 text-left text-zinc-300 hover:text-white transition-colors cursor-pointer"
-            >
-              <span class="px-1.5 py-0.5 rounded bg-white/[0.08] text-zinc-200 font-medium text-[10px] shrink-0">
-                {messageQueue.length} queued
-              </span>
-              <span class="truncate text-zinc-400">Next: {messageQueue[0].text}</span>
-              <ChevronDown class="w-3 h-3 text-zinc-500 shrink-0 transition-transform {showQueuePopover ? 'rotate-180' : ''}" />
-            </button>
-            <div class="flex items-center gap-1 shrink-0">
+        {#if messageQueue.length > 0}
+          <div class="relative shrink-0 border-b border-white/[0.06] bg-[#0b0b0e] px-4 py-1.5">
+            <div class="flex items-center justify-between gap-2 text-[11px]">
               <button
                 type="button"
-                onclick={() => editQueuedItemInSpotlight(messageQueue[0])}
-                title="Edit in Spotlight"
-                class="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/[0.08] cursor-pointer"
+                onclick={() => (showQueuePopover = !showQueuePopover)}
+                class="flex items-center gap-2 min-w-0 flex-1 text-left text-zinc-300 hover:text-white transition-colors cursor-pointer"
               >
-                <Pencil class="w-3 h-3" />
+                <span
+                  class="px-1.5 py-0.5 rounded bg-white/[0.08] text-zinc-200 font-medium text-[10px] shrink-0"
+                >
+                  {messageQueue.length} queued
+                </span>
+                <span class="truncate text-zinc-400">Next: {messageQueue[0].text}</span>
+                <ChevronDown
+                  class="w-3 h-3 text-zinc-500 shrink-0 transition-transform {showQueuePopover
+                    ? 'rotate-180'
+                    : ''}"
+                />
               </button>
-              <button
-                type="button"
-                onclick={() => removeQueueItem(messageQueue[0].id)}
-                title="Remove next queued message"
-                class="p-1 rounded text-zinc-400 hover:text-rose-400 hover:bg-white/[0.08] cursor-pointer"
-              >
-                <X class="w-3 h-3" />
-              </button>
-            </div>
-          </div>
-
-          {#if showQueuePopover}
-            <div class="absolute left-3 right-3 top-full mt-1 z-30 rounded-xl border border-white/[0.12] bg-[#141418]/98 p-2 shadow-2xl backdrop-blur-xl space-y-1 max-h-56 overflow-y-auto">
-              <div class="flex items-center justify-between px-1.5 pb-1 border-b border-white/[0.06] text-[10px] text-zinc-500">
-                <span class="uppercase tracking-wider font-medium">Execution Queue ({messageQueue.length})</span>
+              <div class="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
-                  onclick={() => { messageQueue = []; showQueuePopover = false; }}
-                  class="hover:text-rose-300 cursor-pointer"
+                  onclick={() => editQueuedItemInSpotlight(messageQueue[0])}
+                  title="Edit in Spotlight"
+                  class="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/[0.08] cursor-pointer"
                 >
-                  Clear all
+                  <Pencil class="w-3 h-3" />
+                </button>
+                <button
+                  type="button"
+                  onclick={() => removeQueueItem(messageQueue[0].id)}
+                  title="Remove next queued message"
+                  class="p-1 rounded text-zinc-400 hover:text-rose-400 hover:bg-white/[0.08] cursor-pointer"
+                >
+                  <X class="w-3 h-3" />
                 </button>
               </div>
-              {#each messageQueue as qItem, idx (qItem.id)}
-                <div class="group flex items-center gap-2 rounded-lg px-2 py-1 text-xs hover:bg-white/[0.05]">
-                  <span class="text-[10px] font-mono text-zinc-500 shrink-0">{idx + 1}.</span>
-                  <span class="flex-1 min-w-0 truncate text-zinc-200">{qItem.text}</span>
-                  <div class="flex items-center gap-0.5 shrink-0">
-                    {#if idx > 0}
+            </div>
+
+            {#if showQueuePopover}
+              <div
+                class="absolute left-3 right-3 top-full mt-1 z-30 rounded-xl border border-white/[0.12] bg-[#141418]/98 p-2 shadow-2xl backdrop-blur-xl space-y-1 max-h-56 overflow-y-auto"
+              >
+                <div
+                  class="flex items-center justify-between px-1.5 pb-1 border-b border-white/[0.06] text-[10px] text-zinc-500"
+                >
+                  <span class="uppercase tracking-wider font-medium">
+                    Execution Queue ({messageQueue.length})
+                  </span>
+                  <button
+                    type="button"
+                    onclick={() => {
+                      messageQueue = [];
+                      showQueuePopover = false;
+                    }}
+                    class="hover:text-rose-300 cursor-pointer"
+                  >
+                    Clear all
+                  </button>
+                </div>
+                {#each messageQueue as qItem, idx (qItem.id)}
+                  <div
+                    class="group flex items-center gap-2 rounded-lg px-2 py-1 text-xs hover:bg-white/[0.05]"
+                  >
+                    <span class="text-[10px] font-mono text-zinc-500 shrink-0">{idx + 1}.</span>
+                    <span class="flex-1 min-w-0 truncate text-zinc-200">{qItem.text}</span>
+                    <div class="flex items-center gap-0.5 shrink-0">
+                      {#if idx > 0}
+                        <button
+                          type="button"
+                          onclick={() => moveQueueItemToFront(idx)}
+                          title="Move to front (next)"
+                          class="p-1 rounded text-zinc-400 hover:text-emerald-300 hover:bg-white/[0.08] cursor-pointer"
+                        >
+                          <ChevronsUp class="w-3 h-3" />
+                        </button>
+                      {/if}
                       <button
                         type="button"
-                        onclick={() => moveQueueItemToFront(idx)}
-                        title="Move to front (next)"
-                        class="p-1 rounded text-zinc-400 hover:text-emerald-300 hover:bg-white/[0.08] cursor-pointer"
+                        onclick={() => editQueuedItemInSpotlight(qItem)}
+                        title="Edit in Spotlight"
+                        class="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/[0.08] cursor-pointer"
                       >
-                        <ChevronsUp class="w-3 h-3" />
+                        <Pencil class="w-3 h-3" />
                       </button>
-                    {/if}
-                    <button
-                      type="button"
-                      onclick={() => editQueuedItemInSpotlight(qItem)}
-                      title="Edit in Spotlight"
-                      class="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/[0.08] cursor-pointer"
-                    >
-                      <Pencil class="w-3 h-3" />
-                    </button>
-                    <button
-                      type="button"
-                      onclick={() => removeQueueItem(qItem.id)}
-                      title="Remove"
-                      class="p-1 rounded text-zinc-400 hover:text-rose-400 hover:bg-white/[0.08] cursor-pointer"
-                    >
-                      <X class="w-3 h-3" />
-                    </button>
+                      <button
+                        type="button"
+                        onclick={() => removeQueueItem(qItem.id)}
+                        title="Remove"
+                        class="p-1 rounded text-zinc-400 hover:text-rose-400 hover:bg-white/[0.08] cursor-pointer"
+                      >
+                        <X class="w-3 h-3" />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              {/each}
-            </div>
-          {/if}
+                {/each}
+              </div>
+            {/if}
+          </div>
+        {/if}
+
+        {#if showHistoryDrawer}
+          {#await import("$lib/components/ChatHistoryDrawer.svelte") then { default: ChatHistoryDrawer }}
+            <ChatHistoryDrawer
+              open={showHistoryDrawer}
+              {sessions}
+              {currentSessionId}
+              onSelectSession={handleSelectSession}
+              onNewChat={handleNewChat}
+              onDeleteSession={(id) => {
+                sessions = deleteChatSession(id);
+                if (id === currentSessionId) {
+                  if (sessions.length > 0) {
+                    currentSessionId = sessions[0].id;
+                    setActiveSessionId(sessions[0].id);
+                    messages = sessions[0].messages || [];
+                  } else {
+                    const newSession = createNewSession("New Conversation");
+                    currentSessionId = newSession.id;
+                    messages = [];
+                    sessions = loadAllSessions();
+                  }
+                }
+              }}
+              onClearAllSessions={() => {
+                sessions = clearAllSessions();
+                handleNewChat();
+              }}
+              onClose={() => (showHistoryDrawer = false)}
+            />
+          {/await}
+        {/if}
+
+        <div
+          bind:this={chatScrollArea}
+          class="w-full flex-1 overflow-y-auto p-4 space-y-3.5 [overflow-anchor:none]"
+        >
+          {#each messages as msg (msg.id)}
+            <ChatMessageItem
+              message={msg}
+              onAskPrompt={(prompt) => handleSend(prompt)}
+              onExecuteAction={executeAction}
+              onEditAndRerun={handleEditAndRerun}
+              onFeedback={handleMessageFeedback}
+            />
+          {/each}
         </div>
-      {/if}
-
-      <ChatHistoryDrawer
-        open={showHistoryDrawer}
-        {sessions}
-        {currentSessionId}
-        onSelectSession={handleSelectSession}
-        onNewChat={handleNewChat}
-        onDeleteSession={(id) => {
-          sessions = deleteChatSession(id);
-          if (id === currentSessionId) {
-            if (sessions.length > 0) {
-              currentSessionId = sessions[0].id;
-              setActiveSessionId(sessions[0].id);
-              messages = sessions[0].messages || [];
-            } else {
-              const newSession = createNewSession("New Conversation");
-              currentSessionId = newSession.id;
-              messages = [];
-              sessions = loadAllSessions();
-            }
-          }
-        }}
-        onClearAllSessions={() => {
-          sessions = clearAllSessions();
-          handleNewChat();
-        }}
-        onClose={() => showHistoryDrawer = false}
-      />
-
-      <div
-        bind:this={chatScrollArea}
-        class="w-full flex-1 overflow-y-auto p-4 space-y-3.5 [overflow-anchor:none]"
-      >
-        {#each messages as msg (msg.id)}
-          <ChatMessageItem
-            message={msg}
-            onAskPrompt={(prompt) => handleSend(prompt)}
-            onExecuteAction={executeAction}
-            onEditAndRerun={handleEditAndRerun}
-            onFeedback={handleMessageFeedback}
-          />
-        {/each}
       </div>
-    </div>
+    {/if}
   {/if}
-{/if}
 
-  <ActionConfirmModal
-    action={pendingConfirmAction?.action ?? null}
-    contextLabel={pendingConfirmAction?.label ?? ""}
-    onCancel={() => (pendingConfirmAction = null)}
-    onConfirm={async (act, note) => {
-      const lbl = pendingConfirmAction?.label ?? "";
-      pendingConfirmAction = null;
-      await runConfirmedAction(act, lbl, note);
-    }}
-  />
+  {#if pendingConfirmAction}
+    {#await import("$lib/components/workspace/ActionConfirmModal.svelte") then { default: ActionConfirmModal }}
+      <ActionConfirmModal
+        action={pendingConfirmAction?.action ?? null}
+        contextLabel={pendingConfirmAction?.label ?? ""}
+        onCancel={() => (pendingConfirmAction = null)}
+        onConfirm={async (act, note) => {
+          const lbl = pendingConfirmAction?.label ?? "";
+          pendingConfirmAction = null;
+          await runConfirmedAction(act, lbl, note);
+        }}
+      />
+    {/await}
+  {/if}
 
   {#if tasksStore.viewingTaskResult}
     <div
@@ -840,7 +893,9 @@
       >
         <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
           <div class="flex items-center gap-2.5">
-            <div class="h-9 w-9 rounded-xl bg-transparent flex items-center justify-center text-white border border-white/25">
+            <div
+              class="h-9 w-9 rounded-xl bg-transparent flex items-center justify-center text-white border border-white/25"
+            >
               <Clock class="w-4 h-4" />
             </div>
             <div>
@@ -848,7 +903,10 @@
                 {tasksStore.viewingTaskResult.name}
               </h4>
               <span class="text-[11px] text-zinc-400">
-                Executed at {tasksStore.viewingTaskResult.lastRun ? new Date(tasksStore.viewingTaskResult.lastRun).toLocaleString('en-US') : t("settings.tasks.never")} • Interval: {tasksStore.viewingTaskResult.intervalMinutes} min
+                Executed at {tasksStore.viewingTaskResult.lastRun
+                  ? new Date(tasksStore.viewingTaskResult.lastRun).toLocaleString("en-US")
+                  : t("settings.tasks.never")} • Interval: {tasksStore.viewingTaskResult
+                  .intervalMinutes} min
               </span>
             </div>
           </div>
@@ -865,7 +923,9 @@
         <div
           class="flex-1 overflow-y-auto pr-1 text-sm text-zinc-200 leading-relaxed select-text space-y-2.5 [&_p]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-2 [&_li]:my-1 [&_strong]:text-zinc-100 [&_strong]:font-semibold [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-xs [&_h1]:font-bold [&_h2]:font-bold [&_code]:bg-white/[0.08] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:font-mono [&_code]:text-xs [&_pre]:bg-[#141414] [&_pre]:p-3 [&_pre]:rounded-xl [&_pre]:overflow-x-auto"
         >
-          {@html renderMarkdown(tasksStore.viewingTaskResult.lastResult || t("settings.tasks.noResultRecorded"))}
+          {@html renderMarkdown(
+            tasksStore.viewingTaskResult.lastResult || t("settings.tasks.noResultRecorded")
+          )}
         </div>
 
         <div class="flex items-center justify-between pt-3 border-t border-white/[0.08] text-xs">
@@ -899,11 +959,19 @@
             <button
               type="button"
               onclick={() => tasksStore.runTaskNow(tasksStore.viewingTaskResult!.id)}
-              disabled={tasksStore.viewingTaskResult.lastStatus === 'running'}
+              disabled={tasksStore.viewingTaskResult.lastStatus === "running"}
               class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-transparent hover:bg-white/[0.08] text-white border border-white/30 cursor-pointer disabled:opacity-40"
             >
-              <RefreshCw class="w-3 h-3 {tasksStore.viewingTaskResult.lastStatus === 'running' ? 'animate-spin text-white' : ''}" />
-              <span>{tasksStore.viewingTaskResult.lastStatus === 'running' ? t("common.running") : t("common.reRun")}</span>
+              <RefreshCw
+                class="w-3 h-3 {tasksStore.viewingTaskResult.lastStatus === 'running'
+                  ? 'animate-spin text-white'
+                  : ''}"
+              />
+              <span>
+                {tasksStore.viewingTaskResult.lastStatus === "running"
+                  ? t("common.running")
+                  : t("common.reRun")}
+              </span>
             </button>
 
             <button

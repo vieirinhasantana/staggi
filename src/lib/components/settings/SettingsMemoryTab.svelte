@@ -1,13 +1,5 @@
 <script lang="ts">
-  import {
-    Brain,
-    Plus,
-    Pin,
-    PinOff,
-    Trash2,
-    Save,
-    Tag,
-  } from "@lucide/svelte";
+  import { Brain, Plus, Pin, PinOff, Trash2, Save, Tag } from "@lucide/svelte";
   import { memoryStore } from "$lib/services/memoryState.svelte";
   import { toastStore } from "$lib/services/toastService.svelte";
   import type { MemoryItem } from "$lib/types";
@@ -177,10 +169,7 @@
 
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label
-            for="form-memory-title"
-            class="text-[10px] text-zinc-400 uppercase font-sans"
-          >
+          <label for="form-memory-title" class="text-[10px] text-zinc-400 uppercase font-sans">
             Title (optional)
           </label>
           <input
@@ -193,10 +182,7 @@
         </div>
 
         <div class="space-y-1">
-          <label
-            for="form-memory-tags"
-            class="text-[10px] text-zinc-400 uppercase font-sans"
-          >
+          <label for="form-memory-tags" class="text-[10px] text-zinc-400 uppercase font-sans">
             Keywords / Tags (optional)
           </label>
           <input
@@ -210,10 +196,7 @@
       </div>
 
       <div class="space-y-1">
-        <label
-          for="form-memory-content"
-          class="text-[10px] text-zinc-400 uppercase font-sans"
-        >
+        <label for="form-memory-content" class="text-[10px] text-zinc-400 uppercase font-sans">
           What should Staggi remember?
         </label>
         <textarea
@@ -273,18 +256,14 @@
   <!-- Single Unified List (Exact match with Skills & Tasks tabs) -->
   <div class="space-y-3">
     {#if memoryStore.memories.length === 0}
-      <div
-        class="p-8 text-center space-y-3 rounded-2xl bg-[#121212]/60 border border-white/[0.06]"
-      >
+      <div class="p-8 text-center space-y-3 rounded-2xl bg-[#121212]/60 border border-white/[0.06]">
         <div
           class="h-10 w-10 rounded-xl bg-pink-500/15 text-pink-400 mx-auto flex items-center justify-center border border-pink-500/20"
         >
           <Brain class="w-5 h-5" />
         </div>
         <div class="space-y-1">
-          <h5 class="text-sm font-semibold text-zinc-200">
-            Empty Second Brain
-          </h5>
+          <h5 class="text-sm font-semibold text-zinc-200">Empty Second Brain</h5>
           <p class="text-xs text-zinc-400 max-w-sm mx-auto">
             No guidelines registered yet. Add response preferences, style, or workflow rules.
           </p>
@@ -330,9 +309,7 @@
               </div>
               <div class="space-y-1.5 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span
-                    class="font-semibold text-zinc-100 text-sm tracking-tight"
-                  >
+                  <span class="font-semibold text-zinc-100 text-sm tracking-tight">
                     {mem.title}
                   </span>
                   {#if mem.pinned}
@@ -343,16 +320,16 @@
                     </span>
                   {/if}
                 </div>
-                <p
-                  class="text-xs text-zinc-300 font-sans leading-relaxed"
-                >
+                <p class="text-xs text-zinc-300 font-sans leading-relaxed">
                   {mem.content}
                 </p>
                 {#if mem.tags && mem.tags.length > 0}
                   <div class="flex items-center gap-1.5 flex-wrap pt-0.5 text-[10px] text-zinc-500">
                     <Tag class="w-3 h-3 text-zinc-500" />
                     {#each mem.tags as tag}
-                      <span class="px-1.5 py-0.5 rounded bg-white/[0.04] text-zinc-400 font-mono text-[9px]">
+                      <span
+                        class="px-1.5 py-0.5 rounded bg-white/[0.04] text-zinc-400 font-mono text-[9px]"
+                      >
                         #{tag}
                       </span>
                     {/each}
@@ -408,5 +385,9 @@
     {/if}
   </div>
 
-  <ListPaginationBar bind:currentPage={memoryPage} totalItems={filteredMemories.length} pageSize={MEMORY_PAGE_SIZE} />
+  <ListPaginationBar
+    bind:currentPage={memoryPage}
+    totalItems={filteredMemories.length}
+    pageSize={MEMORY_PAGE_SIZE}
+  />
 </div>

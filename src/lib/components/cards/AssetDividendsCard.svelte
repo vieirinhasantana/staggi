@@ -1,24 +1,7 @@
 <script lang="ts">
   import type { ParsedAssetDividends } from "$lib/services/formatMessage";
-  import { exportReportAsPdf, sendClientEmail } from "$lib/services/pdfExportService";
   import { toastStore } from "$lib/services/toastService.svelte";
-  import { 
-    Coins, 
-    Calendar, 
-    TrendingUp, 
-    Scale, 
-    Sparkles, 
-    ShieldCheck, 
-    Clock, 
-    BarChart3,
-    ArrowUpRight,
-    Info,
-    CheckCircle2,
-    FileDown,
-    Mail,
-    Copy,
-    Check
-  } from "@lucide/svelte";
+  import { Coins, Calendar, Scale, ShieldCheck, BarChart3, Copy, Check } from "@lucide/svelte";
 
   interface Props {
     data: ParsedAssetDividends;
@@ -81,40 +64,8 @@
     return sum > 0 ? `R$ ${sum.toFixed(4).replace(".", ",")}` : null;
   });
 
-  function handleExportPdf() {
-    exportReportAsPdf({
-      title: `${data.companyName} (${data.ticker})`,
-      subtitle: "Historical Dividend Yield, Payout & Cash Flow Report",
-      ticker: data.ticker,
-      auditedSource: "MCP Dividends & SEC/CVM",
-      metrics: [
-        { label: "Historical Avg DY", value: avgDyText || "—" },
-        { label: "Peak Historical DY", value: peakItem ? `${peakItem.dy} (${peakItem.year})` : "—" },
-        { label: "Recent Distributions", value: totalRecentSum || "—" },
-        { label: "Audited Years", value: `${data.annualHistory.length} years` }
-      ],
-      verdict: "Consistent track record of shareholder remuneration via dividends and capital payouts.",
-      summary: data.intro ? `### Introduction & Context\n${data.intro}` : undefined
-    });
-  }
-
-  function handleSendEmail() {
-    sendClientEmail({
-      ticker: data.ticker,
-      subject: `Dividend History • ${data.ticker} (${data.companyName})`,
-      metrics: [
-        { label: "Avg DY", value: avgDyText || "—" },
-        { label: "Peak DY", value: peakItem ? `${peakItem.dy} (${peakItem.year})` : "—" }
-      ],
-      summary: `Dear Client, please find below the historical dividend and payout audit for ${data.ticker}:\n\n` +
-        `• Historical Yield Average: ${avgDyText || 'N/A'}\n` +
-        `• Recent Distributed Total: ${totalRecentSum || 'N/A'}\n` +
-        `• Highest Annual Yield: ${peakItem ? `${peakItem.dy} in ${peakItem.year}` : 'N/A'}`
-    });
-  }
-
   function handleCopySummary() {
-    const summary = `${data.companyName} (${data.ticker}) - Dividends\nAvg DY: ${avgDyText || '—'} | Peak: ${peakItem ? `${peakItem.dy} (${peakItem.year})` : '—'}\nRecent Total: ${totalRecentSum || '—'}`;
+    const summary = `${data.companyName} (${data.ticker}) - Dividends\nAvg DY: ${avgDyText || "—"} | Peak: ${peakItem ? `${peakItem.dy} (${peakItem.year})` : "—"}\nRecent Total: ${totalRecentSum || "—"}`;
     if (navigator.clipboard) {
       navigator.clipboard.writeText(summary);
       isCopied = true;
@@ -124,16 +75,22 @@
   }
 </script>
 
-<div class="w-full rounded-2xl border border-white/[0.12] bg-[#212121]/95 backdrop-blur-2xl shadow-xl p-4.5 space-y-4 select-text animate-fade-in">
+<div
+  class="w-full rounded-2xl border border-white/[0.12] bg-[#212121]/95 backdrop-blur-2xl shadow-xl p-4.5 space-y-4 select-text animate-fade-in"
+>
   <div class="flex items-center justify-between pb-3 border-b border-white/[0.08] flex-wrap gap-2">
     <div class="flex items-center gap-2.5">
-      <div class="h-9 w-9 rounded-xl bg-teal-500/15 border border-teal-500/25 flex items-center justify-center text-teal-400 font-bold text-xs">
+      <div
+        class="h-9 w-9 rounded-xl bg-teal-500/15 border border-teal-500/25 flex items-center justify-center text-teal-400 font-bold text-xs"
+      >
         <Coins class="w-4 h-4" />
       </div>
       <div>
         <div class="flex items-center gap-2">
           <span class="text-sm font-semibold text-zinc-100">{data.companyName}</span>
-          <span class="px-2 py-0.5 rounded-md bg-teal-500/15 text-teal-300 text-[11px] font-bold border border-teal-500/30">
+          <span
+            class="px-2 py-0.5 rounded-md bg-teal-500/15 text-teal-300 text-[11px] font-bold border border-teal-500/30"
+          >
             {data.ticker}
           </span>
         </div>
@@ -141,7 +98,9 @@
       </div>
     </div>
 
-    <div class="flex items-center gap-1 p-1 rounded-xl bg-[#141414] border border-white/[0.06] text-xs">
+    <div
+      class="flex items-center gap-1 p-1 rounded-xl bg-[#141414] border border-white/[0.06] text-xs"
+    >
       <button
         type="button"
         onclick={() => (activeView = "history")}
@@ -164,7 +123,9 @@
   </div>
 
   {#if data.intro}
-    <div class="p-3 rounded-xl bg-[#262626]/60 border border-white/[0.06] text-xs text-zinc-300 font-sans leading-relaxed">
+    <div
+      class="p-3 rounded-xl bg-[#262626]/60 border border-white/[0.06] text-xs text-zinc-300 font-sans leading-relaxed"
+    >
       {data.intro}
     </div>
   {/if}
@@ -189,30 +150,48 @@
         </div>
       </div>
 
-      <div class="p-4 rounded-2xl bg-[#181818]/90 border border-white/[0.08] relative overflow-hidden space-y-2">
-        
-        <div class="absolute inset-x-4 top-10 bottom-20 flex flex-col justify-between pointer-events-none opacity-15">
+      <div
+        class="p-4 rounded-2xl bg-[#181818]/90 border border-white/[0.08] relative overflow-hidden space-y-2"
+      >
+        <div
+          class="absolute inset-x-4 top-10 bottom-20 flex flex-col justify-between pointer-events-none opacity-15"
+        >
           <div class="border-b border-dashed border-white"></div>
           <div class="border-b border-dashed border-white"></div>
           <div class="border-b border-dashed border-white"></div>
         </div>
 
-        <div class="flex items-end justify-between gap-2 sm:gap-3 h-52 pt-6 pb-2 px-1 relative z-10">
+        <div
+          class="flex items-end justify-between gap-2 sm:gap-3 h-52 pt-6 pb-2 px-1 relative z-10"
+        >
           {#each sortedHistory as item}
             {@const dyNumber = parseFloat(item.dy.replace("%", "").replace(",", ".")) || 0}
             {@const hasValidDy = !isNaN(dyNumber) && dyNumber > 0}
-            {@const barHeightPercent = hasValidDy ? Math.min(100, Math.max(10, (dyNumber / maxDyValue) * 100)) : 6}
+            {@const barHeightPercent = hasValidDy
+              ? Math.min(100, Math.max(10, (dyNumber / maxDyValue) * 100))
+              : 6}
             {@const isDestaque = dyNumber >= 8}
 
-            <div class="flex-1 flex flex-col items-center justify-end h-full group cursor-pointer transition-all">
-              
-              <div class="mb-2 flex flex-col items-center transition-transform group-hover:-translate-y-1">
+            <div
+              class="flex-1 flex flex-col items-center justify-end h-full group cursor-pointer transition-all"
+            >
+              <div
+                class="mb-2 flex flex-col items-center transition-transform group-hover:-translate-y-1"
+              >
                 {#if isDestaque}
-                  <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 mb-0.5 whitespace-nowrap">
+                  <span
+                    class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 mb-0.5 whitespace-nowrap"
+                  >
                     High
                   </span>
                 {/if}
-                <span class="font-bold text-xs sm:text-sm {isDestaque ? 'text-emerald-400' : hasValidDy ? 'text-teal-300' : 'text-zinc-500'}">
+                <span
+                  class="font-bold text-xs sm:text-sm {isDestaque
+                    ? 'text-emerald-400'
+                    : hasValidDy
+                      ? 'text-teal-300'
+                      : 'text-zinc-500'}"
+                >
                   {item.dy}
                 </span>
               </div>
@@ -220,38 +199,47 @@
               <div class="w-full max-w-[48px] sm:max-w-[56px] h-32 flex items-end">
                 <div
                   style="height: {barHeightPercent}%"
-                  class="w-full rounded-t-xl transition-all duration-500 relative overflow-hidden group-hover:brightness-125 {
-                    isDestaque
-                      ? 'bg-gradient-to-t from-emerald-600/70 via-emerald-500 to-teal-300 border-t border-x border-emerald-400/50 shadow-[0_0_15px_rgba(16,185,129,0.25)]'
-                      : hasValidDy
-                        ? 'bg-gradient-to-t from-teal-600/60 via-teal-500 to-cyan-300 border-t border-x border-teal-400/30'
-                        : 'bg-white/[0.06] border border-dashed border-white/[0.15]'
-                  }"
-                  title="{item.year}: DY {item.dy} | Total: {item.totalPaid}{item.avgPrice && item.avgPrice !== 'N/D' ? ` | Average Price: ${item.avgPrice}` : ''}"
+                  class="w-full rounded-t-xl transition-all duration-500 relative overflow-hidden group-hover:brightness-125 {isDestaque
+                    ? 'bg-gradient-to-t from-emerald-600/70 via-emerald-500 to-teal-300 border-t border-x border-emerald-400/50 shadow-[0_0_15px_rgba(16,185,129,0.25)]'
+                    : hasValidDy
+                      ? 'bg-gradient-to-t from-teal-600/60 via-teal-500 to-cyan-300 border-t border-x border-teal-400/30'
+                      : 'bg-white/[0.06] border border-dashed border-white/[0.15]'}"
+                  title="{item.year}: DY {item.dy} | Total: {item.totalPaid}{item.avgPrice &&
+                  item.avgPrice !== 'N/D'
+                    ? ` | Average Price: ${item.avgPrice}`
+                    : ''}"
                 >
                   <div class="absolute inset-x-0 top-0 h-1 bg-white/40"></div>
                 </div>
               </div>
 
-              <div class="w-full pt-2.5 mt-1 border-t border-white/[0.1] text-center flex flex-col items-center gap-0.5">
-                <span class="font-bold text-xs sm:text-sm text-zinc-100 group-hover:text-teal-300 transition-colors">
+              <div
+                class="w-full pt-2.5 mt-1 border-t border-white/[0.1] text-center flex flex-col items-center gap-0.5"
+              >
+                <span
+                  class="font-bold text-xs sm:text-sm text-zinc-100 group-hover:text-teal-300 transition-colors"
+                >
                   {item.year}
                 </span>
                 <span class="text-[10px] text-zinc-400 truncate max-w-full" title={item.totalPaid}>
                   {item.totalPaid}
                 </span>
                 {#if item.avgPrice && item.avgPrice !== "N/D"}
-                  <span class="text-[9px] text-zinc-500 font-sans truncate max-w-full" title={`Average Price: ${item.avgPrice}`}>
+                  <span
+                    class="text-[9px] text-zinc-500 font-sans truncate max-w-full"
+                    title={`Average Price: ${item.avgPrice}`}
+                  >
                     Avg {item.avgPrice.replace("R$", "").trim()}
                   </span>
                 {/if}
               </div>
-
             </div>
           {/each}
         </div>
 
-        <div class="flex items-center justify-between pt-3 mt-1 border-t border-white/[0.06] text-[10px] text-zinc-400">
+        <div
+          class="flex items-center justify-between pt-3 mt-1 border-t border-white/[0.06] text-[10px] text-zinc-400"
+        >
           <div class="flex items-center gap-3">
             <span class="flex items-center gap-1.5">
               <span class="h-2 w-2 rounded-full bg-emerald-400"></span> High Yield (&ge; 8%)
@@ -262,7 +250,6 @@
           </div>
           <span class="text-zinc-500 hidden sm:inline">Compact responsive visualization</span>
         </div>
-
       </div>
     </div>
   {/if}
@@ -283,7 +270,9 @@
       <div class="rounded-xl border border-white/[0.08] bg-[#181818] overflow-hidden">
         <div class="max-h-64 overflow-y-auto pr-1">
           <table class="w-full text-left border-collapse text-xs">
-            <thead class="sticky top-0 bg-[#262626] border-b border-white/[0.08] text-[10px] text-zinc-400 uppercase tracking-wider">
+            <thead
+              class="sticky top-0 bg-[#262626] border-b border-white/[0.08] text-[10px] text-zinc-400 uppercase tracking-wider"
+            >
               <tr>
                 <th class="py-2 px-3">Type</th>
                 <th class="py-2 px-3">Amount per Share</th>
@@ -296,11 +285,15 @@
                 <tr class="hover:bg-white/[0.03] transition-colors">
                   <td class="py-2 px-3">
                     {#if item.type === "JCP"}
-                      <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                      <span
+                        class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                      >
                         JCP (15% Tax)
                       </span>
                     {:else}
-                      <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      <span
+                        class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                      >
                         Dividend
                       </span>
                     {/if}
@@ -323,11 +316,14 @@
     </div>
   {/if}
 
-  <div class="p-3 rounded-xl bg-violet-500/[0.08] border border-violet-500/20 flex items-start gap-2.5 text-xs text-zinc-300 font-sans leading-relaxed">
+  <div
+    class="p-3 rounded-xl bg-violet-500/[0.08] border border-violet-500/20 flex items-start gap-2.5 text-xs text-zinc-300 font-sans leading-relaxed"
+  >
     <Scale class="w-4 h-4 text-violet-400 shrink-0 mt-0.5" />
     <div>
       <strong class="text-violet-200 font-semibold">Distribution & Tax Summary:</strong>
-      Interest on Equity (JCP) incurs 15% withholding tax at source in Brazil. Stock dividends remain exempt from personal income tax.
+      Interest on Equity (JCP) incurs 15% withholding tax at source in Brazil. Stock dividends remain
+      exempt from personal income tax.
     </div>
   </div>
 
@@ -337,7 +333,9 @@
     </div>
   {/if}
 
-  <div class="flex items-center justify-between pt-2 border-t border-white/[0.06] text-[10px] text-zinc-400 flex-wrap gap-2">
+  <div
+    class="flex items-center justify-between pt-2 border-t border-white/[0.06] text-[10px] text-zinc-400 flex-wrap gap-2"
+  >
     <div class="flex items-center gap-1.5">
       <ShieldCheck class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
       <span class="text-zinc-400">Audited Source:</span>

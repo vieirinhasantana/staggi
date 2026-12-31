@@ -22,8 +22,10 @@
   let selectedId = $state<string>("");
   let activeRunId = $state<string | null>(null);
 
-  let selectedPortfolio = $derived(portfolios.find((p) => p.portfolio_id === selectedId) ?? portfolios[0] ?? null);
-  let activeRun = $derived(activeRunId ? workflowService.activeRuns[activeRunId] ?? null : null);
+  let selectedPortfolio = $derived(
+    portfolios.find((p) => p.portfolio_id === selectedId) ?? portfolios[0] ?? null
+  );
+  let activeRun = $derived(activeRunId ? (workflowService.activeRuns[activeRunId] ?? null) : null);
 
   $effect(() => {
     marketWorkspaceService.getPortfolios().then((res) => {
@@ -50,14 +52,20 @@
           <button
             type="button"
             onclick={() => (selectedId = p.portfolio_id)}
-            class="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2.5 text-left transition-colors cursor-pointer {selectedId === p.portfolio_id ? 'bg-white/[0.09]' : 'hover:bg-white/[0.04]'}"
+            class="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2.5 text-left transition-colors cursor-pointer {selectedId ===
+            p.portfolio_id
+              ? 'bg-white/[0.09]'
+              : 'hover:bg-white/[0.04]'}"
           >
             <div class="min-w-0">
               <div class="truncate text-[13px] font-medium text-white/95">{p.portfolio_label}</div>
               <div class="truncate text-[11px] text-white/45">{p.client_label} · {p.mandate}</div>
             </div>
             {#if p.open_reviews > 0}
-              <span class="h-2 w-2 shrink-0 rounded-full bg-[#FF453A]" title="{p.open_reviews} open review"></span>
+              <span
+                class="h-2 w-2 shrink-0 rounded-full bg-[#FF453A]"
+                title="{p.open_reviews} open review"
+              ></span>
             {/if}
           </button>
         {/each}
@@ -74,8 +82,7 @@
               onclick={() =>
                 rev.available_actions[0]
                   ? onExecuteAction(rev.available_actions[0], rev.portfolio_label)
-                  : onOpenDrawer({ kind: "review", review: rev })
-              }
+                  : onOpenDrawer({ kind: "review", review: rev })}
               class="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-left hover:bg-white/[0.04] cursor-pointer"
             >
               <div class="min-w-0">
@@ -95,8 +102,12 @@
     {#if selectedPortfolio}
       <div class="flex items-start justify-between gap-3 border-b border-white/[0.06] pb-3">
         <div class="min-w-0">
-          <h2 class="truncate text-base font-semibold text-white">{selectedPortfolio.portfolio_label}</h2>
-          <p class="truncate text-xs text-white/50">{selectedPortfolio.client_label} · {selectedPortfolio.mandate}</p>
+          <h2 class="truncate text-base font-semibold text-white">
+            {selectedPortfolio.portfolio_label}
+          </h2>
+          <p class="truncate text-xs text-white/50">
+            {selectedPortfolio.client_label} · {selectedPortfolio.mandate}
+          </p>
         </div>
         <button
           type="button"
@@ -127,7 +138,10 @@
                 <span class="tabular-nums text-white/55">{alloc.weight_pct.toFixed(1)}%</span>
               </div>
               <div class="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
-                <div class="h-full rounded-full bg-white/80 transition-[width] duration-500 ease-out" style="width: {Math.min(100, alloc.weight_pct)}%"></div>
+                <div
+                  class="h-full rounded-full bg-white/80 transition-[width] duration-500 ease-out"
+                  style="width: {Math.min(100, alloc.weight_pct)}%"
+                ></div>
               </div>
             </div>
           {/each}

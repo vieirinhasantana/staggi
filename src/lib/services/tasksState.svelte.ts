@@ -14,7 +14,7 @@ const LEGACY_TASK_IDS = [
   "task-auditoria-fundamentalista",
   "task-radar-fatos-relevantes",
   "task-monitor-proventos",
-  "task-cross-asset-radar"
+  "task-cross-asset-radar",
 ];
 
 class TasksStore {
@@ -33,7 +33,7 @@ class TasksStore {
   }
 
   get activeCount(): number {
-    return this.tasks.filter(t => t.active).length;
+    return this.tasks.filter((t) => t.active).length;
   }
 
   get totalCount(): number {
@@ -41,17 +41,17 @@ class TasksStore {
   }
 
   get isRunningAny(): boolean {
-    return this.tasks.some(t => t.lastStatus === "running") || this.runningTaskId !== null;
+    return this.tasks.some((t) => t.lastStatus === "running") || this.runningTaskId !== null;
   }
 
   get activeTasks(): ScheduledTask[] {
-    return this.tasks.filter(t => t.active);
+    return this.tasks.filter((t) => t.active);
   }
 
   reloadFromStorage() {
     const parsed = readStorageJson<ScheduledTask[] | null>(STORAGE_KEY, null);
     if (Array.isArray(parsed)) {
-      const cleaned = parsed.filter(t => !LEGACY_TASK_IDS.includes(t.id));
+      const cleaned = parsed.filter((t) => !LEGACY_TASK_IDS.includes(t.id));
       if (cleaned.length !== parsed.length) {
         this.tasks = cleaned;
         this.saveToStorage();
@@ -79,7 +79,7 @@ class TasksStore {
       createdAt: new Date().toISOString(),
       executionCount: 0,
       logs: [],
-      nextRun: new Date(Date.now() + task.intervalMinutes * 60 * 1000).toISOString()
+      nextRun: new Date(Date.now() + task.intervalMinutes * 60 * 1000).toISOString(),
     };
     this.tasks = [newTask, ...this.tasks];
     this.saveToStorage();
@@ -87,7 +87,7 @@ class TasksStore {
   }
 
   updateTask(id: string, updates: Partial<ScheduledTask>) {
-    this.tasks = this.tasks.map(t => {
+    this.tasks = this.tasks.map((t) => {
       if (t.id === id) {
         const updated = { ...t, ...updates };
         if (updates.intervalMinutes && updates.intervalMinutes !== t.intervalMinutes) {
@@ -102,13 +102,15 @@ class TasksStore {
   }
 
   toggleTask(id: string) {
-    this.tasks = this.tasks.map(t => {
+    this.tasks = this.tasks.map((t) => {
       if (t.id === id) {
         const nextActive = !t.active;
         return {
           ...t,
           active: nextActive,
-          nextRun: nextActive ? new Date(Date.now() + t.intervalMinutes * 60 * 1000).toISOString() : undefined
+          nextRun: nextActive
+            ? new Date(Date.now() + t.intervalMinutes * 60 * 1000).toISOString()
+            : undefined,
         };
       }
       return t;
@@ -117,7 +119,7 @@ class TasksStore {
   }
 
   deleteTask(id: string) {
-    this.tasks = this.tasks.filter(t => t.id !== id);
+    this.tasks = this.tasks.filter((t) => t.id !== id);
     if (this.viewingTaskResult?.id === id) {
       this.viewingTaskResult = null;
     }
@@ -128,7 +130,7 @@ class TasksStore {
   }
 
   clearLogs(id: string) {
-    this.tasks = this.tasks.map(t => {
+    this.tasks = this.tasks.map((t) => {
       if (t.id === id) {
         return { ...t, logs: [] };
       }
@@ -142,7 +144,8 @@ class TasksStore {
   }
 
   openTaskResult(taskOrId: ScheduledTask | string) {
-    const found = typeof taskOrId === "string" ? this.tasks.find(t => t.id === taskOrId) : taskOrId;
+    const found =
+      typeof taskOrId === "string" ? this.tasks.find((t) => t.id === taskOrId) : taskOrId;
     if (found) {
       this.viewingTaskResult = found;
     }
@@ -153,12 +156,14 @@ class TasksStore {
   }
 
   async runTaskNow(id: string): Promise<boolean> {
-    const task = this.tasks.find(t => t.id === id);
+    const task = this.tasks.find((t) => t.id === id);
     if (!task) return false;
     if (task.lastStatus === "running") return false;
 
     this.runningTaskId = id;
-    this.tasks = this.tasks.map(t => t.id === id ? { ...t, lastStatus: "running", lastError: undefined } : t);
+    this.tasks = this.tasks.map((t) =>
+      t.id === id ? { ...t, lastStatus: "running", lastError: undefined } : t
+    );
     this.saveToStorage();
 
     const startTime = Date.now();
@@ -177,22 +182,28 @@ class TasksStore {
           "advisory@staggi.com.br"
         ).trim();
 
-        const logSummary = result.text.replace(/\s+/g, " ").trim().slice(0, 180) + (result.text.length > 180 ? "..." : "");
+        const logSummary =
+          result.text.replace(/\s+/g, " ").trim().slice(0, 180) +
+          (result.text.length > 180 ? "..." : "");
 
         const newLog: TaskExecutionLog = {
           id: String(Date.now()),
           timestamp: nowIso,
           status: "success",
           summary: logSummary,
-          durationMs
+          durationMs,
         };
 
         // Automatic email dispatch upon every successful routine completion (no manual click needed)
         if (targetRecipient) {
           try {
-            const emailResult = await automationEmailStore.dispatchAutomationEmail(task, result.text, {
-              overrideRecipient: targetRecipient
-            });
+            const emailResult = await automationEmailStore.dispatchAutomationEmail(
+              task,
+              result.text,
+              {
+                overrideRecipient: targetRecipient,
+              }
+            );
             emailStatus = emailResult.status;
             newLog.emailSent = emailResult.success;
             newLog.emailRecipient = targetRecipient;
@@ -206,7 +217,7 @@ class TasksStore {
 
         let updatedTask: ScheduledTask | undefined;
 
-        this.tasks = this.tasks.map(t => {
+        this.tasks = this.tasks.map((t) => {
           if (t.id === id) {
             updatedTask = {
               ...t,
@@ -218,7 +229,7 @@ class TasksStore {
               executionCount: (t.executionCount || 0) + 1,
               lastEmailStatus: emailStatus,
               lastEmailTimestamp: emailStatus ? nowIso : t.lastEmailTimestamp,
-              logs: [newLog, ...(t.logs || []).slice(0, 29)]
+              logs: [newLog, ...(t.logs || []).slice(0, 29)],
             };
             return updatedTask;
           }
@@ -247,17 +258,17 @@ class TasksStore {
           status: "error",
           summary: "AI execution failed",
           error: errorMsg,
-          durationMs
+          durationMs,
         };
 
-        this.tasks = this.tasks.map(t => {
+        this.tasks = this.tasks.map((t) => {
           if (t.id === id) {
             return {
               ...t,
               lastRun: nowIso,
               lastStatus: "error",
               lastError: errorMsg,
-              logs: [newLog, ...(t.logs || []).slice(0, 29)]
+              logs: [newLog, ...(t.logs || []).slice(0, 29)],
             };
           }
           return t;
@@ -265,10 +276,7 @@ class TasksStore {
         this.runningTaskId = null;
         this.saveToStorage();
 
-        toastStore.error(
-          "Routine Failed",
-          `Error running "${task.name}": ${errorMsg}`
-        );
+        toastStore.error("Routine Failed", `Error running "${task.name}": ${errorMsg}`);
 
         return false;
       }
@@ -283,17 +291,17 @@ class TasksStore {
         status: "error",
         summary: "Fatal error invoking AI",
         error: errorMsg,
-        durationMs
+        durationMs,
       };
 
-      this.tasks = this.tasks.map(t => {
+      this.tasks = this.tasks.map((t) => {
         if (t.id === id) {
           return {
             ...t,
             lastRun: nowIso,
             lastStatus: "error",
             lastError: errorMsg,
-            logs: [newLog, ...(t.logs || []).slice(0, 29)]
+            logs: [newLog, ...(t.logs || []).slice(0, 29)],
           };
         }
         return t;
@@ -301,10 +309,7 @@ class TasksStore {
       this.runningTaskId = null;
       this.saveToStorage();
 
-      toastStore.error(
-        "Routine Error",
-        `Failed to process "${task.name}": ${errorMsg}`
-      );
+      toastStore.error("Routine Error", `Failed to process "${task.name}": ${errorMsg}`);
 
       return false;
     }

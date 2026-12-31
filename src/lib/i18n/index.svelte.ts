@@ -30,21 +30,18 @@ type PathsToStringProps<T> = T extends string
 type Join<T extends string[], D extends string> = T extends []
   ? never
   : T extends [infer F]
-  ? F
-  : T extends [infer F, ...infer R]
-  ? F extends string
-    ? string extends F
-      ? string
-      : `${F}${D}${Join<Extract<R, string[]>, D>}`
-    : never
-  : string;
+    ? F
+    : T extends [infer F, ...infer R]
+      ? F extends string
+        ? string extends F
+          ? string
+          : `${F}${D}${Join<Extract<R, string[]>, D>}`
+        : never
+      : string;
 
 export type TranslationKey = Join<PathsToStringProps<TranslationDictionary>, ".">;
 
-export function t(
-  keyPath: TranslationKey,
-  params?: Record<string, string | number>
-): string {
+export function t(keyPath: TranslationKey, params?: Record<string, string | number>): string {
   const parts = keyPath.split(".");
   let current: any = i18n.dict;
 

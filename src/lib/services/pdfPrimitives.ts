@@ -85,29 +85,29 @@ function encodePdfString(str: string): string {
 
 export function hexToRgb(hex: string): [number, number, number] {
   let clean = hex.replace("#", "").trim();
-  if (clean.length === 3) clean = clean.split("").map(c => c + c).join("");
+  if (clean.length === 3)
+    clean = clean
+      .split("")
+      .map((c) => c + c)
+      .join("");
   const num = parseInt(clean, 16);
   if (isNaN(num)) return [0.1, 0.5, 0.4];
-  return [
-    ((num >> 16) & 255) / 255,
-    ((num >> 8) & 255) / 255,
-    (num & 255) / 255
-  ];
+  return [((num >> 16) & 255) / 255, ((num >> 8) & 255) / 255, (num & 255) / 255];
 }
 
 export const DEFAULT_PALETTE: [number, number, number][] = [
   [0.063, 0.725, 0.506], // emerald
   [0.055, 0.647, 0.914], // sky
   [0.545, 0.361, 0.965], // violet
-  [0.961, 0.620, 0.043], // amber
+  [0.961, 0.62, 0.043], // amber
   [0.078, 0.722, 0.651], // teal
-  [0.925, 0.282, 0.600], // pink
-  [0.388, 0.400, 0.945], // indigo
+  [0.925, 0.282, 0.6], // pink
+  [0.388, 0.4, 0.945], // indigo
   [0.976, 0.451, 0.086], // orange
   [0.024, 0.714, 0.831], // cyan
   [0.659, 0.333, 0.969], // purple
-  [0.518, 0.800, 0.086], // lime
-  [0.231, 0.510, 0.965]  // blue
+  [0.518, 0.8, 0.086], // lime
+  [0.231, 0.51, 0.965], // blue
 ];
 
 /**
@@ -169,8 +169,10 @@ export class InstitutionalPdfBuilder {
   ): void {
     let s = "q\n";
     if (lineWidth) s += `${lineWidth.toFixed(2)} w\n`;
-    if (fillRgb) s += `${fillRgb[0].toFixed(3)} ${fillRgb[1].toFixed(3)} ${fillRgb[2].toFixed(3)} rg\n`;
-    if (strokeRgb) s += `${strokeRgb[0].toFixed(3)} ${strokeRgb[1].toFixed(3)} ${strokeRgb[2].toFixed(3)} RG\n`;
+    if (fillRgb)
+      s += `${fillRgb[0].toFixed(3)} ${fillRgb[1].toFixed(3)} ${fillRgb[2].toFixed(3)} rg\n`;
+    if (strokeRgb)
+      s += `${strokeRgb[0].toFixed(3)} ${strokeRgb[1].toFixed(3)} ${strokeRgb[2].toFixed(3)} RG\n`;
     s += `${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re\n`;
     if (fillRgb && strokeRgb) s += "B\n";
     else if (fillRgb) s += "f\n";
@@ -273,11 +275,11 @@ export class InstitutionalPdfBuilder {
         const a = startAngle + (endAngle - startAngle) * (s / steps);
         outerPoints.push({
           x: cx + rOuter * Math.cos(a),
-          y: cy + rOuter * Math.sin(a)
+          y: cy + rOuter * Math.sin(a),
         });
         innerPoints.push({
           x: cx + rInner * Math.cos(a),
-          y: cy + rInner * Math.sin(a)
+          y: cy + rInner * Math.sin(a),
         });
       }
 
@@ -302,17 +304,23 @@ export class InstitutionalPdfBuilder {
     this.drawText(centerLabel1, cx - 28, cy + 4, {
       font: "/F2",
       size: 6.5,
-      colorRgb: [0.4, 0.48, 0.58]
+      colorRgb: [0.4, 0.48, 0.58],
     });
     const valText = centerLabel2.length > 12 ? centerLabel2.slice(0, 12) : centerLabel2;
     this.drawText(valText, cx - 28, cy - 8, {
       font: "/F2",
       size: 9.5,
-      colorRgb: [0.06, 0.1, 0.18]
+      colorRgb: [0.06, 0.1, 0.18],
     });
   }
 
-  private drawCircleStroke(cx: number, cy: number, r: number, strokeRgb: [number, number, number], width: number): void {
+  private drawCircleStroke(
+    cx: number,
+    cy: number,
+    r: number,
+    strokeRgb: [number, number, number],
+    width: number
+  ): void {
     const k = 0.55228475 * r;
     let s = "q\n";
     s += `${width.toFixed(2)} w\n`;
@@ -326,24 +334,33 @@ export class InstitutionalPdfBuilder {
     this.cmd(s);
   }
 
-  public build(footerText?: string, pageFormat?: (page: number, total: number) => string): Uint8Array {
+  public build(
+    footerText?: string,
+    pageFormat?: (page: number, total: number) => string
+  ): Uint8Array {
     const totalPages = this.pages.length;
 
     // Add institutional footer to every page
     for (let p = 0; p < totalPages; p++) {
       const footerY = 22;
       const separatorY = 32;
-      const lineCmd = `q\n0.75 w\n0.8 0.85 0.9 RG\n${this.marginLeft} ${separatorY} m ${(this.width - this.marginRight)} ${separatorY} l S\nQ`;
+      const lineCmd = `q\n0.75 w\n0.8 0.85 0.9 RG\n${this.marginLeft} ${separatorY} m ${this.width - this.marginRight} ${separatorY} l S\nQ`;
       this.pages[p].push(lineCmd);
 
       const disc = footerText || "STAGGI WEALTH INTELLIGENCE";
       const discEncoded = encodePdfString(disc);
-      this.pages[p].push(`BT\n/F2 6.5 Tf\n0.45 0.52 0.62 rg\n${this.marginLeft} ${footerY} Td\n(${discEncoded}) Tj\nET`);
+      this.pages[p].push(
+        `BT\n/F2 6.5 Tf\n0.45 0.52 0.62 rg\n${this.marginLeft} ${footerY} Td\n(${discEncoded}) Tj\nET`
+      );
 
-      const pageText = pageFormat ? pageFormat(p + 1, totalPages) : `Page ${p + 1} of ${totalPages}`;
+      const pageText = pageFormat
+        ? pageFormat(p + 1, totalPages)
+        : `Page ${p + 1} of ${totalPages}`;
       const pageEncoded = encodePdfString(pageText);
       const pageX = this.width - this.marginRight - 72;
-      this.pages[p].push(`BT\n/F2 7 Tf\n0.35 0.42 0.52 rg\n${pageX} ${footerY} Td\n(${pageEncoded}) Tj\nET`);
+      this.pages[p].push(
+        `BT\n/F2 7 Tf\n0.35 0.42 0.52 rg\n${pageX} ${footerY} Td\n(${pageEncoded}) Tj\nET`
+      );
     }
 
     const font1Id = 4;
@@ -358,7 +375,7 @@ export class InstitutionalPdfBuilder {
     }
 
     const catObj = "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj";
-    const pagesObj = `2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map(p => `${p.pageId} 0 R`).join(" ")}] /Count ${totalPages} >>\nendobj`;
+    const pagesObj = `2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map((p) => `${p.pageId} 0 R`).join(" ")}] /Count ${totalPages} >>\nendobj`;
     const f1Obj = `${font1Id} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj`;
     const f2Obj = `${font2Id} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj`;
 
@@ -385,7 +402,7 @@ export class InstitutionalPdfBuilder {
     const maxId = allObjects[allObjects.length - 1].id;
 
     for (let i = 1; i <= maxId; i++) {
-      const found = allObjects.find(o => o.id === i);
+      const found = allObjects.find((o) => o.id === i);
       if (found) {
         offsets[i] = output.length;
         output += found.str + "\n";
@@ -424,7 +441,7 @@ export function parseTableRows(text: string): string[][] {
     const cells = trimmed
       .slice(1, -1)
       .split("|")
-      .map(c => c.trim().replace(/[*_`]/g, ""));
+      .map((c) => c.trim().replace(/[*_`]/g, ""));
     if (cells.length > 0) {
       rows.push(cells);
     }

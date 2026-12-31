@@ -39,19 +39,15 @@
     onClose: () => void;
   }
 
-  let {
-    open = false,
-    initialTab = "ai",
-    onClose = () => {},
-  }: Props = $props();
+  let { open = false, initialTab = "ai", onClose = () => {} }: Props = $props();
 
-  let activeTab = $state<"ai" | "gemini" | "mcps" | "skills" | "tasks" | "memory" | "notifications">("ai");
+  let activeTab = $state<
+    "ai" | "gemini" | "mcps" | "skills" | "tasks" | "memory" | "notifications"
+  >("ai");
   let hasAlertsMcp = $derived(pluginsStore.hasStaggiMcp);
   let viewingResultTask = $state<ScheduledTask | null>(null);
   let tabScrollEl = $state<HTMLDivElement | null>(null);
-  let screenPrivacyEnabled = $state(
-    readStorageString("staggi_screen_privacy") === "true"
-  );
+  let screenPrivacyEnabled = $state(readStorageString("staggi_screen_privacy") === "true");
 
   async function toggleScreenPrivacy() {
     const next = !screenPrivacyEnabled;
@@ -146,7 +142,9 @@
             : 'bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-zinc-400 hover:text-zinc-200'}"
           title="Screen Privacy Shield: hides Staggi window from screenshots and screen sharing"
         >
-          <Shield class="w-3.5 h-3.5 {screenPrivacyEnabled ? 'text-emerald-400' : 'text-zinc-500'}" />
+          <Shield
+            class="w-3.5 h-3.5 {screenPrivacyEnabled ? 'text-emerald-400' : 'text-zinc-500'}"
+          />
           <span>{screenPrivacyEnabled ? "Privacy On" : "Privacy Off"}</span>
         </button>
 
@@ -161,7 +159,9 @@
             <span>Download v{updaterStore.availableVersion}</span>
           </button>
         {:else if updaterStore.status === "downloading"}
-          <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs">
+          <div
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs"
+          >
             <RefreshCw class="w-3.5 h-3.5 animate-spin text-sky-400" />
             <span>Downloading {updaterStore.downloadProgress}%</span>
           </div>
@@ -176,7 +176,9 @@
             <span>Restart Staggi</span>
           </button>
         {:else if updaterStore.status === "checking"}
-          <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs text-zinc-400">
+          <div
+            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs text-zinc-400"
+          >
             <RefreshCw class="w-3 h-3 animate-spin text-amber-400" />
             <span>Checking...</span>
           </div>
@@ -187,7 +189,9 @@
             class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.16] text-zinc-400 hover:text-zinc-200 text-xs transition-all cursor-pointer group"
             title="Installed version: v{updaterStore.currentVersion}. Click to check for updates on GitHub."
           >
-            <RefreshCw class="w-3 h-3 text-zinc-500 group-hover:text-zinc-300 transition-transform group-hover:rotate-45" />
+            <RefreshCw
+              class="w-3 h-3 text-zinc-500 group-hover:text-zinc-300 transition-transform group-hover:rotate-45"
+            />
             <span>v{updaterStore.currentVersion}</span>
           </button>
         {/if}
@@ -212,7 +216,7 @@
         type="button"
         onclick={() => (activeTab = "ai")}
         class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 {activeTab ===
-        'ai' || activeTab === 'gemini'
+          'ai' || activeTab === 'gemini'
           ? 'bg-amber-500/20 text-amber-200 border border-amber-500/30 shadow-sm'
           : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'}"
       >
@@ -294,10 +298,7 @@
       {:else if activeTab === "skills"}
         <SettingsSkillsTab onScrollToTop={scrollToTopSmooth} />
       {:else if activeTab === "tasks"}
-        <SettingsTasksTab
-          onViewResult={handleViewTaskResult}
-          onScrollToTop={scrollToTopSmooth}
-        />
+        <SettingsTasksTab onViewResult={handleViewTaskResult} onScrollToTop={scrollToTopSmooth} />
       {:else if activeTab === "memory"}
         <SettingsMemoryTab onScrollToTop={scrollToTopSmooth} />
       {:else if activeTab === "notifications" && hasAlertsMcp}
@@ -306,8 +307,5 @@
     </div>
   </div>
 
-  <TaskResultModal
-    task={viewingResultTask}
-    onClose={() => (viewingResultTask = null)}
-  />
+  <TaskResultModal task={viewingResultTask} onClose={() => (viewingResultTask = null)} />
 {/if}

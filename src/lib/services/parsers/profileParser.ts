@@ -1,4 +1,4 @@
-import type { ParsedAssetProfile, AssetProfileField } from '$lib/types';
+import type { ParsedAssetProfile, AssetProfileField } from "$lib/types";
 
 export function parseSingleAssetProfile(rawText: string): ParsedAssetProfile | null {
   if (!rawText) return null;
@@ -14,7 +14,10 @@ export function parseSingleAssetProfile(rawText: string): ParsedAssetProfile | n
   const fieldRegex =
     /^\s*(\*{0,2}(?:Tipo de Ativo|Gestora|Emissor|Classe de Ativo|Classe|Foco|Estratégia|Estrategia|Domicílio|Domicilio|Distribuição|Distribuicao|ISIN|Ticker|CUSIP|Vencimento|Cupom|Duration|YTM|Rating|Patrimônio|Patrimonio|Taxa de Administração|Taxa|Moeda|Indexador)\*{0,2})\s*:\s*(.+)$/im;
 
-  const lines = rawText.split("\n").map((l) => l.trim()).filter(Boolean);
+  const lines = rawText
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
 
   let matchCount = 0;
   for (const line of lines) {
@@ -98,7 +101,11 @@ export function parseSingleAssetProfile(rawText: string): ParsedAssetProfile | n
         manager = value;
       } else if (lLow.includes("classe")) {
         assetClass = value;
-      } else if (lLow.includes("foco") || lLow.includes("estratégia") || lLow.includes("estrategia")) {
+      } else if (
+        lLow.includes("foco") ||
+        lLow.includes("estratégia") ||
+        lLow.includes("estrategia")
+      ) {
         focus = value;
       } else if (lLow.includes("domicílio") || lLow.includes("domicilio")) {
         domicile = value;
@@ -190,7 +197,10 @@ export function detectAuditedSource(text: string): string | null {
   if (trimmed.length < 40) return null;
 
   // Check if it's purely a greeting, casual answer, or conversational exchange
-  const isGreetingOrCasual = /^(ol[áa]|bom\s*dia|boa\s*tarde|boa\s*noite|como\s*posso\s*ajudar|ol[áa]!\s*sou\s*o\s*staggi|ol[áa],\s*sou\s*o\s*staggi|tudo\s*bem|obrigad[oa]|de\s*nada|ol[áa]!|ol[áa],)/i.test(trimmed);
+  const isGreetingOrCasual =
+    /^(ol[áa]|bom\s*dia|boa\s*tarde|boa\s*noite|como\s*posso\s*ajudar|ol[áa]!\s*sou\s*o\s*staggi|ol[áa],\s*sou\s*o\s*staggi|tudo\s*bem|obrigad[oa]|de\s*nada|ol[áa]!|ol[áa],)/i.test(
+      trimmed
+    );
   if (isGreetingOrCasual && !text.includes("|") && !text.includes("R$") && !text.includes("US$")) {
     return null;
   }
@@ -206,4 +216,3 @@ export function detectAuditedSource(text: string): string | null {
 
   return null;
 }
-

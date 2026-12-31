@@ -23,9 +23,13 @@
   }: Props = $props();
 </script>
 
-<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#16161a] px-3 py-2">
+<div
+  class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#16161a] px-3 py-2"
+>
   <div class="relative flex-1 min-w-[180px]">
-    <Search class="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+    <Search
+      class="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+    />
     <input
       type="text"
       bind:value={searchQuery}
@@ -57,7 +61,8 @@
             activeFilter = f.id;
             onFilterChange();
           }}
-          class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all cursor-pointer {activeFilter === f.id
+          class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all cursor-pointer {activeFilter ===
+          f.id
             ? 'bg-white text-black font-semibold'
             : 'bg-white/[0.04] text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.08]'}"
         >

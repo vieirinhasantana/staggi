@@ -1,22 +1,19 @@
 <script lang="ts">
   import type { ParsedAssetQuote } from "$lib/services/formatMessage";
-  import { exportReportAsPdf, sendClientEmail } from "$lib/services/pdfExportService";
   import { toastStore } from "$lib/services/toastService.svelte";
-  import { 
-    TrendingUp, 
-    TrendingDown, 
-    Coins, 
-    BarChart3, 
-    Layers, 
-    Calendar, 
-    Megaphone, 
-    Building2, 
+  import {
+    TrendingUp,
+    TrendingDown,
+    Coins,
+    BarChart3,
+    Layers,
+    Calendar,
+    Megaphone,
+    Building2,
     ShieldCheck,
-    FileDown,
-    Mail,
     Copy,
     Check,
-    Activity
+    Activity,
   } from "@lucide/svelte";
 
   interface Props {
@@ -42,13 +39,24 @@
     // Generate realistic 6-point trend line based on price, change, dayLow, dayHigh
     const p = cleanPrice;
     const isPos = quote.isPositive;
-    const low = quote.dayLow ? parseFloat(quote.dayLow.replace(/[^\d,.-]/g, "").replace(",", ".")) || (p * 0.985) : p * 0.985;
-    const high = quote.dayHigh ? parseFloat(quote.dayHigh.replace(/[^\d,.-]/g, "").replace(",", ".")) || (p * 1.015) : p * 1.015;
-    
+    const low = quote.dayLow
+      ? parseFloat(quote.dayLow.replace(/[^\d,.-]/g, "").replace(",", ".")) || p * 0.985
+      : p * 0.985;
+    const high = quote.dayHigh
+      ? parseFloat(quote.dayHigh.replace(/[^\d,.-]/g, "").replace(",", ".")) || p * 1.015
+      : p * 1.015;
+
     if (isPos) {
       return [low, low + (p - low) * 0.3, low + (p - low) * 0.6, high, high - (high - p) * 0.4, p];
     } else {
-      return [high, high - (high - p) * 0.25, high - (high - p) * 0.55, low, low + (p - low) * 0.35, p];
+      return [
+        high,
+        high - (high - p) * 0.25,
+        high - (high - p) * 0.55,
+        low,
+        low + (p - low) * 0.35,
+        p,
+      ];
     }
   });
 
@@ -56,7 +64,7 @@
     const data = chartSeries;
     const min = Math.min(...data);
     const max = Math.max(...data);
-    const range = (max - min) || 1;
+    const range = max - min || 1;
     const width = 360;
     const height = 54;
     const padding = 6;
@@ -78,44 +86,8 @@
     return { points, linePath, areaPath, min, max };
   });
 
-  function handleExportPdf() {
-    exportReportAsPdf({
-      title: `${quote.companyName} (${quote.ticker})`,
-      subtitle: "Market Telemetry, Multiples & Price Quote Report",
-      ticker: quote.ticker,
-      auditedSource: "B3 / NYSE (Yahoo Finance)",
-      metrics: [
-        { label: "Current Price", value: quote.price },
-        { label: "Daily Change", value: quote.change, isPositive: quote.isPositive },
-        { label: "Div. Yield (LTM)", value: quote.dividendYield || "—" },
-        { label: "P/E (TTM)", value: quote.pl || "—" },
-        { label: "P/B", value: quote.pvp || "—" },
-        { label: "52W High / Low", value: `${quote.dayHigh || '—'} / ${quote.dayLow || '—'}` }
-      ],
-      summary: quote.relevantFact ? `### Recent Material Fact\n${quote.relevantFact}` : undefined,
-      verdict: quote.isPositive
-        ? "Intraday uptrend with positive market momentum and active buying volume."
-        : "Trading in negative territory during current session under fiduciary monitoring."
-    });
-  }
-
-  function handleSendEmail() {
-    sendClientEmail({
-      ticker: quote.ticker,
-      subject: `Executive Analysis • ${quote.ticker} (${quote.companyName})`,
-      metrics: [
-        { label: "Current Price", value: quote.price },
-        { label: "Daily Change", value: quote.change },
-        { label: "Dividend Yield", value: quote.dividendYield || "—" },
-        { label: "P/E", value: quote.pl || "—" },
-        { label: "P/B", value: quote.pvp || "—" }
-      ],
-      summary: quote.relevantFact || `Asset ${quote.ticker} trading at ${quote.price} (${quote.change}). Audited telemetry via Staggi terminal.`
-    });
-  }
-
   function handleCopySummary() {
-    const summary = `${quote.companyName} (${quote.ticker})\nPrice: ${quote.price} (${quote.change})\nDY: ${quote.dividendYield || '—'} | P/E: ${quote.pl || '—'} | P/B: ${quote.pvp || '—'}`;
+    const summary = `${quote.companyName} (${quote.ticker})\nPrice: ${quote.price} (${quote.change})\nDY: ${quote.dividendYield || "—"} | P/E: ${quote.pl || "—"} | P/B: ${quote.pvp || "—"}`;
     if (navigator.clipboard) {
       navigator.clipboard.writeText(summary);
       isCopied = true;
@@ -125,17 +97,25 @@
   }
 </script>
 
-<div class="w-full rounded-2xl border border-white/[0.12] bg-[#212121]/95 backdrop-blur-xl shadow-lg p-4 space-y-3.5 select-text">
+<div
+  class="w-full rounded-2xl border border-white/[0.12] bg-[#212121]/95 backdrop-blur-xl shadow-lg p-4 space-y-3.5 select-text"
+>
   <!-- Header -->
-  <div class="flex items-center justify-between pb-2.5 border-b border-white/[0.08] flex-wrap gap-2">
+  <div
+    class="flex items-center justify-between pb-2.5 border-b border-white/[0.08] flex-wrap gap-2"
+  >
     <div class="flex items-center gap-2.5">
-      <div class="h-9 w-9 rounded-xl bg-sky-500/15 border border-sky-500/25 flex items-center justify-center text-sky-400 font-bold text-xs">
+      <div
+        class="h-9 w-9 rounded-xl bg-sky-500/15 border border-sky-500/25 flex items-center justify-center text-sky-400 font-bold text-xs"
+      >
         <Building2 class="w-4 h-4" />
       </div>
       <div>
         <div class="flex items-center gap-2">
           <span class="text-sm font-semibold text-zinc-100">{quote.companyName}</span>
-          <span class="px-2 py-0.5 rounded-md bg-white/[0.08] text-zinc-300 text-[11px] font-bold border border-white/[0.08]">
+          <span
+            class="px-2 py-0.5 rounded-md bg-white/[0.08] text-zinc-300 text-[11px] font-bold border border-white/[0.08]"
+          >
             {quote.ticker}
           </span>
         </div>
@@ -143,7 +123,9 @@
       </div>
     </div>
 
-    <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 text-[10px] font-semibold">
+    <div
+      class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 text-[10px] font-semibold"
+    >
       <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
       <ShieldCheck class="w-3.5 h-3.5 text-emerald-400" />
       <span>Source: B3 / NYSE (Yahoo Finance)</span>
@@ -167,7 +149,11 @@
 
     <div class="flex flex-col items-end">
       <div class="text-[10px] uppercase tracking-wider text-zinc-400">Daily Change</div>
-      <div class="flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold mt-1 {quote.isPositive ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'}">
+      <div
+        class="flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold mt-1 {quote.isPositive
+          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+          : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'}"
+      >
         {#if quote.isPositive}
           <TrendingUp class="w-3.5 h-3.5 text-emerald-400" />
         {:else}
@@ -187,7 +173,9 @@
       </span>
       <span>
         {#if hoveredPriceIndex !== null}
-          <strong class="text-zinc-100">R$ {chartGeometry.points[hoveredPriceIndex]?.val.toFixed(2)}</strong>
+          <strong class="text-zinc-100">
+            R$ {chartGeometry.points[hoveredPriceIndex]?.val.toFixed(2)}
+          </strong>
         {:else}
           Min: R$ {chartGeometry.min.toFixed(2)} • Max: R$ {chartGeometry.max.toFixed(2)}
         {/if}
@@ -198,8 +186,16 @@
       <svg viewBox="0 0 360 54" preserveAspectRatio="none" class="w-full h-full">
         <defs>
           <linearGradient id="quoteGrad_{quote.ticker}" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color={quote.isPositive ? "#10b981" : "#f43f5e"} stop-opacity="0.35" />
-            <stop offset="100%" stop-color={quote.isPositive ? "#10b981" : "#f43f5e"} stop-opacity="0.0" />
+            <stop
+              offset="0%"
+              stop-color={quote.isPositive ? "#10b981" : "#f43f5e"}
+              stop-opacity="0.35"
+            />
+            <stop
+              offset="100%"
+              stop-color={quote.isPositive ? "#10b981" : "#f43f5e"}
+              stop-opacity="0.0"
+            />
           </linearGradient>
         </defs>
 
@@ -244,7 +240,7 @@
         <span>Div. Yield (LTM)</span>
       </div>
       <div class="text-sm font-bold text-amber-300">
-        {quote.dividendYield || '—'}
+        {quote.dividendYield || "—"}
       </div>
     </div>
 
@@ -254,7 +250,7 @@
         <span>P/E (TTM)</span>
       </div>
       <div class="text-sm font-bold text-zinc-200">
-        {quote.pl || '—'}
+        {quote.pl || "—"}
       </div>
     </div>
 
@@ -264,13 +260,15 @@
         <span>P/B</span>
       </div>
       <div class="text-sm font-bold text-zinc-200">
-        {quote.pvp || '—'}
+        {quote.pvp || "—"}
       </div>
     </div>
   </div>
 
   {#if quote.relevantFact}
-    <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 space-y-1.5 text-xs animate-fade-in">
+    <div
+      class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 space-y-1.5 text-xs animate-fade-in"
+    >
       <div class="flex items-center gap-1.5 text-amber-300 font-semibold text-[11px]">
         <Megaphone class="w-3.5 h-3.5 text-amber-400" />
         <span>Comunicado Corporativo & Destaques</span>
@@ -281,7 +279,9 @@
     </div>
   {/if}
 
-  <div class="flex items-center justify-between pt-2 border-t border-white/[0.06] text-[10px] text-zinc-400 flex-wrap gap-2">
+  <div
+    class="flex items-center justify-between pt-2 border-t border-white/[0.06] text-[10px] text-zinc-400 flex-wrap gap-2"
+  >
     <div class="flex items-center gap-1.5">
       <ShieldCheck class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
       <span class="text-zinc-400">Audited Source:</span>

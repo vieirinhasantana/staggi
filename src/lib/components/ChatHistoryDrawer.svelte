@@ -126,8 +126,10 @@
 
     const groups: GroupedSessions[] = [];
     if (todayItems.length > 0) groups.push({ label: t("drawer.today"), items: todayItems });
-    if (yesterdayItems.length > 0) groups.push({ label: t("drawer.yesterday"), items: yesterdayItems });
-    if (thisWeekItems.length > 0) groups.push({ label: t("drawer.previous7Days"), items: thisWeekItems });
+    if (yesterdayItems.length > 0)
+      groups.push({ label: t("drawer.yesterday"), items: yesterdayItems });
+    if (thisWeekItems.length > 0)
+      groups.push({ label: t("drawer.previous7Days"), items: thisWeekItems });
     if (olderItems.length > 0) groups.push({ label: t("drawer.older"), items: olderItems });
 
     if (groups.length === 0 && filteredSessions.length > 0) {
@@ -250,13 +252,13 @@
           <span
             class="px-2 py-0.5 rounded-full text-[10px] bg-transparent text-white border border-white/25 font-medium"
           >
-            {sessions.length} {sessions.length === 1 ? "conversation" : "conversations"}
+            {sessions.length}
+            {sessions.length === 1 ? "conversation" : "conversations"}
           </span>
         </div>
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-
         <button
           type="button"
           onclick={handleStartNew}
@@ -291,13 +293,18 @@
           {#if searchQuery}
             <button
               type="button"
-              onclick={() => { searchQuery = ""; searchInputEl?.focus(); }}
+              onclick={() => {
+                searchQuery = "";
+                searchInputEl?.focus();
+              }}
               class="text-zinc-400 hover:text-zinc-200 p-0.5 pointer-events-auto cursor-pointer mr-1"
             >
               <X class="w-3 h-3" />
             </button>
           {/if}
-          <span class="text-[10px] text-zinc-500 font-mono bg-white/[0.05] px-1.5 py-0.5 rounded border border-white/[0.08]">
+          <span
+            class="text-[10px] text-zinc-500 font-mono bg-white/[0.05] px-1.5 py-0.5 rounded border border-white/[0.08]"
+          >
             ↑↓ Enter
           </span>
         </div>
@@ -322,7 +329,10 @@
           {#if searchQuery}
             <button
               type="button"
-              onclick={() => { searchQuery = ""; searchInputEl?.focus(); }}
+              onclick={() => {
+                searchQuery = "";
+                searchInputEl?.focus();
+              }}
               class="mt-2 px-3 py-1 rounded-lg bg-white/[0.06] text-zinc-300 text-xs hover:bg-white/[0.1] cursor-pointer"
             >
               Clear search
@@ -332,7 +342,9 @@
       {:else}
         {#each groupedSessions as group}
           <div class="space-y-1.5">
-            <div class="flex items-center gap-2 px-1 text-[10px] text-zinc-400 font-semibold tracking-wider uppercase">
+            <div
+              class="flex items-center gap-2 px-1 text-[10px] text-zinc-400 font-semibold tracking-wider uppercase"
+            >
               <Calendar class="w-3 h-3 text-white/70" />
               <span>{group.label}</span>
               <span class="text-zinc-500 font-normal">({group.items.length})</span>
@@ -340,7 +352,7 @@
 
             <div class="grid grid-cols-1 gap-1.5">
               {#each group.items as s (s.id)}
-                {@const itemIndex = filteredSessions.findIndex(fs => fs.id === s.id)}
+                {@const itemIndex = filteredSessions.findIndex((fs) => fs.id === s.id)}
                 {@const isHighlighted = itemIndex === selectedIndex}
                 {@const stats = getSessionStats(s)}
                 <div
@@ -360,7 +372,8 @@
                   <div class="flex items-start justify-between gap-2.5">
                     <div class="flex items-start gap-2.5 min-w-0 flex-1">
                       <div
-                        class="h-7 w-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 {isHighlighted || s.id === currentSessionId
+                        class="h-7 w-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 {isHighlighted ||
+                        s.id === currentSessionId
                           ? 'bg-transparent text-white border border-white/30'
                           : 'bg-white/[0.04] text-zinc-400 border border-white/[0.08]'}"
                       >
@@ -370,7 +383,8 @@
                       <div class="min-w-0 flex-1 space-y-0.5">
                         <div class="flex items-center justify-between gap-2">
                           <span
-                            class="text-xs font-semibold truncate {isHighlighted || s.id === currentSessionId
+                            class="text-xs font-semibold truncate {isHighlighted ||
+                            s.id === currentSessionId
                               ? 'text-white'
                               : 'text-zinc-200'}"
                           >
@@ -386,7 +400,9 @@
                               </span>
                             {/if}
                             {#if isHighlighted}
-                              <span class="text-[9px] text-white font-mono flex items-center gap-0.5 bg-transparent border border-white/25 px-1 py-0.2 rounded">
+                              <span
+                                class="text-[9px] text-white font-mono flex items-center gap-0.5 bg-transparent border border-white/25 px-1 py-0.2 rounded"
+                              >
                                 <CornerDownLeft class="w-2.5 h-2.5" /> Open
                               </span>
                             {/if}
@@ -397,13 +413,18 @@
                           {getLastPreview(s)}
                         </p>
 
-                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-zinc-500 pt-0.5">
+                        <div
+                          class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-zinc-500 pt-0.5"
+                        >
                           <span class="flex items-center gap-1">
                             <Clock class="w-2.5 h-2.5 text-zinc-500" />
                             {s.createdAt}
                           </span>
                           <span>•</span>
-                          <span>{s.messages?.length || 0} {s.messages?.length === 1 ? "message" : "messages"}</span>
+                          <span>
+                            {s.messages?.length || 0}
+                            {s.messages?.length === 1 ? "message" : "messages"}
+                          </span>
                           <span>•</span>
                           <span class="inline-flex items-center gap-1 text-zinc-400 font-mono">
                             <Zap class="w-2.5 h-2.5 text-zinc-400" />
@@ -412,7 +433,8 @@
                           <span>•</span>
                           <span class="inline-flex items-center gap-1 text-zinc-400 font-mono">
                             <Wrench class="w-2.5 h-2.5 text-zinc-400" />
-                            {stats.tools} {stats.tools === 1 ? "tool" : "tools"}
+                            {stats.tools}
+                            {stats.tools === 1 ? "tool" : "tools"}
                           </span>
                         </div>
                       </div>

@@ -1,12 +1,6 @@
 <script lang="ts">
   import { toastStore } from "$lib/services/toastService.svelte";
-  import {
-    CheckCircle2,
-    AlertCircle,
-    AlertTriangle,
-    Info,
-    X,
-  } from "@lucide/svelte";
+  import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from "@lucide/svelte";
 </script>
 
 {#if toastStore.toasts.length > 0}
@@ -42,7 +36,9 @@
             {toast.title}
           </h5>
           {#if toast.message}
-            <p class="text-[11px] font-sans leading-relaxed text-zinc-300 mt-0.5 break-words max-h-28 overflow-y-auto pr-1">
+            <p
+              class="text-[11px] font-sans leading-relaxed text-zinc-300 mt-0.5 break-words max-h-28 overflow-y-auto pr-1"
+            >
               {toast.message}
             </p>
           {/if}

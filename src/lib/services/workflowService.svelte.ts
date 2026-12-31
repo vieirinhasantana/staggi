@@ -52,7 +52,9 @@ export class WorkflowService {
 
   getQuickActions(): QuickActionSuggestion[] {
     const suggestions: QuickActionSuggestion[] = [];
-    const highReviews = this._reviews.filter((r) => r.priority === "high" && r.status !== "completed" && r.status !== "dismissed");
+    const highReviews = this._reviews.filter(
+      (r) => r.priority === "high" && r.status !== "completed" && r.status !== "dismissed"
+    );
     if (highReviews.length > 0) {
       const first = highReviews[0];
       const id = `qa:review:${first.portfolio_id}`;
@@ -91,7 +93,10 @@ export class WorkflowService {
         console.warn("[WorkflowService] MCP portfolio_get_review_queue failed:", err);
       }
     }
-    return { data: this._reviews, meta: createUnavailableMeta("Review queue unavailable — connect Staggi MCP Server.") };
+    return {
+      data: this._reviews,
+      meta: createUnavailableMeta("Review queue unavailable — connect Staggi MCP Server."),
+    };
   }
 
   async startPortfolioAnalysis(
@@ -177,7 +182,9 @@ export class WorkflowService {
     const mcpId = findMcpWithTool("workflow_retry_run_step");
     if (mcpId && !runId.startsWith("demo-run-")) {
       try {
-        const raw = await pluginsStore.callTool(mcpId, "workflow_retry_run_step", { run_id: runId });
+        const raw = await pluginsStore.callTool(mcpId, "workflow_retry_run_step", {
+          run_id: runId,
+        });
         const parsed = unwrapMcpPayload<AnalysisRunState>(raw);
         if (parsed?.data) {
           this._activeRuns = { ...this._activeRuns, [runId]: parsed.data };
@@ -192,7 +199,9 @@ export class WorkflowService {
     const mcpId = findMcpWithTool("portfolio_analyze_event_impact");
     if (mcpId) {
       try {
-        const raw = await pluginsStore.callTool(mcpId, "portfolio_analyze_event_impact", { event_id: eventId });
+        const raw = await pluginsStore.callTool(mcpId, "portfolio_analyze_event_impact", {
+          event_id: eventId,
+        });
         const parsed = unwrapMcpPayload<PortfolioImpactItem[]>(raw);
         if (parsed?.data) return parsed.data;
       } catch (err) {
@@ -202,7 +211,12 @@ export class WorkflowService {
     return [];
   }
 
-  async createReviewTask(title: string, entityType: string, entityId: string, idempotencyKey: string): Promise<boolean> {
+  async createReviewTask(
+    title: string,
+    entityType: string,
+    entityId: string,
+    idempotencyKey: string
+  ): Promise<boolean> {
     const mcpId = findMcpWithTool("workflow_create_review_task");
     if (mcpId) {
       try {
@@ -228,7 +242,9 @@ export class WorkflowService {
   async getTodayBrief(limitClients = 5): Promise<StaggiToolResponse<AdvisorTodayBrief>> {
     const mcpId = findMcpWithTool("advisor_get_today_brief");
     if (!mcpId) {
-      throw new Error("Staggi MCP server is not connected or tool 'advisor_get_today_brief' is unavailable.");
+      throw new Error(
+        "Staggi MCP server is not connected or tool 'advisor_get_today_brief' is unavailable."
+      );
     }
     const raw = await pluginsStore.callTool(mcpId, "advisor_get_today_brief", {
       limit_clients: limitClients,

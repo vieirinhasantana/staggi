@@ -1,12 +1,13 @@
-import type {
-  ParsedEfficientFrontier,
-  FrontierPlotPoint,
-  FrontierWeightRow,
-} from "$lib/types";
+import type { ParsedEfficientFrontier, FrontierPlotPoint, FrontierWeightRow } from "$lib/types";
 
 function toNum(v: unknown): number {
   if (typeof v === "number") return v;
-  const n = parseFloat(String(v || "").replace(/%/g, "").replace(/,/g, ".").trim());
+  const n = parseFloat(
+    String(v || "")
+      .replace(/%/g, "")
+      .replace(/,/g, ".")
+      .trim()
+  );
   return Number.isFinite(n) ? n : 0;
 }
 
@@ -15,7 +16,10 @@ function mapPoint(raw: any, fallbackLabel: string): FrontierPlotPoint {
     label: String(raw?.label || fallbackLabel),
     volatilityPct: toNum(raw?.volatility_pct ?? raw?.volatilityPct),
     expectedReturnPct: toNum(raw?.expected_return_pct ?? raw?.expectedReturnPct),
-    sharpe: raw?.sharpe_ratio !== undefined || raw?.sharpe !== undefined ? toNum(raw?.sharpe_ratio ?? raw?.sharpe) : undefined,
+    sharpe:
+      raw?.sharpe_ratio !== undefined || raw?.sharpe !== undefined
+        ? toNum(raw?.sharpe_ratio ?? raw?.sharpe)
+        : undefined,
   };
 }
 
@@ -52,9 +56,10 @@ export function parseEfficientFrontier(text: string): ParsedEfficientFrontier | 
         clientName: obj.client_name || obj.clientName,
         useLookthrough: obj.use_lookthrough_covariance !== false,
         summary: obj.executive_summary || obj.summary || "",
-        currentPortfolio: obj.current_portfolio || obj.currentPortfolio
-          ? mapPoint(obj.current_portfolio || obj.currentPortfolio, "Carteira Atual")
-          : undefined,
+        currentPortfolio:
+          obj.current_portfolio || obj.currentPortfolio
+            ? mapPoint(obj.current_portfolio || obj.currentPortfolio, "Carteira Atual")
+            : undefined,
         minVariancePortfolio: mapPoint(
           obj.min_variance_portfolio || obj.minVariancePortfolio,
           "Mínima Variância"

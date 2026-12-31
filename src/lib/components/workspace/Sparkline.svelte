@@ -34,7 +34,20 @@
 </script>
 
 {#if pathD}
-  <svg {width} {height} viewBox="0 0 {width} {height}" class="shrink-0 overflow-visible" aria-hidden="true">
-    <path d={pathD} fill="none" stroke={strokeColor} stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+  <svg
+    {width}
+    {height}
+    viewBox="0 0 {width} {height}"
+    class="shrink-0 overflow-visible"
+    aria-hidden="true"
+  >
+    <path
+      d={pathD}
+      fill="none"
+      stroke={strokeColor}
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
   </svg>
 {/if}

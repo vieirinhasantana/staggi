@@ -1,7 +1,4 @@
-export function clickOutside(
-  node: HTMLElement,
-  callback: (e: MouseEvent | TouchEvent) => void
-) {
+export function clickOutside(node: HTMLElement, callback: (e: MouseEvent | TouchEvent) => void) {
   function handleClick(event: MouseEvent | TouchEvent) {
     if (node && !node.contains(event.target as Node) && !event.defaultPrevented) {
       callback(event);

@@ -9,12 +9,7 @@
     position?: "top" | "bottom" | "left" | "right";
   }
 
-  let {
-    content,
-    children,
-    class: className,
-    position = "top",
-  }: Props = $props();
+  let { content, children, class: className, position = "top" }: Props = $props();
 
   let isVisible = $state(false);
 

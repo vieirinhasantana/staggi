@@ -53,13 +53,16 @@ export function parseLookthroughExposure(text: string): ParsedLookthroughExposur
         effectivePct: parsePct(im.effective_total_weight_pct ?? im.effectivePct),
         doubleExposure: Boolean(im.double_exposure ?? im.doubleExposure),
         sources: Array.isArray(im.contributing_sources)
-          ? im.contributing_sources.map((s: any) => s.source?.split(" (")[0] || s.source).join(" + ")
+          ? im.contributing_sources
+              .map((s: any) => s.source?.split(" (")[0] || s.source)
+              .join(" + ")
           : im.sources,
       }));
 
       const isCompliant =
         obj.is_compliant !== undefined ? Boolean(obj.is_compliant) : !obj.rebalance_needed;
-      const rebalanceNeeded = obj.rebalance_needed !== undefined ? Boolean(obj.rebalance_needed) : !isCompliant;
+      const rebalanceNeeded =
+        obj.rebalance_needed !== undefined ? Boolean(obj.rebalance_needed) : !isCompliant;
 
       return {
         title: obj.title || "Raio-X de Alocação Efetiva (Look-Through) & Enquadramento",
@@ -74,7 +77,10 @@ export function parseLookthroughExposure(text: string): ParsedLookthroughExposur
           obj.executive_verdict ||
           obj.verdict ||
           "Decomposição consolidada dos ativos subjacentes detidos diretamente e via Fundos/ETFs.",
-        weightedExpenseBps: obj.weighted_expense_ratio_bps !== undefined ? parsePct(obj.weighted_expense_ratio_bps) : undefined,
+        weightedExpenseBps:
+          obj.weighted_expense_ratio_bps !== undefined
+            ? parsePct(obj.weighted_expense_ratio_bps)
+            : undefined,
         classes,
         issuers,
         alerts: Array.isArray(obj.overlap_and_concentration_alerts || obj.alerts)

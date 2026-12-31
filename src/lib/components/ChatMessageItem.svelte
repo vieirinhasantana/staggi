@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { slide } from "svelte/transition";
   import type { ChatMessage } from "$lib/types";
   import {
     AssetQuoteCard,
@@ -11,7 +10,7 @@
     LookthroughHoldingsCard,
     EfficientFrontierCard,
     TradePerformanceCard,
-    GenericTableChart
+    GenericTableChart,
   } from "./cards";
   import AnalysisProgressChecklist from "./workspace/AnalysisProgressChecklist.svelte";
   import TodayView from "./workspace/TodayView.svelte";
@@ -29,34 +28,36 @@
   } from "$lib/services/messageActions";
   import { resolveCommunicationLanguage } from "$lib/services/languageDetect";
   import { formatMarkdownForMessaging } from "$lib/services/plainTextEmailFormatter";
-  import { buildInstitutionalEmailHtml, copyRichEmailToClipboard } from "$lib/services/institutionalEmailHtml";
-  import type { AvailableAction, DrawerContext, MarketOverviewData, StaggiDataMeta } from "$lib/types";
-  import { 
-    parseAssetQuote, 
-    parseCorporateEvents, 
-    parseValuationProjection, 
-    parseAssetDividends, 
-    parseAssetProfile,
+  import {
+    buildInstitutionalEmailHtml,
+    copyRichEmailToClipboard,
+  } from "$lib/services/institutionalEmailHtml";
+  import type {
+    AvailableAction,
+    DrawerContext,
+    MarketOverviewData,
+    StaggiDataMeta,
+  } from "$lib/types";
+  import {
+    parseAssetQuote,
+    parseCorporateEvents,
+    parseValuationProjection,
+    parseAssetDividends,
     parseAssetProfiles,
     parsePortfolioDistribution,
     parseLookthroughExposure,
     parseEfficientFrontier,
     parseTradePerformance,
     detectAuditedSource,
-    renderMarkdown 
+    renderMarkdown,
   } from "$lib/services/formatMessage";
-  import { exportReportAsPdf, sendClientEmail } from "$lib/services/pdfExportService";
   import { toastStore } from "$lib/services/toastService.svelte";
   import { memoryStore } from "$lib/services/memoryState.svelte";
-  import { 
-    Bot, 
-    Sparkles, 
-    ShieldCheck, 
-    Brain, 
-    FileDown, 
-    Mail, 
-    Copy, 
-    Check, 
+  import {
+    ShieldCheck,
+    FileDown,
+    Copy,
+    Check,
     Paperclip,
     User,
     Zap,
@@ -66,7 +67,7 @@
     X,
     RotateCcw,
     ThumbsUp,
-    ThumbsDown
+    ThumbsDown,
   } from "@lucide/svelte";
   import { t } from "$lib/i18n";
 
@@ -78,16 +79,20 @@
     onFeedback?: (messageId: string, rating: "up" | "down" | null, reason?: string) => void;
   }
 
-  let { message, onAskPrompt = () => {}, onExecuteAction = () => {}, onEditAndRerun, onFeedback }: Props = $props();
+  let {
+    message,
+    onAskPrompt = () => {},
+    onExecuteAction = () => {},
+    onEditAndRerun,
+    onFeedback,
+  }: Props = $props();
 
   let isEditingUserMsg = $state(false);
   let editDraft = $state("");
   let showFeedbackPrompt = $state(false);
   let feedbackReasonDraft = $state("");
 
-  let currentFeedback = $derived(
-    (message.metadata?.feedback as "up" | "down" | undefined) ?? null
-  );
+  let currentFeedback = $derived((message.metadata?.feedback as "up" | "down" | undefined) ?? null);
 
   function handleThumbUp() {
     if (!onFeedback) return;
@@ -158,11 +163,22 @@
 
   function handleInlineDrawerToPrompt(ctx: DrawerContext) {
     if (!ctx) return;
-    if (ctx.kind === "asset") onAskPrompt(`Analyze ${ctx.symbol} with current price, trend, and key risks.`);
-    else if (ctx.kind === "driver") onAskPrompt(`Explain the macro driver "${ctx.driver.name}" and how it affects client portfolios.`);
-    else if (ctx.kind === "story") onAskPrompt(`Summarize the news story "${ctx.story.headline}" and which assets may be impacted.`);
-    else if (ctx.kind === "review") onAskPrompt(`Review portfolio ${ctx.review.portfolio_label}: ${ctx.review.reason}`);
-    else if (ctx.kind === "portfolio") onAskPrompt(`Analyze portfolio ${ctx.portfolio.portfolio_label} (${ctx.portfolio.client_label}).`);
+    if (ctx.kind === "asset")
+      onAskPrompt(`Analyze ${ctx.symbol} with current price, trend, and key risks.`);
+    else if (ctx.kind === "driver")
+      onAskPrompt(
+        `Explain the macro driver "${ctx.driver.name}" and how it affects client portfolios.`
+      );
+    else if (ctx.kind === "story")
+      onAskPrompt(
+        `Summarize the news story "${ctx.story.headline}" and which assets may be impacted.`
+      );
+    else if (ctx.kind === "review")
+      onAskPrompt(`Review portfolio ${ctx.review.portfolio_label}: ${ctx.review.reason}`);
+    else if (ctx.kind === "portfolio")
+      onAskPrompt(
+        `Analyze portfolio ${ctx.portfolio.portfolio_label} (${ctx.portfolio.client_label}).`
+      );
     else if (ctx.kind === "briefing") onAskPrompt(`Prepare an executive briefing on: ${ctx.title}`);
   }
 
@@ -205,49 +221,33 @@
   });
 
   // High-performance lazy derivation: execute expensive regex parsers only when needed
-  let isParsable = $derived(message.sender === "staggi" && !message.isLoading && !message.isStreaming);
+  let isParsable = $derived(
+    message.sender === "staggi" && !message.isLoading && !message.isStreaming
+  );
 
   let auditedSource = $derived(
-    isParsable
-      ? ((message.metadata?.source as string) || detectAuditedSource(message.text))
-      : null
+    isParsable ? (message.metadata?.source as string) || detectAuditedSource(message.text) : null
   );
 
-  let assetProfiles = $derived(
-    isParsable ? parseAssetProfiles(message.text) : []
-  );
+  let assetProfiles = $derived(isParsable ? parseAssetProfiles(message.text) : []);
 
-  let assetDividends = $derived(
-    isParsable ? parseAssetDividends(message.text) : null
-  );
+  let assetDividends = $derived(isParsable ? parseAssetDividends(message.text) : null);
 
-  let valuationProjection = $derived(
-    isParsable ? parseValuationProjection(message.text) : null
-  );
+  let valuationProjection = $derived(isParsable ? parseValuationProjection(message.text) : null);
 
-  let assetQuote = $derived(
-    isParsable ? parseAssetQuote(message.text) : null
-  );
+  let assetQuote = $derived(isParsable ? parseAssetQuote(message.text) : null);
 
-  let corporateEvents = $derived(
-    isParsable ? parseCorporateEvents(message.text) : null
-  );
+  let corporateEvents = $derived(isParsable ? parseCorporateEvents(message.text) : null);
 
   let portfolioDistribution = $derived(
     isParsable ? parsePortfolioDistribution(message.text) : null
   );
 
-  let lookthroughExposure = $derived(
-    isParsable ? parseLookthroughExposure(message.text) : null
-  );
+  let lookthroughExposure = $derived(isParsable ? parseLookthroughExposure(message.text) : null);
 
-  let efficientFrontier = $derived(
-    isParsable ? parseEfficientFrontier(message.text) : null
-  );
+  let efficientFrontier = $derived(isParsable ? parseEfficientFrontier(message.text) : null);
 
-  let tradePerformance = $derived(
-    isParsable ? parseTradePerformance(message.text) : null
-  );
+  let tradePerformance = $derived(isParsable ? parseTradePerformance(message.text) : null);
 
   let strippedQuantMarkdown = $derived(
     isParsable
@@ -259,38 +259,45 @@
 
   const isReportRequested = $derived(
     message.metadata?.isPdfRequested === true ||
-    /\[(?:download_pdf|export_pdf|pdf_ready)\]/i.test(message.text) ||
-    /(?:click\s+below\s+to\s+download\s+pdf|clique\s+abaixo\s+para\s+baixar\s+o\s+pdf|pdf\s+report\s+ready\s+for\s+download)/i.test(message.text)
+      /\[(?:download_pdf|export_pdf|pdf_ready)\]/i.test(message.text) ||
+      /(?:click\s+below\s+to\s+download\s+pdf|clique\s+abaixo\s+para\s+baixar\s+o\s+pdf|pdf\s+report\s+ready\s+for\s+download)/i.test(
+        message.text
+      )
   );
 
-  function handleExportPdf() {
-    exportReportAsPdf({
-      title: portfolioDistribution ? portfolioDistribution.title : "Fiduciary Wealth & Analysis Report",
+  async function handleExportPdf() {
+    const { exportReportAsPdf } = await import("$lib/services/pdfExportService");
+    await exportReportAsPdf({
+      title: portfolioDistribution
+        ? portfolioDistribution.title
+        : "Fiduciary Wealth & Analysis Report",
       subtitle: portfolioDistribution
-        ? (portfolioDistribution.isRebalancing
+        ? portfolioDistribution.isRebalancing
           ? "Executive Rebalancing Factsheet: Target Weights & Strategic Asset Allocation"
-          : "Portfolio Asset Allocation & Class Distribution Report")
+          : "Portfolio Asset Allocation & Class Distribution Report"
         : "Market Telemetry, Multi-Asset Intelligence & Executive Research",
       clientName: portfolioDistribution?.clientName,
       totalValue: portfolioDistribution?.totalValue,
       isRebalancing: portfolioDistribution?.isRebalancing,
-      allocations: portfolioDistribution ? portfolioDistribution.items.map(it => ({
-        label: it.label,
-        percentage: it.percentage,
-        percentageFormatted: it.percentageFormatted,
-        currentPercentage: it.currentPercentage,
-        currentPercentageFormatted: it.currentPercentageFormatted,
-        targetPercentage: it.targetPercentage,
-        targetPercentageFormatted: it.targetPercentageFormatted,
-        deltaPercentage: it.deltaPercentage,
-        deltaFormatted: it.deltaFormatted,
-        action: it.action,
-        value: it.value,
-        color: it.color
-      })) : undefined,
+      allocations: portfolioDistribution
+        ? portfolioDistribution.items.map((it) => ({
+            label: it.label,
+            percentage: it.percentage,
+            percentageFormatted: it.percentageFormatted,
+            currentPercentage: it.currentPercentage,
+            currentPercentageFormatted: it.currentPercentageFormatted,
+            targetPercentage: it.targetPercentage,
+            targetPercentageFormatted: it.targetPercentageFormatted,
+            deltaPercentage: it.deltaPercentage,
+            deltaFormatted: it.deltaFormatted,
+            action: it.action,
+            value: it.value,
+            color: it.color,
+          }))
+        : undefined,
       auditedSource: auditedSource || "Staggi AI Fiduciary Advisory",
       rawMarkdown: message.text,
-      verdict: "Fiduciary analysis compiled according to requested risk and telemetry parameters."
+      verdict: "Fiduciary analysis compiled according to requested risk and telemetry parameters.",
     });
   }
 
@@ -319,7 +326,8 @@
           (match) => {
             const digits = match.replace(/\D/g, "");
             if (digits.length < 10) return match;
-            const waDigits = digits.length <= 11 && !digits.startsWith("55") ? `55${digits}` : digits;
+            const waDigits =
+              digits.length <= 11 && !digits.startsWith("55") ? `55${digits}` : digits;
             return `<a href="https://wa.me/${waDigits}" data-contact-type="whatsapp" data-contact-value="${waDigits}" title="Chat on WhatsApp" class="text-emerald-300 underline decoration-emerald-400/40 hover:decoration-emerald-300 underline-offset-2 cursor-pointer">${match}</a>`;
           }
         );
@@ -413,20 +421,22 @@
   async function handleCtaClick(cta: ContextualCta) {
     const combined = `${cta.label} ${cta.prompt}`;
     const isDirectMailtoLaunch =
-      cta.kind === "action" &&
-      /\b(abrir.*e-?mail|open.*mail|mailto:)\b/i.test(combined);
+      cta.kind === "action" && /\b(abrir.*e-?mail|open.*mail|mailto:)\b/i.test(combined);
 
     if (isDirectMailtoLaunch) {
       const emailMatch = cleanDisplayText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
       const toEmail = emailMatch ? emailMatch[0] : "";
-      const accountMatch = cleanDisplayText.match(/\bSTG\d{5,}\b/i) || cta.prompt.match(/\bSTG\d{5,}\b/i);
+      const accountMatch =
+        cleanDisplayText.match(/\bSTG\d{5,}\b/i) || cta.prompt.match(/\bSTG\d{5,}\b/i);
       const lang = resolveCommunicationLanguage({ contextText: cleanDisplayText });
       const { subject, body } = buildLocalizedEmailTemplate(lang, {
         accountCode: accountMatch?.[0],
         summary: formatCleanEmailBody(cleanDisplayText),
       });
 
-      await openExternalUrl(`mailto:${toEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);
+      await openExternalUrl(
+        `mailto:${toEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+      );
       return;
     }
 
@@ -434,7 +444,9 @@
   }
 
   async function handleMarkdownClick(e: MouseEvent) {
-    const target = (e.target as HTMLElement | null)?.closest("a[data-contact-type]") as HTMLAnchorElement | null;
+    const target = (e.target as HTMLElement | null)?.closest(
+      "a[data-contact-type]"
+    ) as HTMLAnchorElement | null;
     if (!target) return;
 
     e.preventDefault();
@@ -451,9 +463,9 @@
       );
       if (cells.length > 0) clientLabel = cells[0];
       // Pick the most descriptive opportunity/context cell (excluding the contact cell itself)
-      const nonContactCells = cells.slice(1).filter(
-        (c) => c && !c.includes("@") && !/\d{4,5}[-\s]\d{4}/.test(c)
-      );
+      const nonContactCells = cells
+        .slice(1)
+        .filter((c) => c && !c.includes("@") && !/\d{4,5}[-\s]\d{4}/.test(c));
       opportunityText = nonContactCells[nonContactCells.length - 1] || nonContactCells[0] || "";
     }
 
@@ -475,18 +487,20 @@
 
     const lang = resolveCommunicationLanguage({
       preferredLanguage: rowPreferredLang,
-      contextText: isTableRowClick ? (rowContext || cleanDisplayText) : cleanDisplayText,
-      phone: rowPhone || (contactType === "whatsapp" ? `+${contactValue.replace(/\D/g, "")}` : undefined),
+      contextText: isTableRowClick ? rowContext || cleanDisplayText : cleanDisplayText,
+      phone:
+        rowPhone ||
+        (contactType === "whatsapp" ? `+${contactValue.replace(/\D/g, "")}` : undefined),
     });
     let url = "";
     if (contactType === "email") {
       const emailSummary = isTableRowClick
-        ? (rowContext
-            ? `${lang === "pt" ? "Referência" : lang === "es" ? "Referencia" : "Reference"}: ${rowContext}`
-            : "")
-        : (rowContext
-            ? `${lang === "pt" ? "Referência" : lang === "es" ? "Referencia" : "Reference"}: ${rowContext}`
-            : summarySnippet);
+        ? rowContext
+          ? `${lang === "pt" ? "Referência" : lang === "es" ? "Referencia" : "Reference"}: ${rowContext}`
+          : ""
+        : rowContext
+          ? `${lang === "pt" ? "Referência" : lang === "es" ? "Referencia" : "Reference"}: ${rowContext}`
+          : summarySnippet;
       const { subject, body } = buildLocalizedEmailTemplate(lang, {
         clientName: clientLabel || undefined,
         opportunity: opportunityText || undefined,
@@ -497,7 +511,9 @@
         title: subject,
         clientName: clientLabel ? clientLabel.split("(")[0].trim() : undefined,
         markdownBody: [
-          opportunityText ? `### ${lang === "pt" ? "Oportunidade Identificada" : lang === "es" ? "Oportunidad Identificada" : "Identified Opportunity"}\n- ${opportunityText}` : "",
+          opportunityText
+            ? `### ${lang === "pt" ? "Oportunidade Identificada" : lang === "es" ? "Oportunidad Identificada" : "Identified Opportunity"}\n- ${opportunityText}`
+            : "",
           emailSummary,
         ]
           .filter(Boolean)
@@ -509,10 +525,10 @@
       const firstName = clientLabel ? clientLabel.split("(")[0].trim().split(" ")[0] : "";
       const briefSummary = isTableRowClick ? "" : formatMarkdownForMessaging(cleanDisplayText, 240);
       const contextLine = opportunityText
-        ? (briefSummary && !briefSummary.includes(opportunityText)
-            ? `${opportunityText}\n\n${briefSummary}`
-            : opportunityText)
-        : (rowContext || briefSummary);
+        ? briefSummary && !briefSummary.includes(opportunityText)
+          ? `${opportunityText}\n\n${briefSummary}`
+          : opportunityText
+        : rowContext || briefSummary;
 
       const waText =
         lang === "pt"
@@ -546,19 +562,29 @@
   }
 </script>
 
-<div class="group flex flex-col gap-1.5 {message.sender === 'user' ? 'items-end' : 'items-start'} animate-smooth-enter">
+<div
+  class="group flex flex-col gap-1.5 {message.sender === 'user'
+    ? 'items-end'
+    : 'items-start'} animate-smooth-enter"
+>
   <div class="flex items-center gap-1.5 px-2 text-[11px] text-zinc-400">
-    {#if message.sender === 'user'}
+    {#if message.sender === "user"}
       <span class="flex items-center gap-1 text-zinc-300 font-medium">
-        <User class="w-3 h-3 text-zinc-400" /> {t("chat.user")}
+        <User class="w-3 h-3 text-zinc-400" />
+        {t("chat.user")}
       </span>
     {:else}
       <span class="flex items-center gap-1.5 text-white font-semibold">
-        <img src="/favicon.png" alt="Staggi" class="w-3.5 h-3.5 rounded-full object-cover ring-1 ring-white/30" /> {t("chat.assistant")}
+        <img
+          src="/favicon.png"
+          alt="Staggi"
+          class="w-3.5 h-3.5 rounded-full object-cover ring-1 ring-white/30"
+        />
+        {t("chat.assistant")}
       </span>
     {/if}
     <span>• {message.time}</span>
-    {#if message.sender === 'user' && onEditAndRerun && !isEditingUserMsg}
+    {#if message.sender === "user" && onEditAndRerun && !isEditingUserMsg}
       <button
         type="button"
         onclick={startEditUserMsg}
@@ -567,12 +593,14 @@
       >
         <Pencil class="w-3 h-3" />
       </button>
-    {:else if message.sender !== 'user' && !message.isLoading && !message.isStreaming && message.text.trim().length > 0}
+    {:else if message.sender !== "user" && !message.isLoading && !message.isStreaming && message.text.trim().length > 0}
       <button
         type="button"
         onclick={handleCopyText}
         title={isCopied ? "Copied!" : "Copy response"}
-        class="{isCopied ? 'opacity-100 text-emerald-400' : 'opacity-0 group-hover:opacity-100 focus:opacity-100 text-zinc-400 hover:text-white'} ml-1 p-1 rounded-md hover:bg-white/[0.08] transition-all cursor-pointer"
+        class="{isCopied
+          ? 'opacity-100 text-emerald-400'
+          : 'opacity-0 group-hover:opacity-100 focus:opacity-100 text-zinc-400 hover:text-white'} ml-1 p-1 rounded-md hover:bg-white/[0.08] transition-all cursor-pointer"
       >
         {#if isCopied}
           <Check class="w-3 h-3" />
@@ -585,7 +613,9 @@
           type="button"
           onclick={handleThumbUp}
           title="Helpful response"
-          class="{currentFeedback === 'up' ? 'opacity-100 text-emerald-400' : 'opacity-0 group-hover:opacity-100 focus:opacity-100 text-zinc-400 hover:text-white'} p-1 rounded-md hover:bg-white/[0.08] transition-all cursor-pointer"
+          class="{currentFeedback === 'up'
+            ? 'opacity-100 text-emerald-400'
+            : 'opacity-0 group-hover:opacity-100 focus:opacity-100 text-zinc-400 hover:text-white'} p-1 rounded-md hover:bg-white/[0.08] transition-all cursor-pointer"
         >
           <ThumbsUp class="w-3 h-3" />
         </button>
@@ -593,7 +623,9 @@
           type="button"
           onclick={handleThumbDown}
           title="Needs improvement"
-          class="{currentFeedback === 'down' ? 'opacity-100 text-rose-400' : 'opacity-0 group-hover:opacity-100 focus:opacity-100 text-zinc-400 hover:text-white'} p-1 rounded-md hover:bg-white/[0.08] transition-all cursor-pointer"
+          class="{currentFeedback === 'down'
+            ? 'opacity-100 text-rose-400'
+            : 'opacity-0 group-hover:opacity-100 focus:opacity-100 text-zinc-400 hover:text-white'} p-1 rounded-md hover:bg-white/[0.08] transition-all cursor-pointer"
         >
           <ThumbsDown class="w-3 h-3" />
         </button>
@@ -601,8 +633,10 @@
     {/if}
   </div>
 
-  {#if showFeedbackPrompt && message.sender !== 'user'}
-    <div class="w-full flex flex-wrap items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#16161b] px-3 py-2 text-[11px]">
+  {#if showFeedbackPrompt && message.sender !== "user"}
+    <div
+      class="w-full flex flex-wrap items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#16161b] px-3 py-2 text-[11px]"
+    >
       <span class="text-zinc-400 mr-1">Save preference to Second Brain:</span>
       {#each ["Too verbose", "Missing table", "Wrong numbers"] as quickReason}
         <button
@@ -618,7 +652,8 @@
         bind:value={feedbackReasonDraft}
         placeholder="Or type custom rule..."
         onkeydown={(e) => {
-          if (e.key === "Enter" && feedbackReasonDraft.trim()) saveFeedbackRule(feedbackReasonDraft);
+          if (e.key === "Enter" && feedbackReasonDraft.trim())
+            saveFeedbackRule(feedbackReasonDraft);
           else if (e.key === "Escape") showFeedbackPrompt = false;
         }}
         class="flex-1 min-w-[140px] bg-black/40 border border-white/[0.1] rounded-md px-2 py-0.5 text-[11px] text-white placeholder:text-zinc-500 focus:outline-none focus:border-white/25"
@@ -643,9 +678,11 @@
     </div>
   {/if}
 
-  {#if message.sender === 'user'}
+  {#if message.sender === "user"}
     {#if isEditingUserMsg}
-      <div class="w-full max-w-[85%] rounded-2xl rounded-tr-sm bg-[#18181d] border border-white/25 p-3 space-y-2 shadow-lg">
+      <div
+        class="w-full max-w-[85%] rounded-2xl rounded-tr-sm bg-[#18181d] border border-white/25 p-3 space-y-2 shadow-lg"
+      >
         <textarea
           bind:value={editDraft}
           rows={3}
@@ -678,12 +715,16 @@
         </div>
       </div>
     {:else}
-      <div class="max-w-[85%] rounded-2xl rounded-tr-sm bg-white/[0.08] border border-white/[0.12] shadow-[0_2px_10px_rgba(0,0,0,0.25),inset_0_1px_0_0_rgba(255,255,255,0.08)] text-zinc-100 px-4 py-2.5 text-sm backdrop-blur-xl leading-relaxed select-text space-y-2">
+      <div
+        class="max-w-[85%] rounded-2xl rounded-tr-sm bg-white/[0.08] border border-white/[0.12] shadow-[0_2px_10px_rgba(0,0,0,0.25),inset_0_1px_0_0_rgba(255,255,255,0.08)] text-zinc-100 px-4 py-2.5 text-sm backdrop-blur-xl leading-relaxed select-text space-y-2"
+      >
         <div>{message.text}</div>
         {#if message.attachments && message.attachments.length > 0}
           <div class="flex items-center gap-1.5 flex-wrap pt-1.5 border-t border-white/[0.08]">
             {#each message.attachments as att (att.id)}
-              <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/[0.08] border border-white/[0.1] text-[11px] text-zinc-300">
+              <div
+                class="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/[0.08] border border-white/[0.1] text-[11px] text-zinc-300"
+              >
                 <Paperclip class="w-3 h-3 text-white shrink-0" />
                 <span class="font-medium truncate max-w-[140px]">{att.name}</span>
                 <span class="text-[9px] text-zinc-400 font-sans">({att.sizeFormatted})</span>
@@ -705,7 +746,9 @@
     {/if}
 
     {#if message.workspaceView}
-      <div class="w-full rounded-2xl border border-white/[0.08] bg-[#141414]/95 p-3.5 text-zinc-100 overflow-hidden animate-smooth-enter">
+      <div
+        class="w-full rounded-2xl border border-white/[0.08] bg-[#141414]/95 p-3.5 text-zinc-100 overflow-hidden animate-smooth-enter"
+      >
         {#if message.workspaceView === "today"}
           <TodayView
             onExecuteAction={(a, l) => onExecuteAction(a, l)}
@@ -749,21 +792,23 @@
           />
         {/if}
       </div>
-
     {:else if message.isLoading}
       {#if !message.analysisRun}
         <div class="w-full rounded-2xl border border-white/[0.07] bg-[#121212]/90 px-4 py-3">
-          <div class="flex items-center gap-2.5 text-xs text-zinc-300 whitespace-nowrap overflow-hidden">
+          <div
+            class="flex items-center gap-2.5 text-xs text-zinc-300 whitespace-nowrap overflow-hidden"
+          >
             <Loader2 class="w-3.5 h-3.5 animate-spin text-zinc-400 shrink-0" />
             <span
-              class="font-medium tracking-wide text-zinc-300 transition-opacity duration-150 truncate {isFading ? 'opacity-20' : 'opacity-100'}"
+              class="font-medium tracking-wide text-zinc-300 transition-opacity duration-150 truncate {isFading
+                ? 'opacity-20'
+                : 'opacity-100'}"
             >
               {displayStatus}
             </span>
           </div>
         </div>
       {/if}
-
     {:else if lookthroughExposure || efficientFrontier || tradePerformance}
       <div class="space-y-3 w-full">
         {#if lookthroughExposure}
@@ -776,41 +821,38 @@
           <TradePerformanceCard data={tradePerformance} source={auditedSource || undefined} />
         {/if}
         {#if strippedQuantMarkdown.length > 15}
-          <div class="w-full rounded-2xl border border-white/[0.08] bg-[#141414]/95 p-4 text-sm text-zinc-200 leading-relaxed space-y-2.5 select-text [&_table]:w-full [&_table]:my-3 [&_table]:border-collapse [&_th]:bg-white/[0.08] [&_th]:p-2 [&_th]:text-left [&_th]:text-xs [&_td]:p-2 [&_td]:text-xs [&_td]:border-b [&_td]:border-white/[0.04]">
+          <div
+            class="w-full rounded-2xl border border-white/[0.08] bg-[#141414]/95 p-4 text-sm text-zinc-200 leading-relaxed space-y-2.5 select-text [&_table]:w-full [&_table]:my-3 [&_table]:border-collapse [&_th]:bg-white/[0.08] [&_th]:p-2 [&_th]:text-left [&_th]:text-xs [&_td]:p-2 [&_td]:text-xs [&_td]:border-b [&_td]:border-white/[0.04]"
+          >
             {@html renderMarkdown(strippedQuantMarkdown)}
           </div>
         {/if}
       </div>
-
     {:else if assetProfiles.length > 0}
       <div class="space-y-4 w-full">
         {#each assetProfiles as profile (profile.identifier || profile.name)}
           <AssetProfileCard data={profile} />
         {/each}
       </div>
-
     {:else if assetDividends}
       <AssetDividendsCard data={assetDividends} />
-
     {:else if valuationProjection}
       <ValuationProjectionCard data={valuationProjection} />
-
     {:else if corporateEvents}
       <CorporateEventsCard eventsData={corporateEvents} />
-
     {:else if portfolioDistribution}
       <PortfolioDistributionCard
         data={portfolioDistribution}
         rawText={cleanDisplayText}
         source={auditedSource || undefined}
-        onAskPrompt={onAskPrompt}
+        {onAskPrompt}
       />
-
     {:else if assetQuote}
       <AssetQuoteCard quote={assetQuote} />
-
     {:else if message.text.trim().length > 0 || message.isStreaming}
-      <div class="w-full max-w-full min-w-0 rounded-2xl border border-white/[0.07] bg-[#121212]/90 px-5 py-4 space-y-3 select-text overflow-hidden">
+      <div
+        class="w-full max-w-full min-w-0 rounded-2xl border border-white/[0.07] bg-[#121212]/90 px-5 py-4 space-y-3 select-text overflow-hidden"
+      >
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
@@ -819,7 +861,9 @@
         >
           {@html enhanceContactLinks(renderMarkdown(cleanDisplayText))}
           {#if message.isStreaming}
-            <span class="inline-block w-1.5 h-3.5 bg-white ml-1 animate-pulse align-middle rounded-sm"></span>
+            <span
+              class="inline-block w-1.5 h-3.5 bg-white ml-1 animate-pulse align-middle rounded-sm"
+            ></span>
           {/if}
         </div>
 
@@ -828,7 +872,9 @@
         {/if}
 
         {#if auditedSource || isReportRequested}
-          <div class="flex items-center justify-between pt-2 mt-1 border-t border-white/[0.04] text-[10px] text-zinc-400 gap-2 flex-nowrap">
+          <div
+            class="flex items-center justify-between pt-2 mt-1 border-t border-white/[0.04] text-[10px] text-zinc-400 gap-2 flex-nowrap"
+          >
             {#if auditedSource}
               <div class="flex items-center gap-1.5 min-w-0 truncate">
                 <ShieldCheck class="w-3.5 h-3.5 text-white shrink-0" />
@@ -863,7 +909,8 @@
           <button
             type="button"
             onclick={() => handleCtaClick(cta)}
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-transparent hover:bg-white/[0.08] transition-all active:scale-[0.98] cursor-pointer text-[11px] font-medium {cta.kind === 'action'
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-transparent hover:bg-white/[0.08] transition-all active:scale-[0.98] cursor-pointer text-[11px] font-medium {cta.kind ===
+            'action'
               ? 'border border-white/30 text-white hover:border-white/50'
               : 'border border-white/12 text-zinc-300 hover:text-white hover:border-white/30'}"
           >

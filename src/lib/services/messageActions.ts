@@ -18,7 +18,10 @@ function normalizeCtaItems(parsed: unknown[]): ContextualCta[] {
     }));
 }
 
-export function extractStaggiActionsBlock(raw: string): { items: ContextualCta[]; stripped: string } {
+export function extractStaggiActionsBlock(raw: string): {
+  items: ContextualCta[];
+  stripped: string;
+} {
   const fencedMatch = raw.match(
     /```(?:staggi-actions|json)?\s*(\[\s*\{[\s\S]*?"label"[\s\S]*?"prompt"[\s\S]*?\}\s*\])\s*```/i
   );
@@ -66,23 +69,30 @@ export function buildFallbackCtas(cleanDisplayText: string): ContextualCta[] {
   const lower = cleanDisplayText.toLowerCase();
   const lang = detectConversationLanguage(cleanDisplayText);
 
-  if (/\b(overweight|desenquadrad[oa]|acima do perfil|excesso de exposi[cç][aã]o|concentra[cç][aã]o|sair de|reduzir)\b/.test(lower)) {
+  if (
+    /\b(overweight|desenquadrad[oa]|acima do perfil|excesso de exposi[cç][aã]o|concentra[cç][aã]o|sair de|reduzir)\b/.test(
+      lower
+    )
+  ) {
     if (lang === "pt") {
       return [
         {
           label: "Rotacionar Excesso -> Trade Ideas",
           kind: "action",
-          prompt: "Recomende Trade Ideas específicas alinhadas ao Second Brain e ao perfil deste cliente para substituir a classe acima do alvo.",
+          prompt:
+            "Recomende Trade Ideas específicas alinhadas ao Second Brain e ao perfil deste cliente para substituir a classe acima do alvo.",
         },
         {
           label: "Redigir E-mail da Proposta",
           kind: "action",
-          prompt: "Redija um e-mail claro, executivo e pronto para enviar ao cliente com esta proposta de rotação, em português.",
+          prompt:
+            "Redija um e-mail claro, executivo e pronto para enviar ao cliente com esta proposta de rotação, em português.",
         },
         {
           label: "Qual o impacto fiscal?",
           kind: "question",
-          prompt: "Qual seria o impacto tributário e de custos ao rotacionar essa posição acima do alvo?",
+          prompt:
+            "Qual seria o impacto tributário e de custos ao rotacionar essa posição acima do alvo?",
         },
       ];
     }
@@ -90,12 +100,14 @@ export function buildFallbackCtas(cleanDisplayText: string): ContextualCta[] {
       {
         label: "Rotate Overweight -> Trade Ideas",
         kind: "action",
-        prompt: "Recommend specific Trade Ideas aligned with this client's Second Brain and suitability to replace the overweight asset class.",
+        prompt:
+          "Recommend specific Trade Ideas aligned with this client's Second Brain and suitability to replace the overweight asset class.",
       },
       {
         label: "Draft Proposal Email",
         kind: "action",
-        prompt: "Draft a concise, client-ready rotation proposal email based on this analysis in the same language as our conversation.",
+        prompt:
+          "Draft a concise, client-ready rotation proposal email based on this analysis in the same language as our conversation.",
       },
       {
         label: "What is the tax impact?",
@@ -104,23 +116,30 @@ export function buildFallbackCtas(cleanDisplayText: string): ContextualCta[] {
       },
     ];
   }
-  if (/\b(portfolio|carteira|rebalance|rebalanceamento|aloca[cç][aã]o|allocation|look-?through|enquadramento)\b/.test(lower)) {
+  if (
+    /\b(portfolio|carteira|rebalance|rebalanceamento|aloca[cç][aã]o|allocation|look-?through|enquadramento)\b/.test(
+      lower
+    )
+  ) {
     if (lang === "pt") {
       return [
         {
           label: "Gerar Trade Ideas",
           kind: "action",
-          prompt: "Gere Trade Ideas concretas alinhadas ao Second Brain e ao perfil deste cliente com base nesta análise.",
+          prompt:
+            "Gere Trade Ideas concretas alinhadas ao Second Brain e ao perfil deste cliente com base nesta análise.",
         },
         {
           label: "Simular Rebalanceamento",
           kind: "action",
-          prompt: "Simule uma proposta concreta de rebalanceamento com pesos-alvo e ordens com base nesta análise.",
+          prompt:
+            "Simule uma proposta concreta de rebalanceamento com pesos-alvo e ordens com base nesta análise.",
         },
         {
           label: "Redigir E-mail da Proposta",
           kind: "action",
-          prompt: "Redija um e-mail claro, executivo e pronto para enviar ao cliente com esta proposta de rebalanceamento, em português.",
+          prompt:
+            "Redija um e-mail claro, executivo e pronto para enviar ao cliente com esta proposta de rebalanceamento, em português.",
         },
       ];
     }
@@ -128,31 +147,38 @@ export function buildFallbackCtas(cleanDisplayText: string): ContextualCta[] {
       {
         label: "Generate Trade Ideas",
         kind: "action",
-        prompt: "Generate concrete Trade Ideas aligned with this client's Second Brain and suitability based on this portfolio analysis.",
+        prompt:
+          "Generate concrete Trade Ideas aligned with this client's Second Brain and suitability based on this portfolio analysis.",
       },
       {
         label: "Simulate Rebalance",
         kind: "action",
-        prompt: "Simulate a concrete rebalance proposal with target weights and trade deltas based on this analysis.",
+        prompt:
+          "Simulate a concrete rebalance proposal with target weights and trade deltas based on this analysis.",
       },
       {
         label: "Draft Proposal Email",
         kind: "action",
-        prompt: "Draft a concise, client-ready portfolio rebalance proposal email based on this analysis in the same language as our conversation.",
+        prompt:
+          "Draft a concise, client-ready portfolio rebalance proposal email based on this analysis in the same language as our conversation.",
       },
     ];
   }
-  if (/\b(second brain|reuni[aã]o|meeting|prefer[eê]ncias|suitability|cliente|client)\b/.test(lower)) {
+  if (
+    /\b(second brain|reuni[aã]o|meeting|prefer[eê]ncias|suitability|cliente|client)\b/.test(lower)
+  ) {
     return [
       {
         label: "Tailored Trade Ideas",
         kind: "action",
-        prompt: "Recommend top trade ideas tailored to this client's Second Brain, avoiding any prior vetoes.",
+        prompt:
+          "Recommend top trade ideas tailored to this client's Second Brain, avoiding any prior vetoes.",
       },
       {
         label: "Prepare Briefing",
         kind: "action",
-        prompt: "Prepare a concise 1-minute executive briefing for the next contact with this client.",
+        prompt:
+          "Prepare a concise 1-minute executive briefing for the next contact with this client.",
       },
       {
         label: "Open Portfolios",
@@ -161,12 +187,17 @@ export function buildFallbackCtas(cleanDisplayText: string): ContextualCta[] {
       },
     ];
   }
-  if (/\b(ticker|cota[cç][aã]o|price|valuation|p\/l|dividend|dy|yield|etf|fundo|a[cç][aã]o|stock)\b/.test(lower)) {
+  if (
+    /\b(ticker|cota[cç][aã]o|price|valuation|p\/l|dividend|dy|yield|etf|fundo|a[cç][aã]o|stock)\b/.test(
+      lower
+    )
+  ) {
     return [
       {
         label: "Quant & Risk Metrics",
         kind: "action",
-        prompt: "Compute standalone quantitative risk/return metrics and stress scenarios for this asset.",
+        prompt:
+          "Compute standalone quantitative risk/return metrics and stress scenarios for this asset.",
       },
       {
         label: "Compare Peers",
@@ -176,7 +207,8 @@ export function buildFallbackCtas(cleanDisplayText: string): ContextualCta[] {
       {
         label: "Which clients fit this?",
         kind: "question",
-        prompt: "Which clients fit this investment based on their Second Brain and portfolio allocation?",
+        prompt:
+          "Which clients fit this investment based on their Second Brain and portfolio allocation?",
       },
     ];
   }
@@ -227,7 +259,12 @@ export function getAlternatingPhrases(currentText: string): string[] {
       "Formulating allocation strategy...",
     ];
   }
-  if (lower.includes("quote") || lower.includes("price") || lower.includes("market") || lower.includes("telemetry")) {
+  if (
+    lower.includes("quote") ||
+    lower.includes("price") ||
+    lower.includes("market") ||
+    lower.includes("telemetry")
+  ) {
     return [
       currentText,
       "Fetching market telemetry...",
@@ -236,7 +273,12 @@ export function getAlternatingPhrases(currentText: string): string[] {
       "Auditing market data...",
     ];
   }
-  if (lower.includes("filing") || lower.includes("sec") || lower.includes("report") || lower.includes("dividend")) {
+  if (
+    lower.includes("filing") ||
+    lower.includes("sec") ||
+    lower.includes("report") ||
+    lower.includes("dividend")
+  ) {
     return [
       currentText,
       "Searching regulatory disclosures...",

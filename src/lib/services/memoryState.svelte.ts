@@ -1,4 +1,4 @@
-import type { MemoryItem, MemoryCategory } from "$lib/types";
+import type { MemoryItem } from "$lib/types";
 import { readStorageJson, writeStorageJson } from "$lib/utils/storage";
 
 const MEMORIES_STORAGE_KEY = "staggi_second_brain_memories_v1";
@@ -6,12 +6,97 @@ const MEMORIES_STORAGE_KEY = "staggi_second_brain_memories_v1";
 const DEFAULT_MEMORIES: MemoryItem[] = [];
 
 const STOPWORDS = new Set([
-  "de", "a", "o", "que", "e", "do", "da", "em", "um", "para", "com", "nao", "não", "uma", "os", "no", "se", "na",
-  "por", "mais", "as", "dos", "como", "mas", "foi", "ao", "ele", "das", "tem", "à", "seu", "sua", "ou", "ser",
-  "quando", "muito", "ha", "há", "nos", "ja", "já", "esta", "está", "eu", "tambem", "também", "so", "só", "pelo",
-  "pela", "ate", "até", "isso", "ela", "entre", "era", "depois", "sem", "mesmo", "aos", "ter", "seus", "quem",
-  "nas", "me", "esse", "eles", "estao", "estão", "voce", "você", "tinha", "foram", "essa", "num", "nem", "suas",
-  "meu", "as", "às", "minha", "tem", "têm", "numa", "pelos", "elas", "qual", "quais", "sobre", "qualquer", "onde"
+  "de",
+  "a",
+  "o",
+  "que",
+  "e",
+  "do",
+  "da",
+  "em",
+  "um",
+  "para",
+  "com",
+  "nao",
+  "não",
+  "uma",
+  "os",
+  "no",
+  "se",
+  "na",
+  "por",
+  "mais",
+  "as",
+  "dos",
+  "como",
+  "mas",
+  "foi",
+  "ao",
+  "ele",
+  "das",
+  "tem",
+  "à",
+  "seu",
+  "sua",
+  "ou",
+  "ser",
+  "quando",
+  "muito",
+  "ha",
+  "há",
+  "nos",
+  "ja",
+  "já",
+  "esta",
+  "está",
+  "eu",
+  "tambem",
+  "também",
+  "so",
+  "só",
+  "pelo",
+  "pela",
+  "ate",
+  "até",
+  "isso",
+  "ela",
+  "entre",
+  "era",
+  "depois",
+  "sem",
+  "mesmo",
+  "aos",
+  "ter",
+  "seus",
+  "quem",
+  "nas",
+  "me",
+  "esse",
+  "eles",
+  "estao",
+  "estão",
+  "voce",
+  "você",
+  "tinha",
+  "foram",
+  "essa",
+  "num",
+  "nem",
+  "suas",
+  "meu",
+  "as",
+  "às",
+  "minha",
+  "tem",
+  "têm",
+  "numa",
+  "pelos",
+  "elas",
+  "qual",
+  "quais",
+  "sobre",
+  "qualquer",
+  "onde",
 ]);
 
 function tokenize(text: string): string[] {
@@ -22,7 +107,7 @@ function tokenize(text: string): string[] {
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9_-]/g, " ");
 
-  const rawTokens = normalized.split(/\s+/).filter(t => t.length > 1);
+  const rawTokens = normalized.split(/\s+/).filter((t) => t.length > 1);
   const result: string[] = [];
 
   for (const token of rawTokens) {
@@ -41,25 +126,25 @@ function loadStoredMemories(): MemoryItem[] {
     return DEFAULT_MEMORIES;
   }
   if (Array.isArray(parsed) && parsed.length > 0) {
-      // Filter out any initial seed memories so the second brain stays completely clean/empty unless added by user
-      const userOnly = parsed.filter(
-        (m: any) =>
-          m &&
-          m.source !== "system" &&
-          !m.id?.startsWith("mem-pref-") &&
-          !m.id?.startsWith("mem-mandate-") &&
-          !m.id?.startsWith("mem-working-") &&
-          !m.id?.startsWith("mem-rule-") &&
-          !m.id?.startsWith("mem-profile-") &&
-          !m.id?.startsWith("mem-client-")
-      );
+    // Filter out any initial seed memories so the second brain stays completely clean/empty unless added by user
+    const userOnly = parsed.filter(
+      (m: any) =>
+        m &&
+        m.source !== "system" &&
+        !m.id?.startsWith("mem-pref-") &&
+        !m.id?.startsWith("mem-mandate-") &&
+        !m.id?.startsWith("mem-working-") &&
+        !m.id?.startsWith("mem-rule-") &&
+        !m.id?.startsWith("mem-profile-") &&
+        !m.id?.startsWith("mem-client-")
+    );
 
-      return userOnly.map((m: any) => ({
-        ...m,
-        category: m.category || "general",
-      }));
-    }
-    return DEFAULT_MEMORIES;
+    return userOnly.map((m: any) => ({
+      ...m,
+      category: m.category || "general",
+    }));
+  }
+  return DEFAULT_MEMORIES;
 }
 
 class MemoryStore {
@@ -72,11 +157,11 @@ class MemoryStore {
     this.rebuildIndex();
   }
 
-  activeMemories = $derived.by(() => this.memories.filter(m => m.active));
-  pinnedMemories = $derived.by(() => this.memories.filter(m => m.active && m.pinned));
+  activeMemories = $derived.by(() => this.memories.filter((m) => m.active));
+  pinnedMemories = $derived.by(() => this.memories.filter((m) => m.active && m.pinned));
   totalCount = $derived.by(() => this.memories.length);
-  activeCount = $derived.by(() => this.memories.filter(m => m.active).length);
-  pinnedCount = $derived.by(() => this.memories.filter(m => m.active && m.pinned).length);
+  activeCount = $derived.by(() => this.memories.filter((m) => m.active).length);
+  pinnedCount = $derived.by(() => this.memories.filter((m) => m.active && m.pinned).length);
 
   private rebuildIndex() {
     this.invertedIndex.clear();
@@ -85,8 +170,8 @@ class MemoryStore {
       const docTokens = new Set([
         ...tokenize(mem.title),
         ...tokenize(mem.content),
-        ...mem.tags.flatMap(t => tokenize(t)),
-        ...(mem.category ? [mem.category.toLowerCase()] : [])
+        ...mem.tags.flatMap((t) => tokenize(t)),
+        ...(mem.category ? [mem.category.toLowerCase()] : []),
       ]);
 
       for (const tok of docTokens) {
@@ -138,10 +223,17 @@ class MemoryStore {
     }
 
     // 3. Category & contextual heuristics
-    const memMap = new Map(this.memories.map(m => [m.id, m]));
-    const isPrefQuery = /\b(preferencia|preferência|formato|moeda|tabela|estilo|tom|bazin|graham|casas decimais)\b/i.test(queryLower);
-    const isMandateQuery = /\b(politica|política|mandato|mesa|risco|derivativo|alavancagem|regra interna|compliance)\b/i.test(queryLower);
-    const isNoteQuery = /\b(trabalho|nota|contexto|trimestre|comite|comitê|reuniao|reunião|foco)\b/i.test(queryLower);
+    const memMap = new Map(this.memories.map((m) => [m.id, m]));
+    const isPrefQuery =
+      /\b(preferencia|preferência|formato|moeda|tabela|estilo|tom|bazin|graham|casas decimais)\b/i.test(
+        queryLower
+      );
+    const isMandateQuery =
+      /\b(politica|política|mandato|mesa|risco|derivativo|alavancagem|regra interna|compliance)\b/i.test(
+        queryLower
+      );
+    const isNoteQuery =
+      /\b(trabalho|nota|contexto|trimestre|comite|comitê|reuniao|reunião|foco)\b/i.test(queryLower);
 
     for (const [id, score] of scores.entries()) {
       const mem = memMap.get(id);
@@ -153,7 +245,10 @@ class MemoryStore {
       let extra = 0;
       // Tag exact match bonus
       for (const tag of mem.tags) {
-        const tagNorm = tag.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const tagNorm = tag
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "");
         if (queryLower.includes(tagNorm)) {
           extra += 5;
         }
@@ -186,7 +281,9 @@ class MemoryStore {
       updatedAt: nowStr,
       active: item.active !== undefined ? item.active : true,
       pinned: item.pinned !== undefined ? item.pinned : false,
-      tags: Array.isArray(item.tags) ? item.tags.map(t => t.trim().toLowerCase()).filter(Boolean) : []
+      tags: Array.isArray(item.tags)
+        ? item.tags.map((t) => t.trim().toLowerCase()).filter(Boolean)
+        : [],
     };
 
     this.memories = [newItem, ...this.memories];
@@ -196,30 +293,32 @@ class MemoryStore {
 
   updateMemory(id: string, updates: Partial<Omit<MemoryItem, "id" | "createdAt">>) {
     const nowStr = new Date().toISOString().slice(0, 10);
-    this.memories = this.memories.map(m => {
+    this.memories = this.memories.map((m) => {
       if (m.id !== id) return m;
       return {
         ...m,
         ...updates,
         updatedAt: nowStr,
-        tags: updates.tags ? updates.tags.map(t => t.trim().toLowerCase()).filter(Boolean) : m.tags
+        tags: updates.tags
+          ? updates.tags.map((t) => t.trim().toLowerCase()).filter(Boolean)
+          : m.tags,
       };
     });
     this.save();
   }
 
   toggleActive(id: string) {
-    this.memories = this.memories.map(m => (m.id === id ? { ...m, active: !m.active } : m));
+    this.memories = this.memories.map((m) => (m.id === id ? { ...m, active: !m.active } : m));
     this.save();
   }
 
   togglePinned(id: string) {
-    this.memories = this.memories.map(m => (m.id === id ? { ...m, pinned: !m.pinned } : m));
+    this.memories = this.memories.map((m) => (m.id === id ? { ...m, pinned: !m.pinned } : m));
     this.save();
   }
 
   removeMemory(id: string) {
-    this.memories = this.memories.filter(m => m.id !== id);
+    this.memories = this.memories.filter((m) => m.id !== id);
     this.save();
   }
 
@@ -241,9 +340,15 @@ class MemoryStore {
     try {
       const parsed = JSON.parse(rawJson);
       if (!Array.isArray(parsed)) {
-        return { success: false, count: 0, error: "Formato inválido: esperado um array de memórias." };
+        return {
+          success: false,
+          count: 0,
+          error: "Formato inválido: esperado um array de memórias.",
+        };
       }
-      const valid: MemoryItem[] = parsed.filter(item => item && item.id && item.content && item.category);
+      const valid: MemoryItem[] = parsed.filter(
+        (item) => item && item.id && item.content && item.category
+      );
       if (valid.length === 0) {
         return { success: false, count: 0, error: "Nenhuma memória válida encontrada no arquivo." };
       }

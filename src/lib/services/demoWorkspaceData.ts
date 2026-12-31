@@ -12,7 +12,9 @@ import type {
 
 const NOW_ISO = new Date().toISOString();
 
-export function createDemoMeta(explanation = "Offline DEMO dataset — connect an MCP Server for live data."): StaggiDataMeta {
+export function createDemoMeta(
+  explanation = "Offline DEMO dataset — connect an MCP Server for live data."
+): StaggiDataMeta {
   return {
     schema_version: "1.0",
     request_id: `demo-${Date.now()}`,
@@ -45,7 +47,13 @@ export function createDemoMeta(explanation = "Offline DEMO dataset — connect a
 
 export const DEMO_TICKER_STRIP: NormalizedQuote[] = [
   {
-    instrument: { instrument_id: "inst:INDEX:GSPC", symbol: "S&P 500", name: "S&P 500 Index", asset_type: "index", currency: "USD" },
+    instrument: {
+      instrument_id: "inst:INDEX:GSPC",
+      symbol: "S&P 500",
+      name: "S&P 500 Index",
+      asset_type: "index",
+      currency: "USD",
+    },
     price: 5984.2,
     currency: "USD",
     change: 24.8,
@@ -54,12 +62,30 @@ export const DEMO_TICKER_STRIP: NormalizedQuote[] = [
     observed_at: NOW_ISO,
     sparkline: [5940, 5952, 5948, 5965, 5972, 5984.2],
     available_actions: [
-      { action_key: "asset.open", target_ref: { entity_type: "instrument", entity_id: "inst:INDEX:GSPC" }, reason_code: "INSPECT", availability: "available", confirmation_level: "none" },
-      { action_key: "asset.analyze", target_ref: { entity_type: "instrument", entity_id: "inst:INDEX:GSPC" }, reason_code: "ANALYZE", availability: "available", confirmation_level: "none" },
+      {
+        action_key: "asset.open",
+        target_ref: { entity_type: "instrument", entity_id: "inst:INDEX:GSPC" },
+        reason_code: "INSPECT",
+        availability: "available",
+        confirmation_level: "none",
+      },
+      {
+        action_key: "asset.analyze",
+        target_ref: { entity_type: "instrument", entity_id: "inst:INDEX:GSPC" },
+        reason_code: "ANALYZE",
+        availability: "available",
+        confirmation_level: "none",
+      },
     ],
   },
   {
-    instrument: { instrument_id: "inst:INDEX:IXIC", symbol: "NASDAQ", name: "Nasdaq Composite", asset_type: "index", currency: "USD" },
+    instrument: {
+      instrument_id: "inst:INDEX:IXIC",
+      symbol: "NASDAQ",
+      name: "Nasdaq Composite",
+      asset_type: "index",
+      currency: "USD",
+    },
     price: 19620.5,
     currency: "USD",
     change: 118.4,
@@ -68,11 +94,23 @@ export const DEMO_TICKER_STRIP: NormalizedQuote[] = [
     observed_at: NOW_ISO,
     sparkline: [19420, 19480, 19510, 19505, 19590, 19620.5],
     available_actions: [
-      { action_key: "asset.open", target_ref: { entity_type: "instrument", entity_id: "inst:INDEX:IXIC" }, reason_code: "INSPECT", availability: "available", confirmation_level: "none" },
+      {
+        action_key: "asset.open",
+        target_ref: { entity_type: "instrument", entity_id: "inst:INDEX:IXIC" },
+        reason_code: "INSPECT",
+        availability: "available",
+        confirmation_level: "none",
+      },
     ],
   },
   {
-    instrument: { instrument_id: "inst:BVMF:IBOV", symbol: "IBOV", name: "Ibovespa", asset_type: "index", currency: "BRL" },
+    instrument: {
+      instrument_id: "inst:BVMF:IBOV",
+      symbol: "IBOV",
+      name: "Ibovespa",
+      asset_type: "index",
+      currency: "BRL",
+    },
     price: 124850,
     currency: "BRL",
     change: -640,
@@ -81,11 +119,23 @@ export const DEMO_TICKER_STRIP: NormalizedQuote[] = [
     observed_at: NOW_ISO,
     sparkline: [125800, 125600, 125300, 125100, 124950, 124850],
     available_actions: [
-      { action_key: "asset.open", target_ref: { entity_type: "instrument", entity_id: "inst:BVMF:IBOV" }, reason_code: "INSPECT", availability: "available", confirmation_level: "none" },
+      {
+        action_key: "asset.open",
+        target_ref: { entity_type: "instrument", entity_id: "inst:BVMF:IBOV" },
+        reason_code: "INSPECT",
+        availability: "available",
+        confirmation_level: "none",
+      },
     ],
   },
   {
-    instrument: { instrument_id: "inst:FX:DXY", symbol: "DXY", name: "US Dollar Index", asset_type: "fx", currency: "USD" },
+    instrument: {
+      instrument_id: "inst:FX:DXY",
+      symbol: "DXY",
+      name: "US Dollar Index",
+      asset_type: "fx",
+      currency: "USD",
+    },
     price: 107.82,
     currency: "USD",
     change: 0.34,
@@ -96,18 +146,30 @@ export const DEMO_TICKER_STRIP: NormalizedQuote[] = [
     available_actions: [],
   },
   {
-    instrument: { instrument_id: "inst:RATES:US10Y", symbol: "US 10Y", name: "US 10Y Treasury Yield", asset_type: "yield", currency: "%" },
+    instrument: {
+      instrument_id: "inst:RATES:US10Y",
+      symbol: "US 10Y",
+      name: "US 10Y Treasury Yield",
+      asset_type: "yield",
+      currency: "%",
+    },
     price: 4.52,
     currency: "%",
     change: 0.05,
     change_percent: 1.12,
     market_state: "regular",
     observed_at: NOW_ISO,
-    sparkline: [4.41, 4.44, 4.46, 4.48, 4.50, 4.52],
+    sparkline: [4.41, 4.44, 4.46, 4.48, 4.5, 4.52],
     available_actions: [],
   },
   {
-    instrument: { instrument_id: "inst:CMD:GOLD", symbol: "GOLD", name: "Gold Futures", asset_type: "commodity", currency: "USD" },
+    instrument: {
+      instrument_id: "inst:CMD:GOLD",
+      symbol: "GOLD",
+      name: "Gold Futures",
+      asset_type: "commodity",
+      currency: "USD",
+    },
     price: 2635.4,
     currency: "USD",
     change: -12.1,
@@ -118,7 +180,13 @@ export const DEMO_TICKER_STRIP: NormalizedQuote[] = [
     available_actions: [],
   },
   {
-    instrument: { instrument_id: "inst:FX:USDBRL", symbol: "USD/BRL", name: "US Dollar / Brazilian Real", asset_type: "fx", currency: "BRL" },
+    instrument: {
+      instrument_id: "inst:FX:USDBRL",
+      symbol: "USD/BRL",
+      name: "US Dollar / Brazilian Real",
+      asset_type: "fx",
+      currency: "BRL",
+    },
     price: 6.08,
     currency: "BRL",
     change: 0.04,
@@ -132,7 +200,15 @@ export const DEMO_TICKER_STRIP: NormalizedQuote[] = [
 
 export const DEMO_WATCHLIST: NormalizedQuote[] = [
   {
-    instrument: { instrument_id: "inst:BVMF:PETR4", symbol: "PETR4", name: "Petrobras PN", exchange_name: "B3", country_code: "BR", asset_type: "equity", currency: "BRL" },
+    instrument: {
+      instrument_id: "inst:BVMF:PETR4",
+      symbol: "PETR4",
+      name: "Petrobras PN",
+      exchange_name: "B3",
+      country_code: "BR",
+      asset_type: "equity",
+      currency: "BRL",
+    },
     price: 38.45,
     currency: "BRL",
     change: 0.55,
@@ -141,13 +217,39 @@ export const DEMO_WATCHLIST: NormalizedQuote[] = [
     observed_at: NOW_ISO,
     sparkline: [37.4, 37.8, 37.9, 38.1, 38.2, 38.45],
     available_actions: [
-      { action_key: "asset.open", target_ref: { entity_type: "instrument", entity_id: "inst:BVMF:PETR4" }, reason_code: "INSPECT", availability: "available", confirmation_level: "none" },
-      { action_key: "asset.analyze", target_ref: { entity_type: "instrument", entity_id: "inst:BVMF:PETR4" }, reason_code: "ANALYZE", availability: "available", confirmation_level: "none" },
-      { action_key: "asset.compare", target_ref: { entity_type: "instrument", entity_id: "inst:BVMF:PETR4" }, reason_code: "COMPARE", availability: "available", confirmation_level: "none" },
+      {
+        action_key: "asset.open",
+        target_ref: { entity_type: "instrument", entity_id: "inst:BVMF:PETR4" },
+        reason_code: "INSPECT",
+        availability: "available",
+        confirmation_level: "none",
+      },
+      {
+        action_key: "asset.analyze",
+        target_ref: { entity_type: "instrument", entity_id: "inst:BVMF:PETR4" },
+        reason_code: "ANALYZE",
+        availability: "available",
+        confirmation_level: "none",
+      },
+      {
+        action_key: "asset.compare",
+        target_ref: { entity_type: "instrument", entity_id: "inst:BVMF:PETR4" },
+        reason_code: "COMPARE",
+        availability: "available",
+        confirmation_level: "none",
+      },
     ],
   },
   {
-    instrument: { instrument_id: "inst:BVMF:VALE3", symbol: "VALE3", name: "Vale ON", exchange_name: "B3", country_code: "BR", asset_type: "equity", currency: "BRL" },
+    instrument: {
+      instrument_id: "inst:BVMF:VALE3",
+      symbol: "VALE3",
+      name: "Vale ON",
+      exchange_name: "B3",
+      country_code: "BR",
+      asset_type: "equity",
+      currency: "BRL",
+    },
     price: 56.12,
     currency: "BRL",
     change: -0.78,
@@ -156,12 +258,32 @@ export const DEMO_WATCHLIST: NormalizedQuote[] = [
     observed_at: NOW_ISO,
     sparkline: [57.2, 56.9, 56.7, 56.5, 56.3, 56.12],
     available_actions: [
-      { action_key: "asset.open", target_ref: { entity_type: "instrument", entity_id: "inst:BVMF:VALE3" }, reason_code: "INSPECT", availability: "available", confirmation_level: "none" },
-      { action_key: "asset.analyze", target_ref: { entity_type: "instrument", entity_id: "inst:BVMF:VALE3" }, reason_code: "ANALYZE", availability: "available", confirmation_level: "none" },
+      {
+        action_key: "asset.open",
+        target_ref: { entity_type: "instrument", entity_id: "inst:BVMF:VALE3" },
+        reason_code: "INSPECT",
+        availability: "available",
+        confirmation_level: "none",
+      },
+      {
+        action_key: "asset.analyze",
+        target_ref: { entity_type: "instrument", entity_id: "inst:BVMF:VALE3" },
+        reason_code: "ANALYZE",
+        availability: "available",
+        confirmation_level: "none",
+      },
     ],
   },
   {
-    instrument: { instrument_id: "inst:BVMF:ITUB4", symbol: "ITUB4", name: "Itaú Unibanco PN", exchange_name: "B3", country_code: "BR", asset_type: "equity", currency: "BRL" },
+    instrument: {
+      instrument_id: "inst:BVMF:ITUB4",
+      symbol: "ITUB4",
+      name: "Itaú Unibanco PN",
+      exchange_name: "B3",
+      country_code: "BR",
+      asset_type: "equity",
+      currency: "BRL",
+    },
     price: 32.8,
     currency: "BRL",
     change: 0.28,
@@ -170,12 +292,32 @@ export const DEMO_WATCHLIST: NormalizedQuote[] = [
     observed_at: NOW_ISO,
     sparkline: [32.1, 32.3, 32.4, 32.5, 32.7, 32.8],
     available_actions: [
-      { action_key: "asset.open", target_ref: { entity_type: "instrument", entity_id: "inst:BVMF:ITUB4" }, reason_code: "INSPECT", availability: "available", confirmation_level: "none" },
-      { action_key: "asset.analyze", target_ref: { entity_type: "instrument", entity_id: "inst:BVMF:ITUB4" }, reason_code: "ANALYZE", availability: "available", confirmation_level: "none" },
+      {
+        action_key: "asset.open",
+        target_ref: { entity_type: "instrument", entity_id: "inst:BVMF:ITUB4" },
+        reason_code: "INSPECT",
+        availability: "available",
+        confirmation_level: "none",
+      },
+      {
+        action_key: "asset.analyze",
+        target_ref: { entity_type: "instrument", entity_id: "inst:BVMF:ITUB4" },
+        reason_code: "ANALYZE",
+        availability: "available",
+        confirmation_level: "none",
+      },
     ],
   },
   {
-    instrument: { instrument_id: "inst:NASDAQ:NVDA", symbol: "NVDA", name: "NVIDIA Corp.", exchange_name: "NASDAQ", country_code: "US", asset_type: "equity", currency: "USD" },
+    instrument: {
+      instrument_id: "inst:NASDAQ:NVDA",
+      symbol: "NVDA",
+      name: "NVIDIA Corp.",
+      exchange_name: "NASDAQ",
+      country_code: "US",
+      asset_type: "equity",
+      currency: "USD",
+    },
     price: 138.6,
     currency: "USD",
     change: 2.95,
@@ -184,8 +326,20 @@ export const DEMO_WATCHLIST: NormalizedQuote[] = [
     observed_at: NOW_ISO,
     sparkline: [133.5, 134.2, 135.8, 136.1, 137.4, 138.6],
     available_actions: [
-      { action_key: "asset.open", target_ref: { entity_type: "instrument", entity_id: "inst:NASDAQ:NVDA" }, reason_code: "INSPECT", availability: "available", confirmation_level: "none" },
-      { action_key: "asset.analyze", target_ref: { entity_type: "instrument", entity_id: "inst:NASDAQ:NVDA" }, reason_code: "ANALYZE", availability: "available", confirmation_level: "none" },
+      {
+        action_key: "asset.open",
+        target_ref: { entity_type: "instrument", entity_id: "inst:NASDAQ:NVDA" },
+        reason_code: "INSPECT",
+        availability: "available",
+        confirmation_level: "none",
+      },
+      {
+        action_key: "asset.analyze",
+        target_ref: { entity_type: "instrument", entity_id: "inst:NASDAQ:NVDA" },
+        reason_code: "ANALYZE",
+        availability: "available",
+        confirmation_level: "none",
+      },
     ],
   },
 ];
@@ -197,18 +351,39 @@ export const DEMO_MACRO_DRIVERS: MacroDriver[] = [
     category: "Monetary",
     state: "mixed",
     intensity: 0.72,
-    methodology_note: "Evaluates front-end policy path across Fed and BCB Copom by asset-class transmission.",
+    methodology_note:
+      "Evaluates front-end policy path across Fed and BCB Copom by asset-class transmission.",
     last_event: "FOMC & Copom restrictive guidance",
     observed_at: NOW_ISO,
     affected_asset_classes: ["US Treasury Duration", "Money Market / Cash"],
     impact_channels: [
-      { asset_class: "US Treasury Duration", direction: "adverse", rationale: "Higher-for-longer policy rates keep term yields elevated." },
-      { asset_class: "Money Market / Cash", direction: "supportive", rationale: "Short-duration sovereign bills capture elevated carry." },
+      {
+        asset_class: "US Treasury Duration",
+        direction: "adverse",
+        rationale: "Higher-for-longer policy rates keep term yields elevated.",
+      },
+      {
+        asset_class: "Money Market / Cash",
+        direction: "supportive",
+        rationale: "Short-duration sovereign bills capture elevated carry.",
+      },
     ],
     confidence: "high",
     available_actions: [
-      { action_key: "portfolio.view_affected", target_ref: { entity_type: "macro-indicator", entity_id: "drv:policy_rates" }, reason_code: "CHECK_EXPOSURE", availability: "available", confirmation_level: "none" },
-      { action_key: "assistant.ask_with_context", target_ref: { entity_type: "macro-indicator", entity_id: "drv:policy_rates" }, reason_code: "EXPLAIN", availability: "available", confirmation_level: "none" },
+      {
+        action_key: "portfolio.view_affected",
+        target_ref: { entity_type: "macro-indicator", entity_id: "drv:policy_rates" },
+        reason_code: "CHECK_EXPOSURE",
+        availability: "available",
+        confirmation_level: "none",
+      },
+      {
+        action_key: "assistant.ask_with_context",
+        target_ref: { entity_type: "macro-indicator", entity_id: "drv:policy_rates" },
+        reason_code: "EXPLAIN",
+        availability: "available",
+        confirmation_level: "none",
+      },
     ],
   },
   {
@@ -217,17 +392,32 @@ export const DEMO_MACRO_DRIVERS: MacroDriver[] = [
     category: "Macro",
     state: "mixed",
     intensity: 0.65,
-    methodology_note: "Tracks core CPI / IPCA surprises relative to inflation-linked vs nominal duration.",
+    methodology_note:
+      "Tracks core CPI / IPCA surprises relative to inflation-linked vs nominal duration.",
     last_event: "Core services inflation sticky above target",
     observed_at: NOW_ISO,
     affected_asset_classes: ["Inflation-Linked Bonds", "Long-Duration Nominal"],
     impact_channels: [
-      { asset_class: "Inflation-Linked Bonds", direction: "supportive", rationale: "NTN-B / TIPS indexation protects real purchasing power." },
-      { asset_class: "Long-Duration Nominal", direction: "adverse", rationale: "Sticky inflation limits nominal duration compression." },
+      {
+        asset_class: "Inflation-Linked Bonds",
+        direction: "supportive",
+        rationale: "NTN-B / TIPS indexation protects real purchasing power.",
+      },
+      {
+        asset_class: "Long-Duration Nominal",
+        direction: "adverse",
+        rationale: "Sticky inflation limits nominal duration compression.",
+      },
     ],
     confidence: "medium",
     available_actions: [
-      { action_key: "portfolio.view_affected", target_ref: { entity_type: "macro-indicator", entity_id: "drv:inflation" }, reason_code: "CHECK_EXPOSURE", availability: "available", confirmation_level: "none" },
+      {
+        action_key: "portfolio.view_affected",
+        target_ref: { entity_type: "macro-indicator", entity_id: "drv:inflation" },
+        reason_code: "CHECK_EXPOSURE",
+        availability: "available",
+        confirmation_level: "none",
+      },
     ],
   },
   {
@@ -241,12 +431,26 @@ export const DEMO_MACRO_DRIVERS: MacroDriver[] = [
     observed_at: NOW_ISO,
     affected_asset_classes: ["EM & BRL Assets", "USD Exporters"],
     impact_channels: [
-      { asset_class: "EM & BRL Assets", direction: "adverse", rationale: "Stronger USD tightens emerging-market financial conditions." },
-      { asset_class: "USD Exporters", direction: "supportive", rationale: "FX translation tailwind for dollar-earning corporates." },
+      {
+        asset_class: "EM & BRL Assets",
+        direction: "adverse",
+        rationale: "Stronger USD tightens emerging-market financial conditions.",
+      },
+      {
+        asset_class: "USD Exporters",
+        direction: "supportive",
+        rationale: "FX translation tailwind for dollar-earning corporates.",
+      },
     ],
     confidence: "high",
     available_actions: [
-      { action_key: "portfolio.view_affected", target_ref: { entity_type: "macro-indicator", entity_id: "drv:usd_fx" }, reason_code: "CHECK_FX", availability: "available", confirmation_level: "none" },
+      {
+        action_key: "portfolio.view_affected",
+        target_ref: { entity_type: "macro-indicator", entity_id: "drv:usd_fx" },
+        reason_code: "CHECK_FX",
+        availability: "available",
+        confirmation_level: "none",
+      },
     ],
   },
   {
@@ -255,17 +459,32 @@ export const DEMO_MACRO_DRIVERS: MacroDriver[] = [
     category: "Rates",
     state: "adverse",
     intensity: 0.75,
-    methodology_note: "US 10Y and local real yield curve slope impact on duration and equity multiples.",
+    methodology_note:
+      "US 10Y and local real yield curve slope impact on duration and equity multiples.",
     last_event: "US 10Y yield +5 bps to 4.52%",
     observed_at: NOW_ISO,
     affected_asset_classes: ["Long-Duration Bonds", "Growth Equities"],
     impact_channels: [
-      { asset_class: "Long-Duration Bonds", direction: "adverse", rationale: "Rising real yields mark down long-maturity bond prices." },
-      { asset_class: "Growth Equities", direction: "adverse", rationale: "Higher discount rates compress long-duration cash flows." },
+      {
+        asset_class: "Long-Duration Bonds",
+        direction: "adverse",
+        rationale: "Rising real yields mark down long-maturity bond prices.",
+      },
+      {
+        asset_class: "Growth Equities",
+        direction: "adverse",
+        rationale: "Higher discount rates compress long-duration cash flows.",
+      },
     ],
     confidence: "high",
     available_actions: [
-      { action_key: "portfolio.view_affected", target_ref: { entity_type: "macro-indicator", entity_id: "drv:sovereign_yields" }, reason_code: "CHECK_DURATION", availability: "available", confirmation_level: "none" },
+      {
+        action_key: "portfolio.view_affected",
+        target_ref: { entity_type: "macro-indicator", entity_id: "drv:sovereign_yields" },
+        reason_code: "CHECK_DURATION",
+        availability: "available",
+        confirmation_level: "none",
+      },
     ],
   },
   {
@@ -279,7 +498,11 @@ export const DEMO_MACRO_DRIVERS: MacroDriver[] = [
     observed_at: NOW_ISO,
     affected_asset_classes: ["Investment Grade Credit"],
     impact_channels: [
-      { asset_class: "Investment Grade Credit", direction: "supportive", rationale: "Stable corporate balance sheets support carry." },
+      {
+        asset_class: "Investment Grade Credit",
+        direction: "supportive",
+        rationale: "Stable corporate balance sheets support carry.",
+      },
     ],
     confidence: "medium",
     available_actions: [],
@@ -290,12 +513,17 @@ export const DEMO_MACRO_DRIVERS: MacroDriver[] = [
     category: "Real Assets",
     state: "supportive",
     intensity: 0.62,
-    methodology_note: "Brent, iron ore, and gold price dynamics on LatAm exporters and inflation hedges.",
+    methodology_note:
+      "Brent, iron ore, and gold price dynamics on LatAm exporters and inflation hedges.",
     last_event: "Energy & metals resilient on supply discipline",
     observed_at: NOW_ISO,
     affected_asset_classes: ["Energy & Materials"],
     impact_channels: [
-      { asset_class: "Energy & Materials", direction: "supportive", rationale: "Firm commodity prices sustain FCF and dividend capacity." },
+      {
+        asset_class: "Energy & Materials",
+        direction: "supportive",
+        rationale: "Firm commodity prices sustain FCF and dividend capacity.",
+      },
     ],
     confidence: "medium",
     available_actions: [],
@@ -306,7 +534,8 @@ export const DEMO_NEWS_STORIES: NewsStory[] = [
   {
     story_id: "story:fed-rates",
     headline: "Fed officials signal rates may remain restrictive into early 2027",
-    summary: "Higher-for-longer expectations may pressure long-duration sovereign bonds while supporting short-term USD liquidity carry.",
+    summary:
+      "Higher-for-longer expectations may pressure long-duration sovereign bonds while supporting short-term USD liquidity carry.",
     category: "Central Banks",
     status: "developing",
     updated_at: NOW_ISO,
@@ -314,18 +543,45 @@ export const DEMO_NEWS_STORIES: NewsStory[] = [
     related_symbols: ["^TNX", "DX-Y.NYB", "^GSPC"],
     affected_asset_classes: ["US Treasury duration", "Growth equities", "USD"],
     articles: [
-      { article_id: "a1", title: "Fed officials emphasize patience on further rate cuts", publisher: "Reuters", published_at: NOW_ISO, retrieved_at: NOW_ISO, url: "https://www.reuters.com" },
-      { article_id: "a2", title: "Treasury yields edge higher after FOMC commentary", publisher: "Bloomberg", published_at: NOW_ISO, retrieved_at: NOW_ISO, url: "https://www.bloomberg.com" },
+      {
+        article_id: "a1",
+        title: "Fed officials emphasize patience on further rate cuts",
+        publisher: "Reuters",
+        published_at: NOW_ISO,
+        retrieved_at: NOW_ISO,
+        url: "https://www.reuters.com",
+      },
+      {
+        article_id: "a2",
+        title: "Treasury yields edge higher after FOMC commentary",
+        publisher: "Bloomberg",
+        published_at: NOW_ISO,
+        retrieved_at: NOW_ISO,
+        url: "https://www.bloomberg.com",
+      },
     ],
     available_actions: [
-      { action_key: "news.view_impact", target_ref: { entity_type: "news-story", entity_id: "story:fed-rates" }, reason_code: "CHECK_PORTFOLIOS", availability: "available", confirmation_level: "none" },
-      { action_key: "assistant.ask_with_context", target_ref: { entity_type: "news-story", entity_id: "story:fed-rates" }, reason_code: "EXPLAIN", availability: "available", confirmation_level: "none" },
+      {
+        action_key: "news.view_impact",
+        target_ref: { entity_type: "news-story", entity_id: "story:fed-rates" },
+        reason_code: "CHECK_PORTFOLIOS",
+        availability: "available",
+        confirmation_level: "none",
+      },
+      {
+        action_key: "assistant.ask_with_context",
+        target_ref: { entity_type: "news-story", entity_id: "story:fed-rates" },
+        reason_code: "EXPLAIN",
+        availability: "available",
+        confirmation_level: "none",
+      },
     ],
   },
   {
     story_id: "story:brl-fx",
     headline: "USD/BRL holds above 6.05 ahead of fiscal and Copom commentary",
-    summary: "FX volatility increases sensitivity for unhedged offshore sleeves and local inflation expectations.",
+    summary:
+      "FX volatility increases sensitivity for unhedged offshore sleeves and local inflation expectations.",
     category: "FX",
     status: "updated",
     updated_at: NOW_ISO,
@@ -333,10 +589,23 @@ export const DEMO_NEWS_STORIES: NewsStory[] = [
     related_symbols: ["BRL=X", "^BVSP", "ITUB4.SA"],
     affected_asset_classes: ["BRL Duration", "Offshore USD"],
     articles: [
-      { article_id: "a3", title: "Real trades near 6.08 as global dollar strengthens", publisher: "Valor Econômico", published_at: NOW_ISO, retrieved_at: NOW_ISO, url: "https://valor.globo.com" },
+      {
+        article_id: "a3",
+        title: "Real trades near 6.08 as global dollar strengthens",
+        publisher: "Valor Econômico",
+        published_at: NOW_ISO,
+        retrieved_at: NOW_ISO,
+        url: "https://valor.globo.com",
+      },
     ],
     available_actions: [
-      { action_key: "news.view_impact", target_ref: { entity_type: "news-story", entity_id: "story:brl-fx" }, reason_code: "CHECK_FX", availability: "available", confirmation_level: "none" },
+      {
+        action_key: "news.view_impact",
+        target_ref: { entity_type: "news-story", entity_id: "story:brl-fx" },
+        reason_code: "CHECK_FX",
+        availability: "available",
+        confirmation_level: "none",
+      },
     ],
   },
 ];
@@ -358,8 +627,20 @@ export const DEMO_EVENTS: EconomicEvent[] = [
     related_symbols: ["^TNX", "DX-Y.NYB"],
     related_drivers: ["drv:policy_rates", "drv:sovereign_yields"],
     available_actions: [
-      { action_key: "briefing.prepare", target_ref: { entity_type: "economic-event", entity_id: "evt:us:fomc" }, reason_code: "UPCOMING_EVENT", availability: "available", confirmation_level: "none" },
-      { action_key: "portfolio.view_affected", target_ref: { entity_type: "economic-event", entity_id: "evt:us:fomc" }, reason_code: "CHECK_EXPOSURE", availability: "available", confirmation_level: "none" },
+      {
+        action_key: "briefing.prepare",
+        target_ref: { entity_type: "economic-event", entity_id: "evt:us:fomc" },
+        reason_code: "UPCOMING_EVENT",
+        availability: "available",
+        confirmation_level: "none",
+      },
+      {
+        action_key: "portfolio.view_affected",
+        target_ref: { entity_type: "economic-event", entity_id: "evt:us:fomc" },
+        reason_code: "CHECK_EXPOSURE",
+        availability: "available",
+        confirmation_level: "none",
+      },
     ],
   },
   {
@@ -378,7 +659,13 @@ export const DEMO_EVENTS: EconomicEvent[] = [
     related_symbols: ["^BVSP", "BRL=X"],
     related_drivers: ["drv:policy_rates", "drv:usd_fx"],
     available_actions: [
-      { action_key: "briefing.prepare", target_ref: { entity_type: "economic-event", entity_id: "evt:br:copom" }, reason_code: "UPCOMING_EVENT", availability: "available", confirmation_level: "none" },
+      {
+        action_key: "briefing.prepare",
+        target_ref: { entity_type: "economic-event", entity_id: "evt:br:copom" },
+        reason_code: "UPCOMING_EVENT",
+        availability: "available",
+        confirmation_level: "none",
+      },
     ],
   },
 ];
@@ -398,9 +685,27 @@ export const DEMO_REVIEWS: AdvisorReviewItem[] = [
     suggested_next_step: "Review duration exposure",
     status: "new",
     available_actions: [
-      { action_key: "portfolio.open_review", target_ref: { entity_type: "portfolio", entity_id: "port:001" }, reason_code: "REVIEW_REQUIRED", availability: "available", confirmation_level: "none" },
-      { action_key: "briefing.prepare", target_ref: { entity_type: "portfolio", entity_id: "port:001" }, reason_code: "PREPARE_MEETING", availability: "available", confirmation_level: "none" },
-      { action_key: "workflow.create_review_task", target_ref: { entity_type: "review", entity_id: "rev:001" }, reason_code: "FOLLOW_UP", availability: "available", confirmation_level: "explicit" },
+      {
+        action_key: "portfolio.open_review",
+        target_ref: { entity_type: "portfolio", entity_id: "port:001" },
+        reason_code: "REVIEW_REQUIRED",
+        availability: "available",
+        confirmation_level: "none",
+      },
+      {
+        action_key: "briefing.prepare",
+        target_ref: { entity_type: "portfolio", entity_id: "port:001" },
+        reason_code: "PREPARE_MEETING",
+        availability: "available",
+        confirmation_level: "none",
+      },
+      {
+        action_key: "workflow.create_review_task",
+        target_ref: { entity_type: "review", entity_id: "rev:001" },
+        reason_code: "FOLLOW_UP",
+        availability: "available",
+        confirmation_level: "explicit",
+      },
     ],
   },
   {
@@ -417,8 +722,20 @@ export const DEMO_REVIEWS: AdvisorReviewItem[] = [
     suggested_next_step: "Check currency hedge",
     status: "in_review",
     available_actions: [
-      { action_key: "portfolio.open_review", target_ref: { entity_type: "portfolio", entity_id: "port:002" }, reason_code: "REVIEW_REQUIRED", availability: "available", confirmation_level: "none" },
-      { action_key: "briefing.prepare", target_ref: { entity_type: "portfolio", entity_id: "port:002" }, reason_code: "PREPARE_MEETING", availability: "available", confirmation_level: "none" },
+      {
+        action_key: "portfolio.open_review",
+        target_ref: { entity_type: "portfolio", entity_id: "port:002" },
+        reason_code: "REVIEW_REQUIRED",
+        availability: "available",
+        confirmation_level: "none",
+      },
+      {
+        action_key: "briefing.prepare",
+        target_ref: { entity_type: "portfolio", entity_id: "port:002" },
+        reason_code: "PREPARE_MEETING",
+        availability: "available",
+        confirmation_level: "none",
+      },
     ],
   },
   {
@@ -435,7 +752,13 @@ export const DEMO_REVIEWS: AdvisorReviewItem[] = [
     suggested_next_step: "Prepare client meeting",
     status: "new",
     available_actions: [
-      { action_key: "portfolio.open_review", target_ref: { entity_type: "portfolio", entity_id: "port:003" }, reason_code: "REVIEW_REQUIRED", availability: "available", confirmation_level: "none" },
+      {
+        action_key: "portfolio.open_review",
+        target_ref: { entity_type: "portfolio", entity_id: "port:003" },
+        reason_code: "REVIEW_REQUIRED",
+        availability: "available",
+        confirmation_level: "none",
+      },
     ],
   },
 ];
@@ -457,9 +780,45 @@ export const DEMO_PORTFOLIOS: PortfolioSummary[] = [
       { dimension: "Asset Class", label: "Cash & CDI Liquidity", weight_pct: 17.5 },
     ],
     holdings: [
-      { instrument_id: "inst:BR:NTNB35", symbol: "NTN-B 2035", name: "Tesouro IPCA+ 2035", asset_class: "Fixed Income", quantity: 1200, price: 4232.5, market_value: 5079000, weight_pct: 34.2, currency: "BRL", as_of: NOW_ISO, source: "DEMO" },
-      { instrument_id: "inst:BVMF:PETR4", symbol: "PETR4", name: "Petrobras PN", asset_class: "Equities", quantity: 42000, price: 38.45, market_value: 1614900, weight_pct: 10.9, currency: "BRL", as_of: NOW_ISO, source: "DEMO" },
-      { instrument_id: "inst:BVMF:IVVB11", symbol: "IVVB11", name: "iShares S&P 500 FIC", asset_class: "Global Equities", quantity: 9200, price: 379.3, market_value: 3489560, weight_pct: 23.5, currency: "BRL", as_of: NOW_ISO, source: "DEMO" },
+      {
+        instrument_id: "inst:BR:NTNB35",
+        symbol: "NTN-B 2035",
+        name: "Tesouro IPCA+ 2035",
+        asset_class: "Fixed Income",
+        quantity: 1200,
+        price: 4232.5,
+        market_value: 5079000,
+        weight_pct: 34.2,
+        currency: "BRL",
+        as_of: NOW_ISO,
+        source: "DEMO",
+      },
+      {
+        instrument_id: "inst:BVMF:PETR4",
+        symbol: "PETR4",
+        name: "Petrobras PN",
+        asset_class: "Equities",
+        quantity: 42000,
+        price: 38.45,
+        market_value: 1614900,
+        weight_pct: 10.9,
+        currency: "BRL",
+        as_of: NOW_ISO,
+        source: "DEMO",
+      },
+      {
+        instrument_id: "inst:BVMF:IVVB11",
+        symbol: "IVVB11",
+        name: "iShares S&P 500 FIC",
+        asset_class: "Global Equities",
+        quantity: 9200,
+        price: 379.3,
+        market_value: 3489560,
+        weight_pct: 23.5,
+        currency: "BRL",
+        as_of: NOW_ISO,
+        source: "DEMO",
+      },
     ],
     top_exposures: ["Sovereign Duration (34.2%)", "USD FX (23.5%)", "Energy & Commodities (10.9%)"],
   },
@@ -479,18 +838,52 @@ export const DEMO_PORTFOLIOS: PortfolioSummary[] = [
       { dimension: "Asset Class", label: "USD Liquidity", weight_pct: 8.0 },
     ],
     holdings: [
-      { instrument_id: "inst:NASDAQ:NVDA", symbol: "NVDA", name: "NVIDIA Corp.", asset_class: "US Equities", quantity: 4800, price: 138.6, market_value: 665280, weight_pct: 10.7, currency: "USD", as_of: NOW_ISO, source: "DEMO" },
-      { instrument_id: "inst:NYSE:SPY", symbol: "SPY", name: "SPDR S&P 500 ETF", asset_class: "US Equities", quantity: 3730, price: 598.4, market_value: 2232032, weight_pct: 36.0, currency: "USD", as_of: NOW_ISO, source: "DEMO" },
+      {
+        instrument_id: "inst:NASDAQ:NVDA",
+        symbol: "NVDA",
+        name: "NVIDIA Corp.",
+        asset_class: "US Equities",
+        quantity: 4800,
+        price: 138.6,
+        market_value: 665280,
+        weight_pct: 10.7,
+        currency: "USD",
+        as_of: NOW_ISO,
+        source: "DEMO",
+      },
+      {
+        instrument_id: "inst:NYSE:SPY",
+        symbol: "SPY",
+        name: "SPDR S&P 500 ETF",
+        asset_class: "US Equities",
+        quantity: 3730,
+        price: 598.4,
+        market_value: 2232032,
+        weight_pct: 36.0,
+        currency: "USD",
+        as_of: NOW_ISO,
+        source: "DEMO",
+      },
     ],
-    top_exposures: ["USD FX (78.0%)", "US Large-Cap Tech (24.5%)", "Short Treasury Duration (31.2%)"],
+    top_exposures: [
+      "USD FX (78.0%)",
+      "US Large-Cap Tech (24.5%)",
+      "Short Treasury Duration (31.2%)",
+    ],
   },
 ];
 
 export const DEMO_OVERVIEW: MarketOverviewData = {
   regime: {
     regime: "mixed",
-    rationale: "US equities firm while rising sovereign yields and stronger USD weigh on EM & long duration.",
-    factors: ["Policy Rates / Central Banks", "Sovereign / Real Yields", "USD & FX", "Commodities / Energy"],
+    rationale:
+      "US equities firm while rising sovereign yields and stronger USD weigh on EM & long duration.",
+    factors: [
+      "Policy Rates / Central Banks",
+      "Sovereign / Real Yields",
+      "USD & FX",
+      "Commodities / Energy",
+    ],
     observed_at: NOW_ISO,
   },
   ticker_strip: DEMO_TICKER_STRIP,
@@ -528,7 +921,9 @@ export function createDemoTimeSeries(
       Math.cos(idx * (freq * 0.55) + phase * 0.5) * (basePrice * 0.011) +
       idx * basePrice * 0.0014 * driftSign;
     const close = Number(Math.max(0.01, basePrice + wave).toFixed(2));
-    const open = Number(Math.max(0.01, close - Math.cos(idx * 0.7 + phase) * basePrice * 0.007).toFixed(2));
+    const open = Number(
+      Math.max(0.01, close - Math.cos(idx * 0.7 + phase) * basePrice * 0.007).toFixed(2)
+    );
     const high = Number((Math.max(open, close) + basePrice * 0.006).toFixed(2));
     const low = Number(Math.max(0.01, Math.min(open, close) - basePrice * 0.006).toFixed(2));
     return { timestamp: dt, value: close, open, high, low, close };

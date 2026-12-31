@@ -40,7 +40,8 @@ export async function sendTelegramNotification(
 
     let botToken = (overrideToken || "").trim();
     if (!botToken) {
-      botToken = (await invoke<string | null>("get_secret", { key: TELEGRAM_TOKEN_SECRET_KEY })) || "";
+      botToken =
+        (await invoke<string | null>("get_secret", { key: TELEGRAM_TOKEN_SECRET_KEY })) || "";
     }
     if (!botToken.trim()) return { sent: false, error: "Telegram Bot Token not configured." };
 

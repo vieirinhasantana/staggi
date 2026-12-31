@@ -28,7 +28,9 @@
     <!-- Relative Strength Heatmap -->
     <div>
       <div class="mb-2 flex items-center justify-between">
-        <div class="text-[11px] font-semibold uppercase tracking-wider text-white/55">Relative Strength Heatmap</div>
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-white/55">
+          Relative Strength Heatmap
+        </div>
         <div class="text-[10px] text-white/40">Composite score (1D · 1W · 1M)</div>
       </div>
       <div class="overflow-x-auto rounded-xl border border-white/[0.07]">
@@ -49,21 +51,37 @@
                 <td class="px-3 py-2 font-medium text-white/90">{item.label}</td>
                 <td class="px-2 py-2 text-[10px] uppercase text-white/45">{item.group}</td>
                 <td class="px-2 py-2 text-right">
-                  <span class="inline-block rounded px-1.5 py-0.5 text-[11px] font-medium {heatCellClass(item.change_1d_pct)}">
+                  <span
+                    class="inline-block rounded px-1.5 py-0.5 text-[11px] font-medium {heatCellClass(
+                      item.change_1d_pct
+                    )}"
+                  >
                     {item.change_1d_pct >= 0 ? "+" : ""}{item.change_1d_pct.toFixed(2)}%
                   </span>
                 </td>
                 <td class="px-2 py-2 text-right">
-                  <span class="inline-block rounded px-1.5 py-0.5 text-[11px] font-medium {heatCellClass(item.change_1w_pct)}">
+                  <span
+                    class="inline-block rounded px-1.5 py-0.5 text-[11px] font-medium {heatCellClass(
+                      item.change_1w_pct
+                    )}"
+                  >
                     {item.change_1w_pct >= 0 ? "+" : ""}{item.change_1w_pct.toFixed(2)}%
                   </span>
                 </td>
                 <td class="px-2 py-2 text-right">
-                  <span class="inline-block rounded px-1.5 py-0.5 text-[11px] font-medium {heatCellClass(item.change_1m_pct)}">
+                  <span
+                    class="inline-block rounded px-1.5 py-0.5 text-[11px] font-medium {heatCellClass(
+                      item.change_1m_pct
+                    )}"
+                  >
                     {item.change_1m_pct >= 0 ? "+" : ""}{item.change_1m_pct.toFixed(2)}%
                   </span>
                 </td>
-                <td class="px-3 py-2 text-right font-semibold {item.strength_score >= 0 ? 'text-[#30D158]' : 'text-[#FF453A]'}">
+                <td
+                  class="px-3 py-2 text-right font-semibold {item.strength_score >= 0
+                    ? 'text-[#30D158]'
+                    : 'text-[#FF453A]'}"
+                >
                   {item.strength_score >= 0 ? "+" : ""}{item.strength_score.toFixed(2)}
                 </td>
               </tr>
@@ -76,7 +94,9 @@
     <!-- CFTC COT Institutional Positioning -->
     <div>
       <div class="mb-2 flex items-center justify-between">
-        <div class="text-[11px] font-semibold uppercase tracking-wider text-white/55">CFTC COT Institutional Positioning</div>
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-white/55">
+          CFTC COT Institutional Positioning
+        </div>
         <div class="text-[10px] text-white/40">Non-Commercial (Managed Money) Net Contracts</div>
       </div>
       <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -88,7 +108,8 @@
                 <div class="text-[10px] text-white/45">{cot.asset_class} · {cot.report_date}</div>
               </div>
               <span
-                class="rounded-full px-2 py-0.5 text-[9.5px] font-semibold uppercase {cot.crowding_signal === 'crowded_long'
+                class="rounded-full px-2 py-0.5 text-[9.5px] font-semibold uppercase {cot.crowding_signal ===
+                'crowded_long'
                   ? 'bg-amber-500/15 text-amber-300'
                   : cot.crowding_signal === 'crowded_short'
                     ? 'bg-sky-500/15 text-sky-300'
@@ -99,10 +120,18 @@
             </div>
             <div class="flex items-center justify-between text-[11px] tabular-nums">
               <span class="text-white/75">
-                Net: <strong class="{cot.non_commercial_net >= 0 ? 'text-[#30D158]' : 'text-[#FF453A]'}">{cot.non_commercial_net.toLocaleString()}</strong>
+                Net: <strong
+                  class={cot.non_commercial_net >= 0 ? "text-[#30D158]" : "text-[#FF453A]"}
+                >
+                  {cot.non_commercial_net.toLocaleString()}
+                </strong>
               </span>
-              <span class="text-white/55">% OI: {cot.net_pct_oi >= 0 ? "+" : ""}{cot.net_pct_oi.toFixed(1)}%</span>
-              <span class="text-white/55">WoW: {cot.weekly_change_net >= 0 ? "+" : ""}{cot.weekly_change_net.toLocaleString()}</span>
+              <span class="text-white/55">
+                % OI: {cot.net_pct_oi >= 0 ? "+" : ""}{cot.net_pct_oi.toFixed(1)}%
+              </span>
+              <span class="text-white/55">
+                WoW: {cot.weekly_change_net >= 0 ? "+" : ""}{cot.weekly_change_net.toLocaleString()}
+              </span>
             </div>
             <p class="text-[10.5px] text-white/55">{cot.rationale}</p>
           </div>

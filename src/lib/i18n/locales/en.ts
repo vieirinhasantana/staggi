@@ -48,7 +48,8 @@ export const en: TranslationDictionary = {
     user: "You",
     assistant: "Staggi AI",
     emptyStateTitle: "Wealth Advisory & Market Intelligence",
-    emptyStateSubtitle: "Select a quick analysis prompt below or type any ticker, company, or market query.",
+    emptyStateSubtitle:
+      "Select a quick analysis prompt below or type any ticker, company, or market query.",
     sessionFallbackTitle: "New Conversation",
     inputPlaceholder: "Ask about stocks, dividends, or type / for skills...",
   },
@@ -60,7 +61,8 @@ export const en: TranslationDictionary = {
       dividends: "Analyze the 5-year dividend history and yield projections for PETR4.",
       etfHoldings: "Show top holdings and sector composition of ETF IVVB11 / SPY.",
       treasuryRates: "What are current US Treasury yield curve rates today?",
-      insiderTransactions: "Search recent insider smart money transactions and regulatory disclosures.",
+      insiderTransactions:
+        "Search recent insider smart money transactions and regulatory disclosures.",
     },
     toolsActive: "tools active",
     noResults: "No matching results found.",
@@ -114,7 +116,8 @@ export const en: TranslationDictionary = {
     },
     mcps: {
       connectNew: "+ Connect New MCP Server to Staggi",
-      connectNewDesc: "Add local servers (CLI stdio) or remote servers (HTTP/SSE) with new financial tools.",
+      connectNewDesc:
+        "Add local servers (CLI stdio) or remote servers (HTTP/SSE) with new financial tools.",
       connectBtn: "Connect MCP",
       modalTitle: "Connect New MCP Server",
       serverName: "Server Name",
@@ -151,7 +154,8 @@ export const en: TranslationDictionary = {
     },
     skills: {
       createNew: "+ Write New Specialized Skill (SKILL.md)",
-      createNewDesc: "Create specialized analytical prompts with autonomous MCP server orchestration.",
+      createNewDesc:
+        "Create specialized analytical prompts with autonomous MCP server orchestration.",
       createBtn: "Create Skill",
       modalTitle: "Write New Skill",
       editing: "Editing: {name}",
@@ -165,7 +169,8 @@ export const en: TranslationDictionary = {
       authorizedMcpsLabel: "Authorized MCPs:",
       authorizedMcpsPlaceholder: "e.g. mcp-yahoo-finance, mcp-bonds",
       systemPromptLabel: "System Directives & Rules (Markdown Prompt):",
-      systemPromptPlaceholder: "Write instructions here for data analysis, applied formulas, and executive response formatting...",
+      systemPromptPlaceholder:
+        "Write instructions here for data analysis, applied formulas, and executive response formatting...",
       saveSkill: "Save Skill",
       installedSkills: "Installed & Ready Skills ({count})",
       activeSkillsCount: "{count} active",
@@ -175,11 +180,13 @@ export const en: TranslationDictionary = {
       editDirectives: "Edit Directives",
       deleteConfirm: "Are you sure you want to remove this skill?",
       restoreDefaults: "Restore Default Skills",
-      restoreDefaultsConfirm: "Are you sure you want to restore the default analytical skills? Your custom skills will be preserved.",
+      restoreDefaultsConfirm:
+        "Are you sure you want to restore the default analytical skills? Your custom skills will be preserved.",
     },
     tasks: {
       createNew: "+ Schedule New Background Automated Task",
-      createNewDesc: "Configure a periodic prompt that executes silently using your MCPs and Skills.",
+      createNewDesc:
+        "Configure a periodic prompt that executes silently using your MCPs and Skills.",
       scheduleBtn: "Schedule Task",
       modalTitleCreate: "Create New Scheduled Task",
       modalTitleEdit: "Edit Scheduled Task",
@@ -192,14 +199,16 @@ export const en: TranslationDictionary = {
       minutes: "minutes ({label})",
       promptLabel: "Specific Prompt to Execute:",
       promptHint: "Can reference tools from MCPs and Skills",
-      promptPlaceholder: "e.g. Query mcp-yahoo-finance and mcp-financedatabase for assets and multiples...",
+      promptPlaceholder:
+        "e.g. Query mcp-yahoo-finance and mcp-financedatabase for assets and multiples...",
       activateImmediately: "Activate schedule immediately",
       saveSchedule: "Save and Schedule",
       updateTask: "Update Task",
       scheduledTasks: "Registered Tasks ({count})",
       activeTasksCount: "{count} active",
       noTasksTitle: "No scheduled tasks",
-      noTasksDesc: "Create automated routines with prompts to monitor assets, payouts, or macro news.",
+      noTasksDesc:
+        "Create automated routines with prompts to monitor assets, payouts, or macro news.",
       createFirstTask: "Create First Task",
       every: "every {label}",
       run: "Run",

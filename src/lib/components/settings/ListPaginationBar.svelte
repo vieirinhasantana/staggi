@@ -7,11 +7,7 @@
     pageSize?: number;
   }
 
-  let {
-    currentPage = $bindable(1),
-    totalItems,
-    pageSize = 6,
-  }: Props = $props();
+  let { currentPage = $bindable(1), totalItems, pageSize = 6 }: Props = $props();
 
   let totalPages = $derived(Math.max(1, Math.ceil(totalItems / pageSize)));
   let startItem = $derived(totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1);
@@ -27,7 +23,9 @@
 </script>
 
 {#if totalItems > pageSize}
-  <div class="flex items-center justify-between pt-2 border-t border-white/[0.06] text-[11px] text-zinc-400">
+  <div
+    class="flex items-center justify-between pt-2 border-t border-white/[0.06] text-[11px] text-zinc-400"
+  >
     <span>Showing {startItem}–{endItem} of {totalItems}</span>
     <div class="flex items-center gap-1.5">
       <button

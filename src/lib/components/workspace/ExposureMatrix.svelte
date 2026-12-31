@@ -28,13 +28,23 @@
         {@const total = row.measuredPct + (row.inferredPct ?? 0)}
         <div class="space-y-1">
           <div class="flex items-center justify-between text-xs">
-            <span class="text-[#F3F4F6]">{row.label} <span class="text-[10px] text-[#A6A4B4]">({row.dimension})</span></span>
+            <span class="text-[#F3F4F6]">
+              {row.label} <span class="text-[10px] text-[#A6A4B4]">({row.dimension})</span>
+            </span>
             <span class="tabular-nums font-medium text-[#F3F4F6]">{total.toFixed(1)}%</span>
           </div>
           <div class="flex h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
-            <div class="h-full bg-[#7D9BE8]" style="width: {Math.min(100, row.measuredPct)}%" title="Measured direct: {row.measuredPct.toFixed(1)}%"></div>
+            <div
+              class="h-full bg-[#7D9BE8]"
+              style="width: {Math.min(100, row.measuredPct)}%"
+              title="Measured direct: {row.measuredPct.toFixed(1)}%"
+            ></div>
             {#if row.inferredPct && row.inferredPct > 0}
-              <div class="h-full bg-[#D6A35D]/80" style="width: {Math.min(100 - row.measuredPct, row.inferredPct)}%" title="Look-through / inferred: {row.inferredPct.toFixed(1)}%"></div>
+              <div
+                class="h-full bg-[#D6A35D]/80"
+                style="width: {Math.min(100 - row.measuredPct, row.inferredPct)}%"
+                title="Look-through / inferred: {row.inferredPct.toFixed(1)}%"
+              ></div>
             {/if}
           </div>
         </div>

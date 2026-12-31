@@ -73,7 +73,13 @@
     } else if (lastComma !== -1) {
       // Single or multiple commas: 3 digits after single comma with leading digits could be thousands, else decimal
       const parts = cleaned.split(",");
-      if (parts.length > 2 || (parts.length === 2 && parts[1].length === 3 && parts[0].replace(/^[-+]/, "").length >= 1 && parts[0].replace(/^[-+]/, "") !== "0")) {
+      if (
+        parts.length > 2 ||
+        (parts.length === 2 &&
+          parts[1].length === 3 &&
+          parts[0].replace(/^[-+]/, "").length >= 1 &&
+          parts[0].replace(/^[-+]/, "") !== "0")
+      ) {
         normalized = cleaned.replace(/,/g, "");
       } else {
         normalized = cleaned.replace(",", ".");
@@ -119,7 +125,11 @@
 
     // Key-value metric summary tables (Indicator | Value | Reading) mix incompatible units per row — keep as table only
     const h0 = (headers[0] || "").toLowerCase();
-    if (/^(indicador|indicator|m[eé]trica|metric|par[aâ]metro|parameter|kpi|fator|factor|item)$/.test(h0)) {
+    if (
+      /^(indicador|indicator|m[eé]trica|metric|par[aâ]metro|parameter|kpi|fator|factor|item)$/.test(
+        h0
+      )
+    ) {
       return null;
     }
 
@@ -138,7 +148,9 @@
     const numericCols: number[] = [];
     for (let col = 1; col < headers.length; col++) {
       const colHeader = (headers[col] || "").toLowerCase();
-      if (/(conta|account|data|date|prazo|vencimento|maturity|id|c[oó]digo|ticker)/.test(colHeader)) {
+      if (
+        /(conta|account|data|date|prazo|vencimento|maturity|id|c[oó]digo|ticker)/.test(colHeader)
+      ) {
         continue;
       }
       const parsedVals = dataRows
@@ -206,7 +218,11 @@
   const isTimeSeries = $derived.by(() => {
     if (!parsedTable) return false;
     const col0Header = (parsedTable.headers[0] || "").toLowerCase();
-    if (/(m[eê]s|ano|data|date|month|year|per[ií]odo|horizonte|trimestre|quarter|semana|dia)/.test(col0Header)) {
+    if (
+      /(m[eê]s|ano|data|date|month|year|per[ií]odo|horizonte|trimestre|quarter|semana|dia)/.test(
+        col0Header
+      )
+    ) {
       return true;
     }
     const timeRowMatches = parsedTable.dataRows.filter((r) =>
@@ -247,7 +263,13 @@
 
     const minVal = Math.min(...allVals);
     const maxVal = Math.max(...allVals);
-    const isCorrelation = minVal >= -1.01 && maxVal <= 1.01 && (minVal < 0 || rows.some((r) => (r[0] || "").trim().toUpperCase() === (cols[0]?.name || "").trim().toUpperCase()));
+    const isCorrelation =
+      minVal >= -1.01 &&
+      maxVal <= 1.01 &&
+      (minVal < 0 ||
+        rows.some(
+          (r) => (r[0] || "").trim().toUpperCase() === (cols[0]?.name || "").trim().toUpperCase()
+        ));
 
     function cellBg(val: number | null, isDiag: boolean): string {
       if (val === null) return "rgba(255,255,255,0.03)";
@@ -255,7 +277,8 @@
         if (isDiag && Math.abs(val - 1) < 0.02) return "rgba(255,255,255,0.10)";
         if (val >= 0.65) return `rgba(255, 69, 58, ${Math.min(0.45, 0.15 + val * 0.3).toFixed(2)})`;
         if (val >= 0.25) return `rgba(255, 159, 10, ${(0.12 + val * 0.22).toFixed(2)})`;
-        if (val <= -0.15) return `rgba(10, 132, 255, ${Math.min(0.4, 0.14 + Math.abs(val) * 0.3).toFixed(2)})`;
+        if (val <= -0.15)
+          return `rgba(10, 132, 255, ${Math.min(0.4, 0.14 + Math.abs(val) * 0.3).toFixed(2)})`;
         return "rgba(48, 209, 88, 0.14)";
       }
       if (val < 0) {
@@ -318,7 +341,9 @@
         const y = padY + innerH - ((val - min) / span) * innerH;
         return { x, y, label: r[0] || `${idx + 1}`, val };
       });
-      const path = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+      const path = pts
+        .map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+        .join(" ");
       return { ...s, pts, path };
     });
 
@@ -354,7 +379,10 @@
     const groupW = innerW / rows.length;
     const barGap = 2;
     const usableGroupW = groupW * 0.72;
-    const barW = Math.max(5, Math.min(26, (usableGroupW - barGap * (activeSeries.length - 1)) / activeSeries.length));
+    const barW = Math.max(
+      5,
+      Math.min(26, (usableGroupW - barGap * (activeSeries.length - 1)) / activeSeries.length)
+    );
     const totalBarsW = activeSeries.length * barW + (activeSeries.length - 1) * barGap;
 
     const groups = rows.map((r, rIdx) => {
@@ -376,16 +404,35 @@
       };
     });
 
-    return { width, height, padX, padTop, padBottom, innerH, zeroY, minVal, maxVal, groups, rotateLabels, groupW };
+    return {
+      width,
+      height,
+      padX,
+      padTop,
+      padBottom,
+      innerH,
+      zeroY,
+      minVal,
+      maxVal,
+      groups,
+      rotateLabels,
+      groupW,
+    };
   });
 </script>
 
 {#if parsedTable && allSeries.length > 0}
-  <div class="w-full rounded-xl border border-white/[0.08] bg-[#161616]/95 p-3.5 space-y-2.5 select-text">
+  <div
+    class="w-full rounded-xl border border-white/[0.08] bg-[#161616]/95 p-3.5 space-y-2.5 select-text"
+  >
     <!-- Header: Title + Metric Tabs (only when metrics differ) OR Color Legend (when comparing same metric) -->
-    <div class="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-white/[0.06]">
+    <div
+      class="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-white/[0.06]"
+    >
       <div class="flex items-center gap-2">
-        <div class="h-6 w-6 rounded-lg bg-white/[0.08] flex items-center justify-center text-white/85">
+        <div
+          class="h-6 w-6 rounded-lg bg-white/[0.08] flex items-center justify-center text-white/85"
+        >
           {#if isHeatmapMatrix}
             <Grid3x3 class="w-3.5 h-3.5" />
           {:else if isTimeSeries}
@@ -398,18 +445,28 @@
           {isHeatmapMatrix
             ? `${parsedTable.headers[0] || "Matrix"} · Heatmap`
             : hasDifferentMetrics
-              ? (activeSeries[0]?.name || "Metric")
+              ? activeSeries[0]?.name || "Metric"
               : `${parsedTable.headers[0]} · Comparison`}
         </span>
       </div>
 
       {#if isHeatmapMatrix && heatmapGrid}
         <div class="flex items-center gap-2 text-[10px] text-zinc-400">
-          <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-[#30D158]/60"></span>{heatmapGrid.isCorrelation ? "Low" : "Positive"}</span>
+          <span class="inline-flex items-center gap-1">
+            <span class="h-2 w-2 rounded-sm bg-[#30D158]/60"></span>{heatmapGrid.isCorrelation
+              ? "Low"
+              : "Positive"}
+          </span>
           {#if heatmapGrid.isCorrelation}
-            <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-[#0A84FF]/60"></span>Hedge (-)</span>
+            <span class="inline-flex items-center gap-1">
+              <span class="h-2 w-2 rounded-sm bg-[#0A84FF]/60"></span>Hedge (-)
+            </span>
           {/if}
-          <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-[#FF453A]/60"></span>{heatmapGrid.isCorrelation ? "High" : "Negative"}</span>
+          <span class="inline-flex items-center gap-1">
+            <span class="h-2 w-2 rounded-sm bg-[#FF453A]/60"></span>{heatmapGrid.isCorrelation
+              ? "High"
+              : "Negative"}
+          </span>
         </div>
       {:else if hasDifferentMetrics}
         <div class="flex items-center gap-1 flex-wrap text-[11px]">
@@ -417,7 +474,8 @@
             <button
               type="button"
               onclick={() => (selectedColIdx = s.colIdx)}
-              class="px-2 py-0.5 rounded-md transition-all cursor-pointer {selectedColIdx === s.colIdx
+              class="px-2 py-0.5 rounded-md transition-all cursor-pointer {selectedColIdx ===
+              s.colIdx
                 ? 'bg-white/[0.14] text-white font-semibold'
                 : 'bg-white/[0.04] text-zinc-400 hover:text-zinc-200'}"
             >
@@ -444,7 +502,8 @@
       <div class="w-full overflow-x-auto">
         <div
           class="grid gap-1 text-[11px] min-w-[320px]"
-          style="grid-template-columns: minmax(76px, 1.2fr) repeat({heatmapGrid.cols.length}, minmax(44px, 1fr));"
+          style="grid-template-columns: minmax(76px, 1.2fr) repeat({heatmapGrid.cols
+            .length}, minmax(44px, 1fr));"
         >
           <div class="px-1.5 py-1 text-[10px] font-medium text-zinc-500 uppercase truncate">
             {parsedTable.headers[0]}
@@ -456,7 +515,9 @@
           {/each}
 
           {#each heatmapGrid.matrixRows as mr}
-            <div class="px-1.5 py-1.5 text-[10.5px] font-medium text-zinc-200 truncate flex items-center">
+            <div
+              class="px-1.5 py-1.5 text-[10.5px] font-medium text-zinc-200 truncate flex items-center"
+            >
               {mr.rowLabel}
             </div>
             {#each mr.cells as cell}
@@ -473,18 +534,44 @@
       </div>
     {:else if isTimeSeries && lineChart}
       <!-- Multi-Series Line Chart (aspect-preserving, zero overflow) -->
-      <svg viewBox="0 0 {lineChart.width} {lineChart.height}" class="w-full h-auto max-h-52" role="img" aria-label="Line chart">
+      <svg
+        viewBox="0 0 {lineChart.width} {lineChart.height}"
+        class="w-full h-auto max-h-52"
+        role="img"
+        aria-label="Line chart"
+      >
         {#each [0, 0.5, 1] as frac}
           {@const y = lineChart.padY + (lineChart.height - lineChart.padY * 2) * frac}
           {@const labelVal = lineChart.max - (lineChart.max - lineChart.min) * frac}
-          <line x1={lineChart.padX} y1={y} x2={lineChart.width - lineChart.padX} y2={y} stroke="rgba(255,255,255,0.06)" stroke-dasharray="3,3" />
-          <text x={lineChart.padX - 6} y={y + 3} text-anchor="end" fill="#a1a1aa" font-size="9.5" class="tabular-nums">
+          <line
+            x1={lineChart.padX}
+            y1={y}
+            x2={lineChart.width - lineChart.padX}
+            y2={y}
+            stroke="rgba(255,255,255,0.06)"
+            stroke-dasharray="3,3"
+          />
+          <text
+            x={lineChart.padX - 6}
+            y={y + 3}
+            text-anchor="end"
+            fill="#a1a1aa"
+            font-size="9.5"
+            class="tabular-nums"
+          >
             {labelVal.toFixed(1)}
           </text>
         {/each}
 
         {#each lineChart.lines as line}
-          <path d={line.path} fill="none" stroke={line.color} stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          <path
+            d={line.path}
+            fill="none"
+            stroke={line.color}
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
           {#each line.pts as p}
             <circle cx={p.x} cy={p.y} r="3" fill={line.color} stroke="#161616" stroke-width="1.5" />
           {/each}
@@ -493,7 +580,13 @@
         {#if lineChart.lines[0]}
           {#each lineChart.lines[0].pts as p, idx}
             {#if lineChart.labels.length <= 8 || idx === 0 || idx === lineChart.labels.length - 1 || idx % Math.ceil(lineChart.labels.length / 6) === 0}
-              <text x={p.x} y={lineChart.height - 4} text-anchor="middle" fill="#71717a" font-size="9">
+              <text
+                x={p.x}
+                y={lineChart.height - 4}
+                text-anchor="middle"
+                fill="#71717a"
+                font-size="9"
+              >
                 {p.label.slice(0, 10)}
               </text>
             {/if}
@@ -502,18 +595,43 @@
       </svg>
     {:else if columnChart}
       <!-- Compact Vertical Grouped Column Chart (aspect-preserving, zero overflow) -->
-      <svg viewBox="0 0 {columnChart.width} {columnChart.height}" class="w-full h-auto max-h-56" role="img" aria-label="Column comparison chart">
+      <svg
+        viewBox="0 0 {columnChart.width} {columnChart.height}"
+        class="w-full h-auto max-h-56"
+        role="img"
+        aria-label="Column comparison chart"
+      >
         {#each [0, 0.5, 1] as frac}
           {@const y = columnChart.padTop + columnChart.innerH * frac}
           {@const labelVal = columnChart.maxVal - (columnChart.maxVal - columnChart.minVal) * frac}
-          <line x1={columnChart.padX} y1={y} x2={columnChart.width - columnChart.padX} y2={y} stroke="rgba(255,255,255,0.06)" stroke-dasharray="3,3" />
-          <text x={columnChart.padX - 6} y={y + 3} text-anchor="end" fill="#a1a1aa" font-size="9.5" class="tabular-nums">
+          <line
+            x1={columnChart.padX}
+            y1={y}
+            x2={columnChart.width - columnChart.padX}
+            y2={y}
+            stroke="rgba(255,255,255,0.06)"
+            stroke-dasharray="3,3"
+          />
+          <text
+            x={columnChart.padX - 6}
+            y={y + 3}
+            text-anchor="end"
+            fill="#a1a1aa"
+            font-size="9.5"
+            class="tabular-nums"
+          >
             {labelVal.toFixed(1)}
           </text>
         {/each}
 
         {#if columnChart.minVal < 0}
-          <line x1={columnChart.padX} y1={columnChart.zeroY} x2={columnChart.width - columnChart.padX} y2={columnChart.zeroY} stroke="rgba(255,255,255,0.18)" />
+          <line
+            x1={columnChart.padX}
+            y1={columnChart.zeroY}
+            x2={columnChart.width - columnChart.padX}
+            y2={columnChart.zeroY}
+            stroke="rgba(255,255,255,0.18)"
+          />
         {/if}
 
         {#each columnChart.groups as g}
@@ -546,7 +664,13 @@
               {g.label}
             </text>
           {:else}
-            <text x={g.centerX} y={columnChart.height - 8} text-anchor="middle" fill="#a1a1aa" font-size="9">
+            <text
+              x={g.centerX}
+              y={columnChart.height - 8}
+              text-anchor="middle"
+              fill="#a1a1aa"
+              font-size="9"
+            >
               {g.label}
             </text>
           {/if}

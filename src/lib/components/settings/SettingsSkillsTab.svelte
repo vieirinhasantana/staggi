@@ -10,7 +10,11 @@
     Check,
     Server,
   } from "@lucide/svelte";
-  import { INSTANT_VIEW_SLUGS, pluginsStore, getSkillSlug } from "$lib/services/pluginsState.svelte";
+  import {
+    INSTANT_VIEW_SLUGS,
+    pluginsStore,
+    getSkillSlug,
+  } from "$lib/services/pluginsState.svelte";
   import { toastStore } from "$lib/services/toastService.svelte";
   import type { SkillDefinition } from "$lib/types";
   import { t } from "$lib/i18n";
@@ -116,9 +120,7 @@
     });
 
     const exists = confirmed.some((t) => t.toLowerCase() === lower);
-    const next = exists
-      ? confirmed.filter((t) => t.toLowerCase() !== lower)
-      : [...confirmed, name];
+    const next = exists ? confirmed.filter((t) => t.toLowerCase() !== lower) : [...confirmed, name];
 
     editMcp = next.join(", ");
     mcpActiveIndex = 0;
@@ -187,8 +189,17 @@
     if (!editName.trim()) return;
     const name = editName.trim();
     const cleanSlug = editSlug.trim()
-      ? editSlug.trim().toLowerCase().replace(/^\/+/, "").replace(/[^a-z0-9_-]+/g, "-")
-      : name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+      ? editSlug
+          .trim()
+          .toLowerCase()
+          .replace(/^\/+/, "")
+          .replace(/[^a-z0-9_-]+/g, "-")
+      : name
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-z0-9_-]+/g, "-")
+          .replace(/^-+|-+$/g, "");
 
     if (isCreatingSkill) {
       pluginsStore.addSkill({
@@ -213,10 +224,7 @@
         mcpDependency: editMcp,
         systemPrompt: editPrompt,
       });
-      toastStore.success(
-        t("toasts.skillUpdatedTitle"),
-        t("toasts.skillUpdatedDesc", { name })
-      );
+      toastStore.success(t("toasts.skillUpdatedTitle"), t("toasts.skillUpdatedDesc", { name }));
       editingSkillId = null;
     }
   }
@@ -249,9 +257,7 @@
           <Plus class="w-5 h-5 text-violet-400" />
         </div>
         <div>
-          <h5
-            class="text-xs font-semibold text-zinc-100 flex items-center gap-1.5"
-          >
+          <h5 class="text-xs font-semibold text-zinc-100 flex items-center gap-1.5">
             {t("settings.skills.createNew")}
           </h5>
           <p class="text-[11px] text-zinc-400 font-sans">
@@ -291,11 +297,9 @@
 
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label
-            for="edit-skill-name"
-            class="text-[10px] text-zinc-400 uppercase"
-            >{t("settings.skills.skillNameLabel")}</label
-          >
+          <label for="edit-skill-name" class="text-[10px] text-zinc-400 uppercase">
+            {t("settings.skills.skillNameLabel")}
+          </label>
           <input
             id="edit-skill-name"
             type="text"
@@ -306,13 +310,15 @@
         </div>
         <div class="space-y-1">
           <div class="flex items-center justify-between">
-            <label
-              for="edit-skill-slug"
-              class="text-[10px] text-zinc-400 uppercase"
-              >{t("settings.skills.slugLabel")}</label
-            >
+            <label for="edit-skill-slug" class="text-[10px] text-zinc-400 uppercase">
+              {t("settings.skills.slugLabel")}
+            </label>
             <span class="text-[9px] text-violet-400">
-              /{editSlug.trim() ? editSlug.trim().toLowerCase().replace(/^\/+/, '') : (editName ? editName.toLowerCase().replace(/[^a-z0-9_-]+/g, '-') : 'command')}
+              /{editSlug.trim()
+                ? editSlug.trim().toLowerCase().replace(/^\/+/, "")
+                : editName
+                  ? editName.toLowerCase().replace(/[^a-z0-9_-]+/g, "-")
+                  : "command"}
             </span>
           </div>
           <input
@@ -327,11 +333,9 @@
 
       <div class="grid grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          <label
-            for="edit-skill-desc"
-            class="text-[10px] text-zinc-400 uppercase"
-            >{t("settings.skills.descriptionLabel")}</label
-          >
+          <label for="edit-skill-desc" class="text-[10px] text-zinc-400 uppercase">
+            {t("settings.skills.descriptionLabel")}
+          </label>
           <input
             id="edit-skill-desc"
             type="text"
@@ -342,11 +346,9 @@
         </div>
         <div class="space-y-1 relative">
           <div class="flex items-center justify-between">
-            <label
-              for="edit-skill-mcp"
-              class="text-[10px] text-zinc-400 uppercase"
-              >{t("settings.skills.authorizedMcpsLabel")}</label
-            >
+            <label for="edit-skill-mcp" class="text-[10px] text-zinc-400 uppercase">
+              {t("settings.skills.authorizedMcpsLabel")}
+            </label>
             {#if selectedMcpTokens.length > 0}
               <span class="text-[9px] text-violet-400">
                 {selectedMcpTokens.length} selected
@@ -397,7 +399,9 @@
               aria-label="Available MCP servers"
               class="absolute left-0 right-0 top-full mt-1 z-30 rounded-xl bg-[#1a1a1a] border border-white/[0.14] shadow-2xl overflow-hidden"
             >
-              <div class="px-2.5 py-1.5 border-b border-white/[0.06] flex items-center justify-between text-[10px] text-zinc-400">
+              <div
+                class="px-2.5 py-1.5 border-b border-white/[0.06] flex items-center justify-between text-[10px] text-zinc-400"
+              >
                 <span class="flex items-center gap-1">
                   <Server class="w-3 h-3 text-violet-400" />
                   Available MCPs ({filteredMcpSuggestions.length})
@@ -434,12 +438,17 @@
                       onmouseenter={() => {
                         mcpActiveIndex = idx;
                       }}
-                      class="w-full px-3 py-1.5 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer {idx === mcpActiveIndex ? 'bg-violet-500/20 text-zinc-100' : 'text-zinc-300 hover:bg-white/[0.06]'}"
+                      class="w-full px-3 py-1.5 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer {idx ===
+                      mcpActiveIndex
+                        ? 'bg-violet-500/20 text-zinc-100'
+                        : 'text-zinc-300 hover:bg-white/[0.06]'}"
                     >
                       <div class="min-w-0 flex items-center gap-2">
                         <span
-                          class="w-1.5 h-1.5 rounded-full shrink-0 {mcp.active ? 'bg-emerald-400' : 'bg-zinc-500'}"
-                          title={mcp.active ? 'Active' : 'Disabled'}
+                          class="w-1.5 h-1.5 rounded-full shrink-0 {mcp.active
+                            ? 'bg-emerald-400'
+                            : 'bg-zinc-500'}"
+                          title={mcp.active ? "Active" : "Disabled"}
                         ></span>
                         <div class="min-w-0">
                           <div class="text-[11px] font-medium truncate">
@@ -472,11 +481,9 @@
       </div>
 
       <div class="space-y-1">
-        <label
-          for="edit-skill-prompt"
-          class="text-[10px] text-zinc-400 uppercase"
-          >{t("settings.skills.systemPromptLabel")}</label
-        >
+        <label for="edit-skill-prompt" class="text-[10px] text-zinc-400 uppercase">
+          {t("settings.skills.systemPromptLabel")}
+        </label>
         <textarea
           id="edit-skill-prompt"
           bind:value={editPrompt}
@@ -529,9 +536,7 @@
 
   <div class="space-y-3.5">
     {#if pluginsStore.skills.length === 0}
-      <div
-        class="p-8 text-center space-y-3 rounded-2xl bg-[#121212]/60 border border-white/[0.06]"
-      >
+      <div class="p-8 text-center space-y-3 rounded-2xl bg-[#121212]/60 border border-white/[0.06]">
         <div
           class="h-10 w-10 rounded-xl bg-violet-500/15 text-violet-400 mx-auto flex items-center justify-center border border-violet-500/20"
         >
@@ -586,18 +591,19 @@
         <div class="flex items-start justify-between gap-4">
           <div class="flex items-start gap-3 min-w-0">
             <div
-              class="h-9 w-9 rounded-xl {isInstant ? 'bg-emerald-500/15 border-emerald-500/25 text-emerald-300' : 'bg-violet-500/15 border-violet-500/25 text-violet-300'} border flex items-center justify-center shrink-0 mt-0.5"
+              class="h-9 w-9 rounded-xl {isInstant
+                ? 'bg-emerald-500/15 border-emerald-500/25 text-emerald-300'
+                : 'bg-violet-500/15 border-violet-500/25 text-violet-300'} border flex items-center justify-center shrink-0 mt-0.5"
             >
               <Zap class="w-4 h-4 {isInstant ? 'text-emerald-400' : 'text-violet-400'}" />
             </div>
             <div class="space-y-1.5 min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-semibold text-zinc-100 text-sm tracking-tight">{skill.name}</span>
                 <span
-                  class="font-semibold text-zinc-100 text-sm tracking-tight"
-                  >{skill.name}</span
-                >
-                <span
-                  class="px-2 py-0.5 rounded-md text-[10px] font-bold {isInstant ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' : 'bg-violet-500/20 text-violet-300 border-violet-500/30'} border"
+                  class="px-2 py-0.5 rounded-md text-[10px] font-bold {isInstant
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                    : 'bg-violet-500/20 text-violet-300 border-violet-500/30'} border"
                 >
                   /{slug}
                 </span>
@@ -616,9 +622,7 @@
                   </span>
                 {/if}
               </div>
-              <p
-                class="text-xs text-zinc-300 font-sans leading-relaxed"
-              >
+              <p class="text-xs text-zinc-300 font-sans leading-relaxed">
                 {skill.description || "Custom analytical skill"}
               </p>
             </div>
@@ -637,7 +641,7 @@
             <button
               type="button"
               onclick={() => pluginsStore.toggleSkill(skill.id)}
-              class="px-3 py-1.5 rounded-xl text-xs  font-semibold transition-all cursor-pointer {skill.active
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer {skill.active
                 ? 'bg-violet-500/20 text-violet-300 border border-violet-500/30'
                 : 'bg-white/[0.06] text-zinc-500 border border-white/[0.06]'}"
             >
@@ -659,5 +663,9 @@
     {/each}
   </div>
 
-  <ListPaginationBar bind:currentPage={skillPage} totalItems={filteredSkills.length} pageSize={SKILL_PAGE_SIZE} />
+  <ListPaginationBar
+    bind:currentPage={skillPage}
+    totalItems={filteredSkills.length}
+    pageSize={SKILL_PAGE_SIZE}
+  />
 </div>

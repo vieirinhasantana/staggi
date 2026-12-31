@@ -12,9 +12,7 @@ export function findMcpWithTool(toolName: string): string | null {
       return mcp.id;
     }
   }
-  const fallback = active.find(
-    (m) => Boolean(m.endpoint) && !m.endpoint.startsWith("builtin://")
-  );
+  const fallback = active.find((m) => Boolean(m.endpoint) && !m.endpoint.startsWith("builtin://"));
   return fallback ? fallback.id : null;
 }
 

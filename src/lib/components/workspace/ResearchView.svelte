@@ -39,7 +39,10 @@
       <button
         type="button"
         onclick={() => (selectedCategory = cat)}
-        class="rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer {selectedCategory === cat ? 'bg-white/[0.14] text-white' : 'text-white/55 hover:text-white'}"
+        class="rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer {selectedCategory ===
+        cat
+          ? 'bg-white/[0.14] text-white'
+          : 'text-white/55 hover:text-white'}"
       >
         {cat}
       </button>
@@ -58,7 +61,9 @@
           >
             <div class="min-w-0">
               <div class="text-[13px] font-medium text-white/95 line-clamp-1">{story.headline}</div>
-              <div class="text-[11px] text-white/45">{story.category} · {story.source_count} sources</div>
+              <div class="text-[11px] text-white/45">
+                {story.category} · {story.source_count} sources
+              </div>
             </div>
             <ChevronRight class="h-4 w-4 shrink-0 text-white/30" />
           </button>
@@ -89,8 +94,12 @@
           {#each events as evt (evt.event_id)}
             <div class="flex items-center justify-between gap-2 py-2">
               <div class="min-w-0">
-                <div class="truncate text-xs font-medium text-white/90">{evt.country} · {evt.title}</div>
-                <div class="text-[10px] text-white/45">{new Date(evt.scheduled_at).toLocaleDateString()}</div>
+                <div class="truncate text-xs font-medium text-white/90">
+                  {evt.country} · {evt.title}
+                </div>
+                <div class="text-[10px] text-white/45">
+                  {new Date(evt.scheduled_at).toLocaleDateString()}
+                </div>
               </div>
               {#if evt.available_actions[0]}
                 <button

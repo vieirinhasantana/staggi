@@ -1,16 +1,12 @@
 <script lang="ts">
-  import { 
-    Server, 
-    Zap, 
-    Sparkles, 
-    ArrowUp, 
-    Settings, 
-    X, 
-    ExternalLink,
+  import {
+    Server,
+    Zap,
+    ArrowUp,
+    Settings,
+    X,
     Clock,
-    Play,
     RefreshCw,
-    Eye,
     ArrowDownCircle,
     CheckCircle2,
     Bot,
@@ -22,8 +18,7 @@
     FileAudio,
     Mic,
     MicOff,
-    Globe,
-    Square
+    Square,
   } from "@lucide/svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { onDestroy } from "svelte";
@@ -31,8 +26,13 @@
   import { cubicOut } from "svelte/easing";
   import { toastStore } from "$lib/services/toastService.svelte";
   import { startThresholdWindowDrag } from "$lib/utils/windowDrag";
-  import { INSTANT_VIEW_SLUGS, pluginsStore, getSkillSlug, type SkillDefinition } from "$lib/services/pluginsState.svelte";
-  import { aiStore, geminiStore } from "$lib/services/aiProviderState.svelte";
+  import {
+    INSTANT_VIEW_SLUGS,
+    pluginsStore,
+    getSkillSlug,
+    type SkillDefinition,
+  } from "$lib/services/pluginsState.svelte";
+  import { aiStore } from "$lib/services/aiProviderState.svelte";
   import { tasksStore } from "$lib/services/tasksState.svelte";
   import { updaterStore } from "$lib/services/updaterService.svelte";
   import { readFileAsAttachment, getFileIconCategory } from "$lib/services/fileAttachmentService";
@@ -42,10 +42,9 @@
     cancelLiveVoiceRecording,
     getParakeetModelStatus,
     downloadParakeetModels,
-    peekLiveCallTranscript
+    peekLiveCallTranscript,
   } from "$lib/services/audioTranscriptionService";
   import type { AttachedFile } from "$lib/types";
-  import { t } from "$lib/i18n";
 
   interface Props {
     placeholder?: string;
@@ -68,7 +67,7 @@
     isGenerating = false,
     focusSeq = 0,
     draftRequest = null,
-    onSlashMenuChange = () => {}
+    onSlashMenuChange = () => {},
   }: Props = $props();
 
   $effect(() => {
@@ -143,7 +142,8 @@
         transcript_snippet: snippet,
         client_id: activeCallClientId,
       });
-      const content = (raw as Record<string, unknown>)?.content as Array<{ text?: string }> | undefined;
+      const content = (raw as Record<string, unknown>)?.content as
+        Array<{ text?: string }> | undefined;
       const parsed = content?.[0]?.text ? JSON.parse(content[0].text) : raw;
       if (parsed && (parsed.pitch_bullets?.length > 0 || parsed.detected_vetoes?.length > 0)) {
         livePitchAssist = parsed;
@@ -195,7 +195,7 @@
             },
             onError: (err: any) => {
               console.warn("[SpotlightBar] Live speech preview error:", err);
-            }
+            },
           },
           0, // No auto-silence cutoff so meetings & remote PC audio aren't interrupted
           true // Capture BOTH microphone (Você) and PC system audio output
@@ -222,7 +222,10 @@
             `System audio unavailable: ${captureInfo.system_audio_warning}`
           );
         } else {
-          toastStore.info("Audio Capture Active (Parakeet)", "Recording locally. Click again to transcribe.");
+          toastStore.info(
+            "Audio Capture Active (Parakeet)",
+            "Recording locally. Click again to transcribe."
+          );
         }
       } catch (err: any) {
         toastStore.error("Microphone Unavailable", String(err?.message || err));
@@ -274,8 +277,7 @@
 
         inputVal = fullMessage;
         adjustHeight();
-        const speakerInfo =
-          outcome.speakers.length > 0 ? ` (${outcome.speakers.join(", ")})` : "";
+        const speakerInfo = outcome.speakers.length > 0 ? ` (${outcome.speakers.join(", ")})` : "";
         toastStore.success(
           `Transcribed via ${outcome.engine}`,
           `Conversation captured${speakerInfo}. Processing...`
@@ -310,10 +312,14 @@
 
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
-        const isAudio = file.type.startsWith("audio/") || /\.(mp3|m4a|wav|ogg|flac|aac|webm)$/i.test(file.name);
+        const isAudio =
+          file.type.startsWith("audio/") || /\.(mp3|m4a|wav|ogg|flac|aac|webm)$/i.test(file.name);
         if (isAudio) {
           containsAudioMeeting = true;
-          toastStore.info("Transcribing Audio", `Extracting verbatim conversation from ${file.name}...`);
+          toastStore.info(
+            "Transcribing Audio",
+            `Extracting verbatim conversation from ${file.name}...`
+          );
         }
         const att = await readFileAsAttachment(file);
         newAttachments.push(att);
@@ -323,7 +329,8 @@
       // If an audio recording was attached/dropped, immediately auto-trigger analysis
       if (containsAudioMeeting && !disabled) {
         if (!inputVal.trim()) {
-          inputVal = "/meeting Analyze client conversation recording and extract complete fiduciary minutes";
+          inputVal =
+            "/meeting Analyze client conversation recording and extract complete fiduciary minutes";
         }
         setTimeout(() => {
           handleSend();
@@ -343,7 +350,7 @@
   }
 
   function removeAttachedFile(id: string) {
-    attachedFiles = attachedFiles.filter(f => f.id !== id);
+    attachedFiles = attachedFiles.filter((f) => f.id !== id);
   }
 
   let isCapturingBrowser = $state(false);
@@ -393,7 +400,10 @@
         };
         if (!silent) {
           attachedFiles = [...attachedFiles, item];
-          toastStore.info("Browser Screenshot Captured", res.warning || `${res.browser_name}: ${safeTitle}`);
+          toastStore.info(
+            "Browser Screenshot Captured",
+            res.warning || `${res.browser_name}: ${safeTitle}`
+          );
         }
         return item;
       }
@@ -420,7 +430,8 @@
   const BROWSER_SLASH_SKILL: SkillDefinition = {
     id: "builtin-browser",
     name: "Browser Tab Context",
-    description: "Captures your active browser tab (Chrome, Safari, Arc, Brave, Edge) and answers questions about it.",
+    description:
+      "Captures your active browser tab (Chrome, Safari, Arc, Brave, Edge) and answers questions about it.",
     active: true,
     mcpDependency: "Instant Context",
     systemPrompt: "",
@@ -429,7 +440,8 @@
   const REMEMBER_SLASH_SKILL: SkillDefinition = {
     id: "builtin-remember",
     name: "Save to Second Brain",
-    description: "Saves a persistent preference, formatting rule, or client directive into long-term memory (e.g. /remember Always use USD).",
+    description:
+      "Saves a persistent preference, formatting rule, or client directive into long-term memory (e.g. /remember Always use USD).",
     active: true,
     mcpDependency: "Second Brain",
     systemPrompt: "",
@@ -437,7 +449,11 @@
 
   // Instant Views are gated on Staggi MCP connection via pluginsStore.hasStaggiMcp
 
-  function getMcpAccessBadge(dep?: string): { label: string; isLocal: boolean; connected: boolean } {
+  function getMcpAccessBadge(dep?: string): {
+    label: string;
+    isLocal: boolean;
+    connected: boolean;
+  } {
     const raw = (dep || "").trim();
     if (!raw || /^(instant context|second brain|local)$/i.test(raw)) {
       return { label: "Local (no MCP)", isLocal: true, connected: true };
@@ -451,7 +467,8 @@
         mName.includes(lower.split("/")[0].trim()) ||
         (lower.includes("yahoo") && (mId.includes("yahoo") || mName.includes("yahoo"))) ||
         (lower.includes("staggi") && (mName.includes("staggi") || mId.includes("staggi"))) ||
-        (lower.includes("market intelligence") && (mName.includes("staggi") || mId.includes("staggi")))
+        (lower.includes("market intelligence") &&
+          (mName.includes("staggi") || mId.includes("staggi")))
       );
     });
     return {
@@ -464,7 +481,8 @@
   let matchingSkills = $derived.by(() => {
     if (!isSlashCommandActive) return [];
     const q = slashQuery;
-    const baseSkills = pluginsStore.activeSkills.length > 0 ? pluginsStore.activeSkills : pluginsStore.skills;
+    const baseSkills =
+      pluginsStore.activeSkills.length > 0 ? pluginsStore.activeSkills : pluginsStore.skills;
     let skills = baseSkills.filter((s) => {
       const slug = getSkillSlug(s).toLowerCase();
       return pluginsStore.hasStaggiMcp || !INSTANT_VIEW_SLUGS.has(slug);
@@ -476,9 +494,13 @@
       skills = [BROWSER_SLASH_SKILL, ...skills];
     }
     if (!q) return skills;
-    return skills.filter(s => {
+    return skills.filter((s) => {
       const slug = getSkillSlug(s).toLowerCase();
-      return slug.includes(q) || s.name.toLowerCase().includes(q) || (s.description && s.description.toLowerCase().includes(q));
+      return (
+        slug.includes(q) ||
+        s.name.toLowerCase().includes(q) ||
+        (s.description && s.description.toLowerCase().includes(q))
+      );
     });
   });
 
@@ -557,7 +579,8 @@
       }
       if (e.key === "ArrowUp") {
         e.preventDefault();
-        selectedSlashIndex = (selectedSlashIndex - 1 + matchingSkills.length) % matchingSkills.length;
+        selectedSlashIndex =
+          (selectedSlashIndex - 1 + matchingSkills.length) % matchingSkills.length;
         return;
       }
       if (e.key === "Enter" || e.key === "Tab") {
@@ -582,34 +605,51 @@
   }
 </script>
 
-<div 
+<div
   role="presentation"
   onmousedown={startThresholdWindowDrag}
-  ondragover={(e) => { e.preventDefault(); isDraggingOver = true; }}
-  ondragenter={(e) => { e.preventDefault(); isDraggingOver = true; }}
-  ondragleave={(e) => { e.preventDefault(); isDraggingOver = false; }}
+  ondragover={(e) => {
+    e.preventDefault();
+    isDraggingOver = true;
+  }}
+  ondragenter={(e) => {
+    e.preventDefault();
+    isDraggingOver = true;
+  }}
+  ondragleave={(e) => {
+    e.preventDefault();
+    isDraggingOver = false;
+  }}
   ondrop={handleDrop}
-  class="relative z-30 w-full transition-colors duration-200 select-none cursor-grab active:cursor-grabbing {isDraggingOver ? 'bg-white/[0.08]' : 'bg-transparent'}"
+  class="relative z-30 w-full transition-colors duration-200 select-none cursor-grab active:cursor-grabbing {isDraggingOver
+    ? 'bg-white/[0.08]'
+    : 'bg-transparent'}"
 >
   {#if isDraggingOver}
-    <div class="absolute inset-0 z-40 rounded-[28px] bg-[#0d0d0d]/95 border-2 border-dashed border-white/60 backdrop-blur-xl flex flex-col items-center justify-center gap-1.5 text-white pointer-events-none animate-fade-in">
+    <div
+      class="absolute inset-0 z-40 rounded-[28px] bg-[#0d0d0d]/95 border-2 border-dashed border-white/60 backdrop-blur-xl flex flex-col items-center justify-center gap-1.5 text-white pointer-events-none animate-fade-in"
+    >
       <UploadCloud class="w-7 h-7 text-white animate-bounce" />
       <span class="text-xs font-bold tracking-tight">Drop files to attach in Spotlight</span>
-      <span class="text-[10px] text-zinc-400 font-sans">PDFs, Spreadsheets, Audio (.mp3/.wav), Images or Reports</span>
+      <span class="text-[10px] text-zinc-400 font-sans">
+        PDFs, Spreadsheets, Audio (.mp3/.wav), Images or Reports
+      </span>
     </div>
   {/if}
 
   {#if attachedFiles.length > 0}
     <div class="px-5 pt-3 pb-0 flex items-center gap-1.5 flex-wrap">
       {#each attachedFiles as file (file.id)}
-        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-transparent border border-white/25 text-xs text-white animate-fade-in">
-          {#if getFileIconCategory(file.name, file.type) === 'pdf'}
+        <div
+          class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-transparent border border-white/25 text-xs text-white animate-fade-in"
+        >
+          {#if getFileIconCategory(file.name, file.type) === "pdf"}
             <FileText class="w-3.5 h-3.5 text-white shrink-0" />
-          {:else if getFileIconCategory(file.name, file.type) === 'spreadsheet'}
+          {:else if getFileIconCategory(file.name, file.type) === "spreadsheet"}
             <FileSpreadsheet class="w-3.5 h-3.5 text-white shrink-0" />
-          {:else if getFileIconCategory(file.name, file.type) === 'image'}
+          {:else if getFileIconCategory(file.name, file.type) === "image"}
             <FileImage class="w-3.5 h-3.5 text-white shrink-0" />
-          {:else if getFileIconCategory(file.name, file.type) === 'audio'}
+          {:else if getFileIconCategory(file.name, file.type) === "audio"}
             <FileAudio class="w-3.5 h-3.5 text-white shrink-0" />
           {:else}
             <FileCode class="w-3.5 h-3.5 text-white shrink-0" />
@@ -630,11 +670,15 @@
   {/if}
 
   {#if isRecordingMeeting && livePitchAssist && (livePitchAssist.pitch_bullets.length > 0 || livePitchAssist.detected_vetoes.length > 0)}
-    <div class="mx-4 mt-3 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3 py-2 text-[11px] text-zinc-200 space-y-1">
+    <div
+      class="mx-4 mt-3 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3 py-2 text-[11px] text-zinc-200 space-y-1"
+    >
       <div class="flex items-center justify-between">
         <span class="font-semibold text-white">Live Pitch Assist</span>
         {#if livePitchAssist.detected_tickers.length > 0}
-          <span class="font-mono text-[10px] text-zinc-400">{livePitchAssist.detected_tickers.join(" · ")}</span>
+          <span class="font-mono text-[10px] text-zinc-400">
+            {livePitchAssist.detected_tickers.join(" · ")}
+          </span>
         {/if}
       </div>
       {#each livePitchAssist.detected_vetoes as v}
@@ -650,7 +694,9 @@
     {#if isPreparingModels || isRecordingMeeting || isTranscribingAudio}
       <div class="w-full min-h-[44px] max-h-[140px] overflow-y-auto py-1.5 space-y-1 select-text">
         <div class="flex items-center gap-2 text-[11px] font-medium text-zinc-400">
-          <RefreshCw class="w-3 h-3 animate-spin {isRecordingMeeting ? 'text-rose-400' : 'text-amber-400'}" />
+          <RefreshCw
+            class="w-3 h-3 animate-spin {isRecordingMeeting ? 'text-rose-400' : 'text-amber-400'}"
+          />
           <span>
             {#if isPreparingModels}
               Downloading Parakeet TDT v3 model...
@@ -685,23 +731,38 @@
   <div class="flex items-center justify-between px-4 pt-1 pb-3">
     <div class="flex items-center gap-2">
       {#if pluginsStore.activeMcpsCount > 0}
-        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] bg-transparent border-emerald-500/30 text-emerald-300 select-none">
+        <div
+          class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] bg-transparent border-emerald-500/30 text-emerald-300 select-none"
+        >
           <Server class="h-3.5 w-3.5 text-emerald-400" />
-          <span class="font-semibold">{pluginsStore.activeMcpsCount} {pluginsStore.activeMcpsCount === 1 ? 'MCP' : 'MCPs'}</span>
+          <span class="font-semibold">
+            {pluginsStore.activeMcpsCount}
+            {pluginsStore.activeMcpsCount === 1 ? "MCP" : "MCPs"}
+          </span>
         </div>
       {/if}
 
       {#if pluginsStore.skills.length > 0}
-        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] bg-transparent border-violet-500/30 text-violet-300 select-none">
+        <div
+          class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] bg-transparent border-violet-500/30 text-violet-300 select-none"
+        >
           <Zap class="h-3.5 w-3.5 text-violet-400" />
-          <span class="font-semibold">{pluginsStore.activeSkillsCount} {pluginsStore.activeSkillsCount === 1 ? 'Skill' : 'Skills'}</span>
+          <span class="font-semibold">
+            {pluginsStore.activeSkillsCount}
+            {pluginsStore.activeSkillsCount === 1 ? "Skill" : "Skills"}
+          </span>
         </div>
       {/if}
 
       {#if tasksStore.activeCount > 0 || tasksStore.isRunningAny}
-        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] bg-transparent border-sky-500/30 text-sky-300 select-none">
+        <div
+          class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] bg-transparent border-sky-500/30 text-sky-300 select-none"
+        >
           <Clock class="h-3.5 w-3.5 text-sky-400" />
-          <span class="font-semibold">{tasksStore.activeCount} {tasksStore.activeCount === 1 ? 'Task' : 'Tasks'}</span>
+          <span class="font-semibold">
+            {tasksStore.activeCount}
+            {tasksStore.activeCount === 1 ? "Task" : "Tasks"}
+          </span>
           {#if tasksStore.isRunningAny}
             <span class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-ping"></span>
           {/if}
@@ -718,7 +779,11 @@
               updaterStore.startDownloadAndInstall();
             }
           }}
-          title={updaterStore.status === 'downloaded' ? 'Update downloaded! Click to restart' : updaterStore.status === 'downloading' ? `Downloading update (${updaterStore.downloadProgress}%)...` : `New version v${updaterStore.availableVersion} available! Click to update`}
+          title={updaterStore.status === "downloaded"
+            ? "Update downloaded! Click to restart"
+            : updaterStore.status === "downloading"
+              ? `Downloading update (${updaterStore.downloadProgress}%)...`
+              : `New version v${updaterStore.availableVersion} available! Click to update`}
           class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition-all cursor-pointer text-[11px] bg-transparent border-white/40 text-white animate-pulse"
         >
           {#if updaterStore.status === "downloading"}
@@ -736,7 +801,7 @@
     </div>
 
     <div class="flex items-center gap-2">
-      <div 
+      <div
         class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] select-none bg-transparent {aiStore.isConfigured
           ? 'border-amber-500/30 text-amber-300'
           : 'border-rose-500/40 text-rose-300 animate-pulse'}"
@@ -745,32 +810,50 @@
         <span class="font-semibold">{aiStore.currentModelInfo?.name || aiStore.model}</span>
       </div>
 
-      <button 
+      <button
         type="button"
         onclick={toggleMeetingCapture}
         disabled={isTranscribingAudio || isPreparingModels}
-        title={isPreparingModels ? "Downloading Parakeet TDT v3 model..." : isTranscribingAudio ? "Finalizing real-time transcript..." : isRecordingMeeting ? "Streaming speech in real-time... Click to finish or pause speaking" : "Start real-time voice streaming (microphone)"}
-        class="flex h-8 items-center gap-1.5 px-2.5 rounded-lg transition-all cursor-pointer relative disabled:opacity-60 {isRecordingMeeting ? 'bg-transparent text-rose-300 border border-rose-500/50 animate-pulse' : (isTranscribingAudio || isPreparingModels) ? 'bg-transparent text-amber-300 border border-amber-500/30' : 'text-zinc-400 hover:text-white hover:bg-white/[0.08]'}"
+        title={isPreparingModels
+          ? "Downloading Parakeet TDT v3 model..."
+          : isTranscribingAudio
+            ? "Finalizing real-time transcript..."
+            : isRecordingMeeting
+              ? "Streaming speech in real-time... Click to finish or pause speaking"
+              : "Start real-time voice streaming (microphone)"}
+        class="flex h-8 items-center gap-1.5 px-2.5 rounded-lg transition-all cursor-pointer relative disabled:opacity-60 {isRecordingMeeting
+          ? 'bg-transparent text-rose-300 border border-rose-500/50 animate-pulse'
+          : isTranscribingAudio || isPreparingModels
+            ? 'bg-transparent text-amber-300 border border-amber-500/30'
+            : 'text-zinc-400 hover:text-white hover:bg-white/[0.08]'}"
       >
         {#if isPreparingModels}
           <RefreshCw class="w-3.5 h-3.5 text-amber-400 animate-spin" />
-          <span class="text-[11px] font-semibold text-amber-300 hidden sm:inline">Downloading...</span>
+          <span class="text-[11px] font-semibold text-amber-300 hidden sm:inline">
+            Downloading...
+          </span>
         {:else if isTranscribingAudio}
           <RefreshCw class="w-3.5 h-3.5 text-amber-400 animate-spin" />
-          <span class="text-[11px] font-semibold text-amber-300 hidden sm:inline">Processing...</span>
+          <span class="text-[11px] font-semibold text-amber-300 hidden sm:inline">
+            Processing...
+          </span>
         {:else if isRecordingMeeting}
           <span class="relative flex h-2 w-2">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+            <span
+              class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"
+            ></span>
             <span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
           </span>
           <MicOff class="w-4 h-4 text-rose-400" />
-          <span class="text-[11px] font-semibold text-rose-200 hidden sm:inline">Live ({recordingSeconds}s)</span>
+          <span class="text-[11px] font-semibold text-rose-200 hidden sm:inline">
+            Live ({recordingSeconds}s)
+          </span>
         {:else}
           <Mic class="w-4 h-4" />
         {/if}
       </button>
 
-      <button 
+      <button
         type="button"
         onclick={() => onOpenSettings("ai")}
         disabled={isRecordingMeeting || isPreparingModels || isTranscribingAudio}
@@ -793,8 +876,16 @@
         <button
           type="button"
           onclick={handleSend}
-          disabled={(!inputVal.trim() && attachedFiles.length === 0) || disabled || isRecordingMeeting || isPreparingModels || isTranscribingAudio}
-          title={isRecordingMeeting ? "Stop live recording first" : isGenerating ? "Add to queue" : "Send message"}
+          disabled={(!inputVal.trim() && attachedFiles.length === 0) ||
+            disabled ||
+            isRecordingMeeting ||
+            isPreparingModels ||
+            isTranscribingAudio}
+          title={isRecordingMeeting
+            ? "Stop live recording first"
+            : isGenerating
+              ? "Add to queue"
+              : "Send message"}
           class="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black shadow-[0_2px_8px_rgba(0,0,0,0.25)] transition-all hover:bg-zinc-200 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white disabled:active:scale-100 cursor-pointer"
         >
           <ArrowUp class="h-4 w-4 stroke-[2.6]" />
@@ -808,14 +899,14 @@
       transition:fly={{ y: -6, duration: 160, easing: cubicOut }}
       class="absolute left-3 right-3 top-[102%] z-50 rounded-2xl border border-white/[0.14] bg-[#121212]/98 p-2.5 shadow-[0_16px_40px_rgba(0,0,0,0.85)] backdrop-blur-2xl space-y-1.5 text-xs select-none"
     >
-      <div class="flex items-center justify-between px-2 py-1 border-b border-white/[0.08] text-[11px] text-zinc-400">
+      <div
+        class="flex items-center justify-between px-2 py-1 border-b border-white/[0.08] text-[11px] text-zinc-400"
+      >
         <span class="flex items-center gap-1.5 text-white font-semibold">
           <Zap class="w-3.5 h-3.5 text-white" />
           Commands & Skills ({matchingSkills.length})
         </span>
-        <span class="text-[10px] text-zinc-500 font-sans">
-          ↑↓ Navigate • ↵ or Tab to select
-        </span>
+        <span class="text-[10px] text-zinc-500 font-sans"> ↑↓ Navigate • ↵ or Tab to select </span>
       </div>
 
       <div class="max-h-64 overflow-y-auto space-y-1 p-1">
@@ -831,18 +922,27 @@
             onkeydown={(e) => {
               if (e.key === "Enter" || e.key === " ") selectSkill(skill);
             }}
-            class="flex items-start justify-between p-2.5 rounded-xl transition-all cursor-pointer {selectedSlashIndex === idx
+            class="flex items-start justify-between p-2.5 rounded-xl transition-all cursor-pointer {selectedSlashIndex ===
+            idx
               ? 'bg-white/[0.06] border border-white/40 text-white shadow-sm'
               : 'hover:bg-white/[0.05] border border-transparent text-zinc-300'}"
           >
             <div class="space-y-1 min-w-0 flex-1">
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold {selectedSlashIndex === idx ? 'bg-white text-[#0d0d0d] shadow-sm' : 'bg-transparent border border-white/25 text-white'}">
+                <span
+                  class="px-2 py-0.5 rounded-md text-[11px] font-bold {selectedSlashIndex === idx
+                    ? 'bg-white text-[#0d0d0d] shadow-sm'
+                    : 'bg-transparent border border-white/25 text-white'}"
+                >
                   /{slug}
                 </span>
                 <span class="font-semibold text-xs text-zinc-100 truncate">{skill.name}</span>
-                <span class="text-[9px] px-1.5 py-0.5 rounded border {isInstant ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' : 'bg-violet-500/10 text-violet-300 border-violet-500/30'}">
-                  {isInstant ? 'Instant View' : 'AI Skill'}
+                <span
+                  class="text-[9px] px-1.5 py-0.5 rounded border {isInstant
+                    ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                    : 'bg-violet-500/10 text-violet-300 border-violet-500/30'}"
+                >
+                  {isInstant ? "Instant View" : "AI Skill"}
                 </span>
               </div>
               <p class="text-[11px] text-zinc-400 font-sans leading-snug line-clamp-2 pl-0.5">
@@ -855,12 +955,18 @@
                     : mcpBadge.connected
                       ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25'
                       : 'bg-amber-500/10 text-amber-300 border-amber-500/25'}"
-                  title={mcpBadge.isLocal ? "Runs locally without external MCP" : mcpBadge.connected ? "Required MCP is active" : "Required MCP is inactive or not connected"}
+                  title={mcpBadge.isLocal
+                    ? "Runs locally without external MCP"
+                    : mcpBadge.connected
+                      ? "Required MCP is active"
+                      : "Required MCP is inactive or not connected"}
                 >
                   <Server class="w-2.5 h-2.5 shrink-0" />
                   <span>{mcpBadge.label}</span>
                   {#if !mcpBadge.isLocal}
-                    <span class="text-[9px] opacity-80">• {mcpBadge.connected ? 'Active' : 'Offline'}</span>
+                    <span class="text-[9px] opacity-80">
+                      • {mcpBadge.connected ? "Active" : "Offline"}
+                    </span>
                   {/if}
                 </span>
               </div>
@@ -875,5 +981,4 @@
       </div>
     </div>
   {/if}
-
-  </div>
+</div>

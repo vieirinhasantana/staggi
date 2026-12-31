@@ -84,7 +84,7 @@ export interface EventDetailItem {
   value: string;
 }
 
-export type CorporateEventCategory = 
+export type CorporateEventCategory =
   | "Earnings"
   | "Tech & AI"
   | "Strategy"
@@ -92,12 +92,12 @@ export type CorporateEventCategory =
   | "Pricing"
   | "Dividends"
   | "General"
-  | "Resultados" 
-  | "Tecnologia & IA" 
-  | "Estratégia" 
-  | "Operacional" 
-  | "Preços" 
-  | "Proventos" 
+  | "Resultados"
+  | "Tecnologia & IA"
+  | "Estratégia"
+  | "Operacional"
+  | "Preços"
+  | "Proventos"
   | "Geral";
 
 export interface CorporateEventItem {

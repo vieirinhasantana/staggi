@@ -342,21 +342,10 @@ export interface PortfolioImpactItem {
 }
 
 export type AnalysisRunStatus =
-  | "queued"
-  | "running"
-  | "waiting_for_input"
-  | "completed"
-  | "failed"
-  | "cancelled";
+  "queued" | "running" | "waiting_for_input" | "completed" | "failed" | "cancelled";
 
 export type AnalysisStepStatus =
-  | "pending"
-  | "running"
-  | "completed"
-  | "waiting_for_input"
-  | "failed"
-  | "skipped"
-  | "cancelled";
+  "pending" | "running" | "completed" | "waiting_for_input" | "failed" | "skipped" | "cancelled";
 
 export interface AnalysisStepState {
   step_id: string;
@@ -562,6 +551,13 @@ export type DrawerContext =
   | { kind: "asset"; symbol: string; quote?: NormalizedQuote }
   | { kind: "review"; review: AdvisorReviewItem }
   | { kind: "portfolio"; portfolio: PortfolioSummary }
-  | { kind: "briefing"; title: string; subjectId: string; keyPoints: string[]; sources: string[]; limitations: string[] }
+  | {
+      kind: "briefing";
+      title: string;
+      subjectId: string;
+      keyPoints: string[];
+      sources: string[];
+      limitations: string[];
+    }
   | { kind: "ask"; initialPrompt?: string; contextLabel?: string }
   | null;

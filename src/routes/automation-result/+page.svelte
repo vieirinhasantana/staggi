@@ -29,9 +29,8 @@
 
   onMount(() => {
     const paramId = page.url.searchParams.get("taskId");
-    const storedId = typeof localStorage !== "undefined"
-      ? localStorage.getItem("staggi_viewing_task_id")
-      : null;
+    const storedId =
+      typeof localStorage !== "undefined" ? localStorage.getItem("staggi_viewing_task_id") : null;
     activeTaskId = paramId || storedId || "";
 
     let unlisten: (() => void) | null = null;
@@ -141,7 +140,9 @@
     </div>
   {:else}
     <!-- Header -->
-    <div class="flex items-center justify-between px-6 py-4 border-b border-white/[0.08] bg-[#080808] shrink-0">
+    <div
+      class="flex items-center justify-between px-6 py-4 border-b border-white/[0.08] bg-[#080808] shrink-0"
+    >
       <div class="flex items-center gap-3 min-w-0">
         <div
           class="h-9 w-9 rounded-xl {task.lastStatus === 'error'
@@ -156,26 +157,35 @@
         </div>
         <div class="min-w-0">
           <h4 class="text-sm font-semibold text-zinc-100 flex items-center gap-2 flex-wrap">
-            <span class="truncate">{t("settings.tasks.resultModalTitle", { name: task.name })}</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 flex items-center gap-1 font-mono shrink-0">
+            <span class="truncate">
+              {t("settings.tasks.resultModalTitle", { name: task.name })}
+            </span>
+            <span
+              class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 flex items-center gap-1 font-mono shrink-0"
+            >
               <Mail class="w-2.5 h-2.5" /> Auto-Send Active
             </span>
           </h4>
           <span class="text-[11px] text-zinc-400">
             {t("settings.tasks.executedAt", { time: formatRelativeTime(task.lastRun) })}
             {#if task.lastEmailStatus}
-              • Auto-send: <span class="text-emerald-400 font-semibold uppercase text-[10px]">{task.lastEmailStatus}</span>
+              • Auto-send: <span class="text-emerald-400 font-semibold uppercase text-[10px]">
+                {task.lastEmailStatus}
+              </span>
             {/if}
           </span>
         </div>
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <div class="flex items-center rounded-xl bg-[#141414] border border-white/[0.1] p-0.5 text-xs">
+        <div
+          class="flex items-center rounded-xl bg-[#141414] border border-white/[0.1] p-0.5 text-xs"
+        >
           <button
             type="button"
             onclick={() => (viewMode = "email")}
-            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer {viewMode === 'email'
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer {viewMode ===
+            'email'
               ? 'bg-white/[0.12] text-white font-semibold'
               : 'text-zinc-400 hover:text-zinc-200'}"
           >
@@ -185,7 +195,8 @@
           <button
             type="button"
             onclick={() => (viewMode = "markdown")}
-            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer {viewMode === 'markdown'
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer {viewMode ===
+            'markdown'
               ? 'bg-white/[0.12] text-white font-semibold'
               : 'text-zinc-400 hover:text-zinc-200'}"
           >
@@ -208,7 +219,9 @@
     <!-- Body -->
     <div class="flex-1 overflow-hidden p-5">
       {#if viewMode === "email"}
-        <div class="w-full h-full overflow-hidden rounded-2xl border border-white/[0.1] bg-white shadow-xl">
+        <div
+          class="w-full h-full overflow-hidden rounded-2xl border border-white/[0.1] bg-white shadow-xl"
+        >
           <iframe
             title="Email Template Preview"
             srcdoc={emailHtmlPreview}
@@ -219,15 +232,15 @@
         <div
           class="w-full h-full overflow-y-auto rounded-2xl bg-[#121212] border border-white/[0.08] p-6 text-sm text-zinc-200 leading-relaxed font-normal select-text space-y-2.5 [&_p]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-2 [&_li]:my-1 [&_strong]:text-zinc-100 [&_strong]:font-semibold [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-xs [&_h1]:font-bold [&_h2]:font-bold [&_code]:bg-white/[0.08] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:font-mono [&_code]:text-xs [&_pre]:bg-[#080808] [&_pre]:p-3 [&_pre]:rounded-xl [&_pre]:overflow-x-auto"
         >
-          {@html renderMarkdown(
-            task.lastResult || t("settings.tasks.noResultRecorded")
-          )}
+          {@html renderMarkdown(task.lastResult || t("settings.tasks.noResultRecorded"))}
         </div>
       {/if}
     </div>
 
     <!-- Footer -->
-    <div class="flex items-center justify-between px-6 py-3.5 border-t border-white/[0.08] bg-[#080808] text-xs shrink-0">
+    <div
+      class="flex items-center justify-between px-6 py-3.5 border-t border-white/[0.08] bg-[#080808] text-xs shrink-0"
+    >
       <div class="flex items-center gap-3 text-zinc-400">
         <span>
           {t("common.totalExecutions", { count: task.executionCount })}
@@ -235,7 +248,11 @@
         <span class="text-zinc-600">•</span>
         <span class="flex items-center gap-1.5 text-zinc-300 font-mono text-[11px]">
           <Mail class="w-3.5 h-3.5 text-emerald-400" />
-          <span>Automatically sent to: <strong class="text-white font-semibold">{emailRecipient}</strong></span>
+          <span>
+            Automatically sent to: <strong class="text-white font-semibold">
+              {emailRecipient}
+            </strong>
+          </span>
         </span>
       </div>
 

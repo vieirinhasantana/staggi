@@ -9,12 +9,12 @@
 
   let { data, source }: Props = $props();
 
-  let maxIssuerPct = $derived(
-    Math.max(15, ...data.issuers.map((i) => i.effectivePct || 0))
-  );
+  let maxIssuerPct = $derived(Math.max(15, ...data.issuers.map((i) => i.effectivePct || 0)));
 </script>
 
-<div class="w-full rounded-2xl border border-white/[0.1] bg-[#1d1d1d]/95 p-4 space-y-4 shadow-lg select-text">
+<div
+  class="w-full rounded-2xl border border-white/[0.1] bg-[#1d1d1d]/95 p-4 space-y-4 shadow-lg select-text"
+>
   <!-- Header & Mandate Compliance Badge -->
   <div class="flex flex-wrap items-start justify-between gap-2 border-b border-white/[0.08] pb-3">
     <div class="space-y-0.5">
@@ -29,7 +29,9 @@
             • Perfil: <span class="text-zinc-200 font-medium">{data.riskProfile}</span>
           {/if}
           {#if data.weightedExpenseBps !== undefined}
-            • Taxa Ponderada: <span class="text-amber-300 font-mono">{data.weightedExpenseBps.toFixed(0)} bps</span>
+            • Taxa Ponderada: <span class="text-amber-300 font-mono">
+              {data.weightedExpenseBps.toFixed(0)} bps
+            </span>
           {/if}
         </p>
       {/if}
@@ -50,7 +52,9 @@
   </div>
 
   <!-- Executive Verdict -->
-  <p class="text-xs text-zinc-300 leading-relaxed bg-white/[0.03] border border-white/[0.06] rounded-xl p-3">
+  <p
+    class="text-xs text-zinc-300 leading-relaxed bg-white/[0.03] border border-white/[0.06] rounded-xl p-3"
+  >
     {data.verdict}
   </p>
 
@@ -66,7 +70,9 @@
             <tr class="bg-white/[0.05] text-zinc-300">
               <th class="p-2 text-left font-semibold">Asset Class</th>
               <th class="p-2 text-right font-semibold">Apparent Custody</th>
-              <th class="p-2 text-right font-semibold text-emerald-300">Effective (Look-Through)</th>
+              <th class="p-2 text-right font-semibold text-emerald-300">
+                Effective (Look-Through)
+              </th>
               {#if data.classes.some((c) => c.targetPct !== undefined)}
                 <th class="p-2 text-right font-semibold">Policy Target</th>
               {/if}
@@ -78,7 +84,9 @@
               <tr class="border-t border-white/[0.05] hover:bg-white/[0.03]">
                 <td class="p-2 font-medium text-zinc-100">{row.assetClass}</td>
                 <td class="p-2 text-right font-mono text-zinc-400">{row.surfacePct.toFixed(1)}%</td>
-                <td class="p-2 text-right font-mono font-bold text-emerald-300">{row.effectivePct.toFixed(1)}%</td>
+                <td class="p-2 text-right font-mono font-bold text-emerald-300">
+                  {row.effectivePct.toFixed(1)}%
+                </td>
                 {#if data.classes.some((c) => c.targetPct !== undefined)}
                   <td class="p-2 text-right font-mono text-zinc-400">
                     {row.targetPct !== undefined ? `${row.targetPct.toFixed(1)}%` : "—"}
@@ -86,11 +94,15 @@
                 {/if}
                 <td class="p-2 text-center">
                   {#if row.withinBand !== false}
-                    <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-semibold">
+                    <span
+                      class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-semibold"
+                    >
                       Compliant
                     </span>
                   {:else}
-                    <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-semibold">
+                    <span
+                      class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-semibold"
+                    >
                       Breach
                     </span>
                   {/if}
@@ -111,8 +123,12 @@
           Effective Issuer Exposure (Direct + Indirect via Funds/ETFs)
         </span>
         <div class="flex items-center gap-3 text-[10px] text-zinc-400">
-          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-sky-400 inline-block"></span> Direct</span>
-          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-violet-400 inline-block"></span> Via Funds/ETFs</span>
+          <span class="flex items-center gap-1">
+            <span class="w-2 h-2 rounded-sm bg-sky-400 inline-block"></span> Direct
+          </span>
+          <span class="flex items-center gap-1">
+            <span class="w-2 h-2 rounded-sm bg-violet-400 inline-block"></span> Via Funds/ETFs
+          </span>
         </div>
       </div>
 
@@ -124,7 +140,9 @@
                 <span class="font-mono font-bold text-zinc-100">{item.ticker}</span>
                 <span class="text-zinc-400 truncate text-[11px]">{item.name}</span>
                 {#if item.doubleExposure}
-                  <span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/35 text-amber-300 text-[9px] font-bold shrink-0">
+                  <span
+                    class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/35 text-amber-300 text-[9px] font-bold shrink-0"
+                  >
                     DOUBLE EXPOSURE
                   </span>
                 {/if}
@@ -173,7 +191,9 @@
   {/if}
 
   {#if source}
-    <div class="flex items-center gap-1.5 pt-2 border-t border-white/[0.05] text-[10px] text-zinc-400">
+    <div
+      class="flex items-center gap-1.5 pt-2 border-t border-white/[0.05] text-[10px] text-zinc-400"
+    >
       <ShieldCheck class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
       <span>Fonte Auditada: <strong class="text-zinc-200">{source}</strong></span>
     </div>

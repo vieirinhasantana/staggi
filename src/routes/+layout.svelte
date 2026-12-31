@@ -8,7 +8,9 @@
   onMount(() => {
     // 1. Detect Windows platform for scrollbar/drag adjustments
     if (typeof navigator !== "undefined") {
-      const isWindows = /Windows|Win32|Win64/i.test(navigator.userAgent) || (navigator.platform && navigator.platform.indexOf("Win") !== -1);
+      const isWindows =
+        /Windows|Win32|Win64/i.test(navigator.userAgent) ||
+        (navigator.platform && navigator.platform.indexOf("Win") !== -1);
       if (isWindows) {
         document.documentElement.classList.add("platform-windows");
       }
@@ -25,7 +27,11 @@
         }
 
         // Block Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+Shift+C (Cmd on macOS)
-        if ((e.ctrlKey || e.metaKey) && e.shiftKey && ["I", "i", "J", "j", "C", "c"].includes(e.key)) {
+        if (
+          (e.ctrlKey || e.metaKey) &&
+          e.shiftKey &&
+          ["I", "i", "J", "j", "C", "c"].includes(e.key)
+        ) {
           e.preventDefault();
           e.stopPropagation();
           return false;

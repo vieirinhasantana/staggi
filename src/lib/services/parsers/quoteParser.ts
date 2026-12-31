@@ -1,4 +1,4 @@
-import type { ParsedAssetQuote } from '$lib/types';
+import type { ParsedAssetQuote } from "$lib/types";
 
 export function parseAssetQuote(rawText: string): ParsedAssetQuote | null {
   if (!rawText) return null;
@@ -10,7 +10,9 @@ export function parseAssetQuote(rawText: string): ParsedAssetQuote | null {
     return null;
   }
 
-  const priceMatch = rawText.match(/Cotação\s*Atual:?\*?\*?\s*([R$\w\s\d,.]+?)(?:\s*\(([^)]+)\)|\n|$)/i);
+  const priceMatch = rawText.match(
+    /Cotação\s*Atual:?\*?\*?\s*([R$\w\s\d,.]+?)(?:\s*\(([^)]+)\)|\n|$)/i
+  );
   if (!priceMatch) return null;
 
   const price = priceMatch[1]?.trim() || "";
@@ -47,7 +49,9 @@ export function parseAssetQuote(rawText: string): ParsedAssetQuote | null {
   const pvpMatch = rawText.match(/P\/VP:?\*?\*?\s*([\d,.]+\s*x?)/i);
   const pvp = pvpMatch ? pvpMatch[1].trim() : undefined;
 
-  const factMatch = rawText.match(/Fato\s*Relevante(?:\s*Recente)?:?\*?\*?\s*([\s\S]+?)(?:\n\n[A-Z]|$)/i);
+  const factMatch = rawText.match(
+    /Fato\s*Relevante(?:\s*Recente)?:?\*?\*?\s*([\s\S]+?)(?:\n\n[A-Z]|$)/i
+  );
   const relevantFact = factMatch ? factMatch[1].trim().replace(/^\*\s*/, "") : undefined;
 
   const highMatch = rawText.match(/Máxima\s*do\s*Dia:?\*?\*?\s*([R$\w\s\d,.]+?)(?:\n|$)/i);
@@ -64,8 +68,8 @@ export function parseAssetQuote(rawText: string): ParsedAssetQuote | null {
   if (historyMatch) {
     historyPrices = historyMatch[1]
       .split(",")
-      .map(p => parseFloat(p.trim().replace(",", ".")))
-      .filter(n => !isNaN(n));
+      .map((p) => parseFloat(p.trim().replace(",", ".")))
+      .filter((n) => !isNaN(n));
   }
 
   return {
@@ -82,7 +86,6 @@ export function parseAssetQuote(rawText: string): ParsedAssetQuote | null {
     dayHigh,
     dayLow,
     volume,
-    historyPrices
+    historyPrices,
   };
 }
-

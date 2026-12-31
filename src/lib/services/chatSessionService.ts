@@ -58,9 +58,9 @@ export function saveAllSessions(sessions: ChatSession[]): void {
     // If quota exceeded, prune older half of sessions and retry gracefully
     if (err?.name === "QuotaExceededError" || String(err).includes("quota")) {
       try {
-        const reduced = pruned.slice(0, Math.floor(MAX_SESSIONS / 2)).map(s => ({
+        const reduced = pruned.slice(0, Math.floor(MAX_SESSIONS / 2)).map((s) => ({
           ...s,
-          messages: s.messages ? s.messages.slice(0, 20) : []
+          messages: s.messages ? s.messages.slice(0, 20) : [],
         }));
         sessionsMemoryCache = reduced;
         localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(reduced));
@@ -89,7 +89,7 @@ export function createNewSession(initialTitle = "Nova Conversa"): ChatSession {
     createdAt: `${getFormattedDate()} às ${getFormattedTime()}`,
     updatedAt: `${getFormattedTime()}`,
     timestamp: now,
-    messages: []
+    messages: [],
   };
 
   const sessions = loadAllSessions();
@@ -100,15 +100,20 @@ export function createNewSession(initialTitle = "Nova Conversa"): ChatSession {
   return newSession;
 }
 
-export function persistSessionMessages(sessionId: string, messages: ChatMessage[], firstPrompt?: string): ChatSession[] {
+export function persistSessionMessages(
+  sessionId: string,
+  messages: ChatMessage[],
+  firstPrompt?: string
+): ChatSession[] {
   const sessions = loadAllSessions();
-  const sessionIndex = sessions.findIndex(s => s.id === sessionId);
+  const sessionIndex = sessions.findIndex((s) => s.id === sessionId);
   const now = Date.now();
 
   // Prune messages per session to prevent extreme JSON bloat
-  const boundedMessages = messages.length > MAX_MESSAGES_PER_SESSION 
-    ? messages.slice(0, MAX_MESSAGES_PER_SESSION)
-    : messages;
+  const boundedMessages =
+    messages.length > MAX_MESSAGES_PER_SESSION
+      ? messages.slice(0, MAX_MESSAGES_PER_SESSION)
+      : messages;
 
   if (sessionIndex >= 0) {
     const session = { ...sessions[sessionIndex] };
@@ -131,7 +136,7 @@ export function persistSessionMessages(sessionId: string, messages: ChatMessage[
       createdAt: `${getFormattedDate()} às ${getFormattedTime()}`,
       updatedAt: getFormattedTime(),
       timestamp: now,
-      messages: boundedMessages
+      messages: boundedMessages,
     };
     const updated = [newSession, ...sessions];
     saveAllSessions(updated);
@@ -141,7 +146,7 @@ export function persistSessionMessages(sessionId: string, messages: ChatMessage[
 }
 
 export function deleteChatSession(sessionId: string): ChatSession[] {
-  const sessions = loadAllSessions().filter(s => s.id !== sessionId);
+  const sessions = loadAllSessions().filter((s) => s.id !== sessionId);
   saveAllSessions(sessions);
   return sessions;
 }

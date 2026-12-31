@@ -76,16 +76,6 @@ class AutomationEmailService {
       minute: "2-digit",
     });
 
-    const nextRunStr = task.nextRun
-      ? new Date(task.nextRun).toLocaleString("pt-BR", {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        })
-      : "Conforme agendamento";
-
     const statusMap = {
       SUCCESS: {
         badge_bg: "#dcfce7",
@@ -338,7 +328,7 @@ class AutomationEmailService {
     task: ScheduledTask,
     resultText: string,
     recipientEmail: string,
-    status: string = "SUCCESS"
+    _status: string = "SUCCESS"
   ): string {
     const dateStr = new Date().toLocaleString("pt-BR");
     return `=======================================================
@@ -380,22 +370,11 @@ Staggi Wealth Management • advisory@staggi.com.br
     ).trim();
 
     const status = options?.status || "SUCCESS";
-    const subject =
-      options?.overrideSubject ||
-      task.emailSubject ||
-      (status === "ALERT" || status === "WARNING"
-        ? `[${status === "ALERT" ? "ALERTA" : "ATENÇÃO"}] Staggi Wealth • ${task.name}`
-        : `Staggi Wealth • ${task.name}`);
-
     const htmlContent = this.generateHtml(task, resultText, recipient, status);
-    const plainText = this.generatePlainText(task, resultText, recipient, status);
 
     // 1. Try MCP tool `send_automation_report_email` if any active MCP provides it
     const mcpWithEmail = pluginsStore.mcps.find(
-      (m) =>
-        m.active &&
-        m.tools &&
-        m.tools.some((t) => t.name === "send_automation_report_email")
+      (m) => m.active && m.tools && m.tools.some((t) => t.name === "send_automation_report_email")
     );
 
     if (mcpWithEmail) {

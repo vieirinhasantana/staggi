@@ -53,19 +53,26 @@
 
   let curvePath = $derived(
     data.frontierCurve
-      .map((pt, i) => `${i === 0 ? "M" : "L"} ${sx(pt.volatilityPct).toFixed(1)} ${sy(pt.expectedReturnPct).toFixed(1)}`)
+      .map(
+        (pt, i) =>
+          `${i === 0 ? "M" : "L"} ${sx(pt.volatilityPct).toFixed(1)} ${sy(pt.expectedReturnPct).toFixed(1)}`
+      )
       .join(" ")
   );
 </script>
 
-<div class="w-full rounded-2xl border border-white/[0.1] bg-[#1d1d1d]/95 p-4 space-y-4 shadow-lg select-text">
+<div
+  class="w-full rounded-2xl border border-white/[0.1] bg-[#1d1d1d]/95 p-4 space-y-4 shadow-lg select-text"
+>
   <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
     <div class="flex items-center gap-2 text-sm font-bold text-zinc-100">
       <Target class="w-4 h-4 text-emerald-400 shrink-0" />
       <span>{data.title}</span>
     </div>
     {#if data.useLookthrough}
-      <span class="px-2.5 py-0.5 rounded-lg bg-violet-500/15 border border-violet-500/30 text-violet-300 text-[10px] font-semibold">
+      <span
+        class="px-2.5 py-0.5 rounded-lg bg-violet-500/15 border border-violet-500/30 text-violet-300 text-[10px] font-semibold"
+      >
         Look-Through Adjusted Covariance
       </span>
     {/if}
@@ -87,7 +94,13 @@
       {/each}
 
       <!-- Axes -->
-      <line x1={PAD_L} x2={W - PAD_R} y1={H - PAD_B} y2={H - PAD_B} stroke="rgba(255,255,255,0.2)" />
+      <line
+        x1={PAD_L}
+        x2={W - PAD_R}
+        y1={H - PAD_B}
+        y2={H - PAD_B}
+        stroke="rgba(255,255,255,0.2)"
+      />
       <line x1={PAD_L} x2={PAD_L} y1={PAD_T} y2={H - PAD_B} stroke="rgba(255,255,255,0.2)" />
 
       <text x={(W + PAD_L) / 2} y={H - 6} text-anchor="middle" fill="#a1a1aa" font-size="10">
@@ -161,20 +174,28 @@
       />
     </svg>
 
-    <div class="flex flex-wrap items-center justify-center gap-4 pt-2 border-t border-white/[0.06] text-[11px] text-zinc-300">
+    <div
+      class="flex flex-wrap items-center justify-center gap-4 pt-2 border-t border-white/[0.06] text-[11px] text-zinc-300"
+    >
       {#if data.currentPortfolio}
         <span class="flex items-center gap-1.5">
           <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
-          Current ({data.currentPortfolio.expectedReturnPct.toFixed(1)}% / Vol {data.currentPortfolio.volatilityPct.toFixed(1)}%)
+          Current ({data.currentPortfolio.expectedReturnPct.toFixed(1)}% / Vol {data.currentPortfolio.volatilityPct.toFixed(
+            1
+          )}%)
         </span>
       {/if}
       <span class="flex items-center gap-1.5">
         <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>
-        Min Variance ({data.minVariancePortfolio.expectedReturnPct.toFixed(1)}% / Vol {data.minVariancePortfolio.volatilityPct.toFixed(1)}%)
+        Min Variance ({data.minVariancePortfolio.expectedReturnPct.toFixed(1)}% / Vol {data.minVariancePortfolio.volatilityPct.toFixed(
+          1
+        )}%)
       </span>
       <span class="flex items-center gap-1.5">
         <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
-        Max Sharpe ({data.maxSharpePortfolio.expectedReturnPct.toFixed(1)}% / Vol {data.maxSharpePortfolio.volatilityPct.toFixed(1)}%)
+        Max Sharpe ({data.maxSharpePortfolio.expectedReturnPct.toFixed(1)}% / Vol {data.maxSharpePortfolio.volatilityPct.toFixed(
+          1
+        )}%)
       </span>
     </div>
   </div>
@@ -201,8 +222,16 @@
               <td class="p-2 font-mono font-bold text-zinc-100">{row.ticker}</td>
               <td class="p-2 text-right font-mono text-zinc-300">{row.currentPct.toFixed(1)}%</td>
               <td class="p-2 text-right font-mono text-sky-300">{row.minVarPct.toFixed(1)}%</td>
-              <td class="p-2 text-right font-mono font-bold text-emerald-300">{row.maxSharpePct.toFixed(1)}%</td>
-              <td class="p-2 text-right font-mono {row.deltaPct > 0.2 ? 'text-emerald-400' : row.deltaPct < -0.2 ? 'text-rose-400' : 'text-zinc-400'}">
+              <td class="p-2 text-right font-mono font-bold text-emerald-300">
+                {row.maxSharpePct.toFixed(1)}%
+              </td>
+              <td
+                class="p-2 text-right font-mono {row.deltaPct > 0.2
+                  ? 'text-emerald-400'
+                  : row.deltaPct < -0.2
+                    ? 'text-rose-400'
+                    : 'text-zinc-400'}"
+              >
                 {row.deltaPct > 0 ? "+" : ""}{row.deltaPct.toFixed(1)}%
               </td>
             </tr>
@@ -213,7 +242,9 @@
   {/if}
 
   {#if source}
-    <div class="flex items-center gap-1.5 pt-2 border-t border-white/[0.05] text-[10px] text-zinc-400">
+    <div
+      class="flex items-center gap-1.5 pt-2 border-t border-white/[0.05] text-[10px] text-zinc-400"
+    >
       <ShieldCheck class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
       <span>Fonte Auditada: <strong class="text-zinc-200">{source}</strong></span>
     </div>

@@ -24,7 +24,8 @@ export function formatMarkdownForMessaging(rawMarkdown: string, maxChars?: numbe
 
   for (let i = 0; i < lines.length; i++) {
     const trimmed = lines[i].trim();
-    const isTableRow = trimmed.startsWith("|") && trimmed.endsWith("|") && trimmed.split("|").length >= 3;
+    const isTableRow =
+      trimmed.startsWith("|") && trimmed.endsWith("|") && trimmed.split("|").length >= 3;
 
     if (isTableRow) {
       const cells = trimmed
@@ -66,7 +67,10 @@ export function formatMarkdownForMessaging(rawMarkdown: string, maxChars?: numbe
 
     // 3. Clean headings, blockquotes, lists, links, and inline formatting
     if (/^#{1,3}\s+/.test(trimmed)) {
-      const heading = trimmed.replace(/^#{1,3}\s+/, "").replace(/\*\*/g, "").trim();
+      const heading = trimmed
+        .replace(/^#{1,3}\s+/, "")
+        .replace(/\*\*/g, "")
+        .trim();
       if (heading) {
         if (outLines.length > 0 && outLines[outLines.length - 1] !== "") {
           outLines.push("");
@@ -97,7 +101,10 @@ export function formatMarkdownForMessaging(rawMarkdown: string, maxChars?: numbe
     .trim();
 
   // Strip standalone bare JSON dump if the entire cleaned output is raw JSON
-  if ((cleaned.startsWith("{") && cleaned.endsWith("}")) || (cleaned.startsWith("[") && cleaned.endsWith("]"))) {
+  if (
+    (cleaned.startsWith("{") && cleaned.endsWith("}")) ||
+    (cleaned.startsWith("[") && cleaned.endsWith("]"))
+  ) {
     try {
       JSON.parse(cleaned);
       return "";
@@ -111,7 +118,9 @@ export function formatMarkdownForMessaging(rawMarkdown: string, maxChars?: numbe
     const lastNewline = slice.lastIndexOf("\n");
     const lastPeriod = slice.lastIndexOf(". ");
     const cutAt = Math.max(lastNewline, lastPeriod > 0 ? lastPeriod + 1 : -1);
-    cleaned = (cutAt > maxChars * 0.5 ? slice.slice(0, cutAt) : slice.replace(/\s+\S*$/, "")).trim();
+    cleaned = (
+      cutAt > maxChars * 0.5 ? slice.slice(0, cutAt) : slice.replace(/\s+\S*$/, "")
+    ).trim();
   }
 
   return cleaned;

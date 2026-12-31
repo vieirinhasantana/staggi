@@ -24,16 +24,22 @@ export function sanitizeHtml(html: string): string {
   clean = clean.replace(/\s+on[a-z]+\s*=\s*(?:'[^']*'|"[^"]*"|[^\s>]+)/gi, "");
 
   // 3. Neutralize dangerous pseudo-protocols (javascript:, vbscript:, data:text/html)
-  clean = clean.replace(/\s+(?:href|src)\s*=\s*(['"])\s*(?:javascript:|vbscript:|data:\s*text\/html)[^'"]*\1/gi, ' href="#"');
+  clean = clean.replace(
+    /\s+(?:href|src)\s*=\s*(['"])\s*(?:javascript:|vbscript:|data:\s*text\/html)[^'"]*\1/gi,
+    ' href="#"'
+  );
 
   // 4. Secure external hyperlinks with noopener, noreferrer, and target="_blank"
-  clean = clean.replace(/<a\s+(?:[^>]*?\s+)?href=(["'])(.*?)\1([^>]*)>/gi, (_match, _q, href, rest) => {
-    const trimmedHref = href.trim();
-    const isSafe = /^https?:\/\//i.test(trimmedHref) || /^mailto:/i.test(trimmedHref);
-    const safeHref = isSafe ? trimmedHref : "#";
-    const cleanRest = rest.replace(/\s+(?:target|rel)\s*=\s*(['"]).*?\1/gi, "");
-    return `<a href="${safeHref}" target="_blank" rel="noopener noreferrer"${cleanRest}>`;
-  });
+  clean = clean.replace(
+    /<a\s+(?:[^>]*?\s+)?href=(["'])(.*?)\1([^>]*)>/gi,
+    (_match, _q, href, rest) => {
+      const trimmedHref = href.trim();
+      const isSafe = /^https?:\/\//i.test(trimmedHref) || /^mailto:/i.test(trimmedHref);
+      const safeHref = isSafe ? trimmedHref : "#";
+      const cleanRest = rest.replace(/\s+(?:target|rel)\s*=\s*(['"]).*?\1/gi, "");
+      return `<a href="${safeHref}" target="_blank" rel="noopener noreferrer"${cleanRest}>`;
+    }
+  );
 
   return clean;
 }
@@ -43,16 +49,16 @@ const RENDER_CACHE_MAX = 100;
 const renderCache = new Map<string, string>();
 
 function humanizeJsonKey(key: string): string {
-  return key
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+  return key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function formatScalarCell(val: unknown): string {
   if (val === null || val === undefined) return "—";
   if (typeof val === "boolean") return val ? "Yes" : "No";
   if (typeof val === "number") {
-    return Number.isInteger(val) ? val.toLocaleString("en-US") : val.toLocaleString("en-US", { maximumFractionDigits: 2 });
+    return Number.isInteger(val)
+      ? val.toLocaleString("en-US")
+      : val.toLocaleString("en-US", { maximumFractionDigits: 2 });
   }
   if (Array.isArray(val)) {
     return val.map((x) => (typeof x === "object" ? JSON.stringify(x) : String(x))).join(", ");
@@ -71,7 +77,9 @@ function formatJsonValueToMarkdown(parsed: unknown, depth = 0): string {
 
   if (Array.isArray(parsed)) {
     if (parsed.length === 0) return "_No records found._";
-    const objItems = parsed.filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object" && !Array.isArray(x)));
+    const objItems = parsed.filter((x): x is Record<string, unknown> =>
+      Boolean(x && typeof x === "object" && !Array.isArray(x))
+    );
     if (objItems.length === parsed.length && objItems.length > 0) {
       const allKeys = Array.from(new Set(objItems.flatMap((o) => Object.keys(o)))).filter(
         (k) => !/^(id|client_id|html_content|raw_.*|metadata)$/i.test(k)
@@ -79,9 +87,9 @@ function formatJsonValueToMarkdown(parsed: unknown, depth = 0): string {
       const cols = (allKeys.length > 0 ? allKeys : Object.keys(objItems[0])).slice(0, 6);
       const header = `| ${cols.map(humanizeJsonKey).join(" | ")} |`;
       const sep = `| ${cols.map(() => "---").join(" | ")} |`;
-      const rows = objItems.slice(0, 30).map(
-        (item) => `| ${cols.map((c) => formatScalarCell(item[c])).join(" | ")} |`
-      );
+      const rows = objItems
+        .slice(0, 30)
+        .map((item) => `| ${cols.map((c) => formatScalarCell(item[c])).join(" | ")} |`);
       return [header, sep, ...rows].join("\n");
     }
     return parsed.map((item) => `- ${formatScalarCell(item)}`).join("\n");
@@ -93,11 +101,25 @@ function formatJsonValueToMarkdown(parsed: unknown, depth = 0): string {
     );
     if (entries.length === 0) return "";
     const parts: string[] = [];
-    const scalarEntries = entries.filter(([, v]) => v === null || typeof v !== "object" || (Array.isArray(v) && v.every((x) => typeof x !== "object")));
-    const nestedEntries = entries.filter(([, v]) => v !== null && typeof v === "object" && !(Array.isArray(v) && v.every((x) => typeof x !== "object")));
+    const scalarEntries = entries.filter(
+      ([, v]) =>
+        v === null ||
+        typeof v !== "object" ||
+        (Array.isArray(v) && v.every((x) => typeof x !== "object"))
+    );
+    const nestedEntries = entries.filter(
+      ([, v]) =>
+        v !== null &&
+        typeof v === "object" &&
+        !(Array.isArray(v) && v.every((x) => typeof x !== "object"))
+    );
 
     if (scalarEntries.length > 0) {
-      parts.push(scalarEntries.map(([k, v]) => `- **${humanizeJsonKey(k)}:** ${formatScalarCell(v)}`).join("\n"));
+      parts.push(
+        scalarEntries
+          .map(([k, v]) => `- **${humanizeJsonKey(k)}:** ${formatScalarCell(v)}`)
+          .join("\n")
+      );
     }
     if (depth < 2) {
       for (const [k, v] of nestedEntries.slice(0, 4)) {
@@ -131,7 +153,10 @@ export function renderMarkdown(content: string): string {
 
     // Clean internal MCP logs / banners
     processed = processed.replace(/^Consultando\s+o\s+mcp-[a-z0-9_-]+[^\n]*:?\s*\n?/gim, "");
-    processed = processed.replace(/^Acessando\s+o\s+servidor\s+mcp-[a-z0-9_-]+[^\n]*:?\s*\n?/gim, "");
+    processed = processed.replace(
+      /^Acessando\s+o\s+servidor\s+mcp-[a-z0-9_-]+[^\n]*:?\s*\n?/gim,
+      ""
+    );
     processed = processed.replace(/^Com\s+base\s+no\s+mcp-[a-z0-9_-]+[^\n]*:?\s*\n?/gim, "");
     processed = processed.replace(/(?:\n|^)\s*(?:Fonte Auditada|Audited Source):\s*[^\n]+/gi, "");
 
@@ -179,7 +204,7 @@ export function renderMarkdown(content: string): string {
 
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
-        const parts = line.split("\t").map(p => p.trim());
+        const parts = line.split("\t").map((p) => p.trim());
         if (parts.length >= 3) {
           if (!inTabTable) {
             inTabTable = true;
@@ -211,29 +236,32 @@ export function renderMarkdown(content: string): string {
         lines[i + 1].trim().startsWith("|") &&
         !lines[i + 1].includes("---")
       ) {
-        const colCount = l.split("|").filter((_, idx, arr) => idx > 0 && idx < arr.length - 1).length;
+        const colCount = l
+          .split("|")
+          .filter((_, idx, arr) => idx > 0 && idx < arr.length - 1).length;
         fixedLines.push("| " + Array(colCount).fill("---").join(" | ") + " |");
       }
     }
     processed = fixedLines.join("\n");
 
     // Convert fenced ```json / ```JSON blocks and bare JSON dumps (common in smaller/local models) into readable Markdown
-    processed = processed.replace(
-      /```json\s*([\s\S]*?)```/gi,
-      (_match, inner: string) => {
-        const trimmedInner = inner.trim();
-        try {
-          const parsed = JSON.parse(trimmedInner);
-          const md = formatJsonValueToMarkdown(parsed);
-          if (md) return `\n\n${md}\n\n`;
-          return `\n\`\`\`json\n${JSON.stringify(parsed, null, 2)}\n\`\`\`\n`;
-        } catch {
-          return `\n\`\`\`json\n${trimmedInner}\n\`\`\`\n`;
-        }
+    processed = processed.replace(/```json\s*([\s\S]*?)```/gi, (_match, inner: string) => {
+      const trimmedInner = inner.trim();
+      try {
+        const parsed = JSON.parse(trimmedInner);
+        const md = formatJsonValueToMarkdown(parsed);
+        if (md) return `\n\n${md}\n\n`;
+        return `\n\`\`\`json\n${JSON.stringify(parsed, null, 2)}\n\`\`\`\n`;
+      } catch {
+        return `\n\`\`\`json\n${trimmedInner}\n\`\`\`\n`;
       }
-    );
+    });
 
-    if (processed.trim().startsWith("{") && processed.trim().endsWith("}") && !processed.includes("```")) {
+    if (
+      processed.trim().startsWith("{") &&
+      processed.trim().endsWith("}") &&
+      !processed.includes("```")
+    ) {
       try {
         const parsed = JSON.parse(processed.trim());
         const md = formatJsonValueToMarkdown(parsed);
@@ -241,7 +269,11 @@ export function renderMarkdown(content: string): string {
       } catch {
         // Not pure JSON, keep as is
       }
-    } else if (processed.trim().startsWith("[") && processed.trim().endsWith("]") && !processed.includes("```")) {
+    } else if (
+      processed.trim().startsWith("[") &&
+      processed.trim().endsWith("]") &&
+      !processed.includes("```")
+    ) {
       try {
         const parsed = JSON.parse(processed.trim());
         const md = formatJsonValueToMarkdown(parsed);
@@ -255,9 +287,12 @@ export function renderMarkdown(content: string): string {
     let sanitized = sanitizeHtml(rawHtml);
 
     // Wrap all <table> elements in responsive, horizontally-scrollable containers
-    sanitized = sanitized.replace(/<table\b[^>]*>(?:(?!<\/table>)<[^<]*)*<\/table>/gi, (tableHtml) => {
-      return `<div class="table-wrapper custom-scrollbar">${tableHtml}</div>`;
-    });
+    sanitized = sanitized.replace(
+      /<table\b[^>]*>(?:(?!<\/table>)<[^<]*)*<\/table>/gi,
+      (tableHtml) => {
+        return `<div class="table-wrapper custom-scrollbar">${tableHtml}</div>`;
+      }
+    );
 
     if (renderCache.size >= RENDER_CACHE_MAX) {
       const firstKey = renderCache.keys().next().value;
