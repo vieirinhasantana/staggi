@@ -6,6 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.2.98] - 2027-01-02
+
+### Added
+- **`/today` Cockpit Redesign & `/news` Skill**:
+  - Redesigned the `/today` workspace cockpit with prioritized advisor actions, compact layout, and right rail (`TodayRightRail.svelte`).
+  - Added `/news` skill for client-linked market news and renamed `/reuniao` to `/meeting`.
+- **Unit Test Suite & Engineering Standards (`AGENTS.md`, Vitest, ESLint, Prettier)**:
+  - Configured Vitest (`storage`, `formatters`, `parsers`, `services` — 18 passing tests), Prettier formatting, and strict ESLint (`no-explicit-any: error`, `svelte/require-each-key: error`, `no-empty: error`).
+  - Added `AGENTS.md` coding standards for the monorepo and `app_desktop`.
+
+### Changed & Improved
+- **Modularization & Code Splitting**:
+  - Split heavy components and services (`SettingsModal`, `ChatHistoryDrawer`, `ActionConfirmModal`, `pdfExportService` + `pdfExtraSections`, `SlashCommandMenu`, `ChatWorkspaceMessage`, `McpToolsDrawer`, `McpAddServerPanel`, `McpAuthDrawer`, `llmHttpFallback`, `reportDispatchers`), reducing main client bundle size.
+  - Centralized storage (`storage.ts`), formatters (`formatters.ts`), and gated Instant Views (`/today`, `/overview`, `/markets`, `/portfolios`, `/research`) on `pluginsStore.hasStaggiMcp`.
+
+### Fixed
+- **Windows/Linux Window Rendering & Telegram Persistence**:
+  - Used solid dark surface on Windows/Linux and disabled native DWM shadow to eliminate square border artifacts.
+  - Auto-persisted Telegram channel toggle and pairing state in `SettingsNotificationsTab.svelte`.
+
+---
+
 ## [0.2.97] - 2026-12-30
 
 ### Changed & Improved
